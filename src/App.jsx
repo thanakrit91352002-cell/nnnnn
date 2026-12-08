@@ -13,7 +13,7 @@ import { idbStorage, migrateFromLocalStorage } from "./idb.js";
 const storage = idbStorage;
 import { requestAccessToken, disconnectGoogle, fetchGoogleProfile, ensureSpreadsheet, ensureDriveFolder, syncAll } from "./googleSync.js";
 import { STORAGE_KEY, ORDER_TYPES, PAYMENT_STATUS, TRADE_STATUS, HIRE_STATUS, INVEST_TYPES, POKEMON_VARIANTS, HIRE_MODES } from "./constants.js";
-import { emptyData, genId, orderCodeFromCounter, todayStr, daysBetween, clamp0, applyAppIcon, orderBalance, migrateData, adjustStock, updateStockPrice, pushTrash, pushStockMovement, ensureProductCode, toggleFeatured, applyFeaturedOrder } from "./utils.js";
+import { emptyData, genId, orderCodeFromCounter, todayStr, daysBetween, clamp0, applyAppIcon, orderBalance, migrateData, adjustStock, updateStockPrice, pushTrash, pushStockMovement, ensureProductCode, toggleFeatured, applyFeaturedOrder, orderPaymentEntries } from "./utils.js";
 import GlobalStyle from "./GlobalStyle.jsx";
 import Modal from "./components/Modal.jsx";
 import LockScreen from "./components/LockScreen.jsx";
@@ -40,7 +40,6 @@ import TxModal from "./components/TxModal.jsx";
 import TrashModal from "./components/TrashModal.jsx";
 import ReportsTab from "./components/ReportsTab.jsx";
 import SettingsTab from "./components/SettingsTab.jsx";
-import Sidebar from "./components/Sidebar.jsx";
 
 export default function App() {
   const [data, setData] = useState(emptyData());
@@ -133,8 +132,7 @@ export default function App() {
     const year = today.slice(0, 4);
 
     const incomeEntries = [
-      ...orders.filter(o => o.paymentStatus === "paid").map(o => ({ date: (o.paidDate || o.createdAt).slice(0, 10), amount: Number(o.price) || 0 })),
-      ...orders.filter(o => o.paymentStatus === "partial").map(o => ({ date: (o.paidDate || o.createdAt).slice(0, 10), amount: Number(o.paidAmount) || 0 })),
+      ...orders.flatMap(o => orderPaymentEntries(o).map(p => ({ date: p.date, amount: p.amount }))),
       ...data.manualTx.filter(t => t.type === "income").map(t => ({ date: t.date, amount: Number(t.amount) || 0 })),
     ];
     const expenseEntries = [
@@ -365,8 +363,11 @@ export default function App() {
     showToast(isNew ? "สร้างออเดอร์แล้ว" : "บันทึกออเดอร์แล้ว");
   }
   function quickComplete(order) {
-    const price = Number(order.price) || 0;
-    saveOrder({ ...order, paymentStatus: "paid", paidAmount: price, paidDate: order.paidDate || new Date().toISOString() }, false);
+    const balance = orderBalance(order);
+    if (balance <= 0) return;
+    const date = new Date().toISOString().slice(0, 10);
+    const paymentHistory = [...orderPaymentEntries(order), { id: genId(), amount: balance, date }];
+    saveOrder({ ...order, paymentHistory, paymentStatus: "paid", paidAmount: Number(order.price) || 0, paidDate: order.paidDate || date }, false);
   }
   function quickUseHire(order, delta) {
     const total = clamp0(order.hireTotal);
@@ -763,7 +764,6 @@ export default function App() {
   return (
     <div className="pgs-root">
       <GlobalStyle />
-      <Sidebar tab={tab} setTab={navigateTab} shopName={data.settings.shopName} onTrash={() => setModal({ type: "trash" })} />
       <Header data={data} onMore={() => setMoreOpen(true)} />
       <div className="pgs-scroll">
         {tab === "dashboard" && (

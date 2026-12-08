@@ -275,11 +275,27 @@ export function applyAppIcon(logoDataUrl, shopName) {
   }
 }
 
+export function getOrderPayments(o) {
+  if (Array.isArray(o?.paymentHistory)) return o.paymentHistory;
+  const amount = o?.paymentStatus === "paid" ? Number(o.price) || 0
+    : o?.paymentStatus === "partial" ? Number(o.paidAmount) || 0 : 0;
+  return amount > 0 ? [{ id: `legacy_${o.id}`, amount, date: (o.paidDate || o.createdAt || new Date().toISOString()).slice(0, 10), legacy: true }] : [];
+}
+
+export function orderPaidTotal(o) {
+  return getOrderPayments(o).reduce((sum, payment) => sum + Math.max(0, Number(payment.amount) || 0), 0);
+}
+
+export function orderPaymentEntries(o) {
+  return getOrderPayments(o).map((payment, index) => ({
+    id: payment.id || `${o.id}_${index}`,
+    amount: Math.max(0, Number(payment.amount) || 0),
+    date: payment.date || (o.paidDate || o.createdAt || "").slice(0, 10),
+  })).filter(payment => payment.amount > 0 && payment.date);
+}
+
 export function orderBalance(o) {
-  const price = Number(o.price) || 0;
-  if (o.paymentStatus === "paid") return 0;
-  if (o.paymentStatus === "partial") return clamp0(price - (Number(o.paidAmount) || 0));
-  return price;
+  return clamp0((Number(o.price) || 0) - orderPaidTotal(o));
 }
 
 export function migrateData(parsed) {
@@ -319,6 +335,11 @@ export function migrateData(parsed) {
     const price = Number(o.price) || 0;
     return {
       ...o,
+      paymentHistory: Array.isArray(o.paymentHistory)
+        ? o.paymentHistory.map((p, i) => ({ id: p.id || `${o.id}_payment_${i}`, amount: clamp0(p.amount), date: (p.date || o.paidDate || o.createdAt || new Date().toISOString()).slice(0, 10) })).filter(p => p.amount > 0)
+        : ((o.paymentStatus === "paid" ? price : o.paymentStatus === "partial" ? clamp0(o.paidAmount) : 0) > 0
+          ? [{ id: `legacy_${o.id}`, amount: o.paymentStatus === "paid" ? price : clamp0(o.paidAmount), date: (o.paidDate || o.createdAt || new Date().toISOString()).slice(0, 10), legacy: true }]
+          : []),
       paymentStatus: o.paymentStatus === "partial" || o.paymentStatus === "paid" ? o.paymentStatus : "pending",
       paidAmount: o.paymentStatus === "paid" ? price : clamp0(o.paidAmount),
       cancelled: !!o.cancelled,
