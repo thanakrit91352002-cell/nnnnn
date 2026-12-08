@@ -20,6 +20,15 @@ const iconFor = (row) => {
 };
 const toneFor = (row) => row.type === 'income' ? 'income' : 'expense';
 
+// หมวดออเดอร์ที่ต้องแสดงในตัวกรองรายการ
+const ORDER_CATEGORY_LABELS = {
+  sell_pokemon: 'ขาย Pokemon',
+  hire_boss: 'จ้างตี',
+  hire_invite: 'เชิญตี',
+  hire_farm: 'ฟาร์ม',
+};
+const ORDER_CATEGORIES = Object.values(ORDER_CATEGORY_LABELS);
+
 export default function FinanceTab({ data, stats, custName, accName, openNew, back, onDeleteManual, onDeleteInvestment, openDetail }) {
   const [confirmTxId, setConfirmTxId] = useState(null);
   const [type, setType] = useState('all');
@@ -39,7 +48,7 @@ export default function FinanceTab({ data, stats, custName, accName, openNew, ba
     }).map(o => ({
       id:'o_'+o.id,
       type:'income',
-      label:`${ORDER_TYPES[o.type]?.label || 'รายการ'} · ${custName(o.customerId)}`,
+      label:ORDER_CATEGORY_LABELS[o.type] || 'รายการ',
       amount:o.paymentStatus === 'paid' ? (Number(o.price)||0) : (Number(o.paidAmount)||0),
       date:(o.paidDate||o.createdAt||'').slice(0,10),
       source:'order',
@@ -50,7 +59,7 @@ export default function FinanceTab({ data, stats, custName, accName, openNew, ba
   ], [data, custName]);
 
   const months = useMemo(() => [...new Set(allRows.map(r => (r.date||'').slice(0,7)).filter(Boolean))].sort().reverse(), [allRows]);
-  const categories = useMemo(() => [...new Set(allRows.map(r => r.label).filter(Boolean))].sort((a,b)=>a.localeCompare(b,'th')), [allRows]);
+  const categories = ORDER_CATEGORIES;
   const rows = useMemo(() => allRows.filter(r =>
     (type==='all'||r.type===type) && (month==='all'||(r.date||'').startsWith(month)) &&
     (category==='all'||r.label===category) && (source==='all'||r.source===source) &&
