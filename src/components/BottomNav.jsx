@@ -3,6 +3,9 @@ import {
   Package,
   Users,
   Gamepad2,
+  Wallet,
+  BarChart3,
+  Settings,
   MoreHorizontal,
 } from "lucide-react";
 
@@ -10,22 +13,31 @@ export default function BottomNav({ tab, setTab, onMore }) {
   const items = [
     { id: "dashboard", label: "หน้าแรก", icon: Home },
     { id: "orders", label: "ออเดอร์", icon: Package },
+    { id: "finance", label: "รายการ", icon: Wallet },
     { id: "customers", label: "ลูกค้า", icon: Users },
     { id: "accounts", label: "ไอดีเกม", icon: Gamepad2 },
+    { id: "reports", label: "รายงาน", icon: BarChart3 },
+    { id: "settings", label: "ตั้งค่า", icon: Settings },
   ];
+
   return (
-    <div className="pgs-bottomnav">
-      {items.map(it => (
-        <button key={it.id} className={"pgs-navitem" + (tab === it.id ? " active" : "")} onClick={() => setTab(it.id)}>
-          <it.icon size={19} />
-          {it.label}
+    <aside className="pgs-bottomnav pgs-leftnav" aria-label="เมนูหลัก">
+      <div className="pgs-leftnav-title">เมนูหลัก</div>
+      {items.map(({ id, label, icon: Icon }) => (
+        <button
+          key={id}
+          type="button"
+          className={"pgs-navitem" + (tab === id ? " active" : "")}
+          onClick={() => setTab(id)}
+        >
+          <Icon size={18} />
+          <span>{label}</span>
         </button>
       ))}
-      {/* "เพิ่มเติม" ครอบคลุมหน้าที่ย้ายไปอยู่ใน MoreSheet: การเงิน, รายงาน, ตั้งค่า (ถังขยะ เป็น modal ไม่ใช่แท็บ) */}
-      <button className={"pgs-navitem" + (["finance", "reports", "settings"].includes(tab) ? " active" : "")} onClick={onMore}>
-        <MoreHorizontal size={19} />
-        เพิ่มเติม
+      <button type="button" className="pgs-navitem" onClick={onMore}>
+        <MoreHorizontal size={18} />
+        <span>เพิ่มเติม</span>
       </button>
-    </div>
+    </aside>
   );
 }
