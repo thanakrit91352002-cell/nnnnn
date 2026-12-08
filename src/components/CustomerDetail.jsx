@@ -5,15 +5,16 @@ import {
   AlertTriangle,
 } from "lucide-react";
 import { ORDER_TYPES } from "../constants.js";
-import { todayStr, fmtMoney, orderPaidTotal } from "../utils.js";
+import { todayStr, fmtMoney, orderPaidTotal, orderPaymentEntries, orderBalance, fmtDate } from "../utils.js";
 import Modal from "./Modal.jsx";
 import EmptyState from "./EmptyState.jsx";
 
 export default function CustomerDetail({ item, data, onClose, onEdit, onDelete }) {
   const [period, setPeriod] = useState("all");
   const [confirmDelete, setConfirmDelete] = useState(false);
-  const orders = data.orders.filter(o => o.customerId === item.id && !o.cancelled);
-  const allOrderCount = data.orders.filter(o => o.customerId === item.id).length;
+  // แสดงประวัติทั้งหมด รวมออเดอร์ที่ยกเลิก เพื่อให้ตรวจสอบย้อนหลังได้ครบ
+  const orders = data.orders.filter(o => o.customerId === item.id);
+  const allOrderCount = orders.length;
   const today = todayStr();
   const inPeriod = (o) => {
     if (period === "all") return true;
@@ -22,10 +23,11 @@ export default function CustomerDetail({ item, data, onClose, onEdit, onDelete }
     return d === t;
   };
   const relevant = orders.filter(inPeriod);
+  const activeRelevant = relevant.filter(o => !o.cancelled);
   const paidAmountOf = (o) => orderPaidTotal(o);
-  const byType = (t) => relevant.filter(o => o.type === t);
+  const byType = (t) => activeRelevant.filter(o => o.type === t);
   const sumType = (t) => byType(t).reduce((s, o) => s + paidAmountOf(o), 0);
-  const total = ["sell_pokemon", "hire_boss", "hire_invite"].reduce((s, t) => s + sumType(t), 0);
+  const total = Object.keys(ORDER_TYPES).reduce((s, t) => s + sumType(t), 0);
   return (
     <Modal title={item.name} onClose={onClose}>
       <div style={{ fontSize: 12, color: "var(--muted)", marginBottom: 6 }}>{item.facebook || "ไม่มี Facebook"}{item.note ? " · " + item.note : ""}</div>
@@ -52,10 +54,33 @@ export default function CustomerDetail({ item, data, onClose, onEdit, onDelete }
         ))}
       </div>
       <div className="pgs-sectiontitle">ประวัติออเดอร์</div>
-      {relevant.length === 0 ? <EmptyState text="ไม่มีข้อมูล" /> : relevant.slice(0, 8).map(o => (
-        <div key={o.id} className="pgs-row" style={{ padding: "8px 0", borderBottom: "1px solid var(--border)", fontSize: 12 }}>
-          <span>{ORDER_TYPES[o.type].emoji} {o.type === "sell_pokemon" ? o.pokemonName : ORDER_TYPES[o.type].label}</span>
-          <span className="pgs-mono">฿{fmtMoney(o.price)}</span>
+      {relevant.length === 0 ? <EmptyState text="ไม่มีข้อมูล" /> : [...relevant].sort((a, b) => (b.createdAt || "").localeCompare(a.createdAt || "")).map(o => (
+        <div key={o.id} className="pgs-card" style={{ marginBottom: 8, padding: 10, opacity: o.cancelled ? 0.65 : 1 }}>
+          <div className="pgs-row" style={{ gap: 8, alignItems: "flex-start" }}>
+            <div style={{ minWidth: 0 }}>
+              <div style={{ fontWeight: 700, fontSize: 12 }}>
+                {ORDER_TYPES[o.type]?.emoji || "📦"} {o.type === "sell_pokemon" ? (o.pokemonName || ORDER_TYPES[o.type].label) : (ORDER_TYPES[o.type]?.label || "ออเดอร์")}
+                {o.cancelled ? <span style={{ color: "var(--red)", marginLeft: 6 }}>ยกเลิก</span> : null}
+              </div>
+              <div style={{ color: "var(--muted)", fontSize: 10 }}>วันที่สั่ง: {fmtDate((o.createdAt || "").slice(0, 10))}</div>
+            </div>
+            <div style={{ textAlign: "right", flexShrink: 0 }}>
+              <div className="pgs-mono" style={{ fontWeight: 700, fontSize: 12 }}>฿{fmtMoney(o.price)}</div>
+              <div style={{ color: "var(--muted)", fontSize: 10 }}>ชำระแล้ว ฿{fmtMoney(paidAmountOf(o))}</div>
+              <div style={{ color: orderBalance(o) > 0 ? "var(--red)" : "var(--green)", fontSize: 10 }}>ค้าง ฿{fmtMoney(orderBalance(o))}</div>
+            </div>
+          </div>
+          {orderPaymentEntries(o).length > 0 && (
+            <div style={{ marginTop: 8, paddingTop: 7, borderTop: "1px solid var(--border)" }}>
+              <div style={{ color: "var(--muted)", fontSize: 10, marginBottom: 4 }}>ประวัติรับชำระ</div>
+              {orderPaymentEntries(o).map((payment, index) => (
+                <div key={payment.id || index} className="pgs-row" style={{ fontSize: 10, padding: "3px 0" }}>
+                  <span style={{ color: "var(--muted)" }}>{fmtDate(payment.date)}</span>
+                  <span className="pgs-mono" style={{ color: "var(--green)" }}>+฿{fmtMoney(payment.amount)}</span>
+                </div>
+              ))}
+            </div>
+          )}
         </div>
       ))}
       {confirmDelete && allOrderCount > 0 && (

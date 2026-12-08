@@ -17,7 +17,8 @@ export default function FinanceTab({ data, stats, custName, accName, openNew, ba
   const ledger = useMemo(() => {
     const rows = [
       ...data.orders.filter(o => !o.cancelled).flatMap(o => orderPaymentEntries(o).map((p, i) => ({
-        id: `o_${o.id}_${p.id || i}`, type: "income", label: `${ORDER_TYPES[o.type].label} - ${custName(o.customerId)}`,
+        id: `o_${o.id}_${p.id || i}`, type: "income", orderType: o.type,
+        label: ({ sell_pokemon: "ขาย Pokemon", hire_boss: "จ้างตี", hire_invite: "เชิญตี", hire_farm: "ฟาร์ม" })[o.type] || ORDER_TYPES[o.type]?.label || "ออเดอร์",
         amount: p.amount, date: p.date, source: "order",
       }))),
       ...data.investmentHistory.map(h => ({
@@ -27,8 +28,12 @@ export default function FinanceTab({ data, stats, custName, accName, openNew, ba
         id: "m_" + t.id, type: t.type, label: t.category || "อื่นๆ", amount: Number(t.amount) || 0, date: t.date, source: "manual", rawId: t.id, accountId: t.accountId,
       })),
     ];
-    return rows.filter(r => filter === "all" || r.type === filter).sort((a, b) => (b.date || "").localeCompare(a.date || ""));
-  }, [data, filter, custName]);
+    return rows.filter(r => {
+      if (filter === "all") return true;
+      if (["sell_pokemon", "hire_boss", "hire_invite", "hire_farm"].includes(filter)) return r.source === "order" && r.orderType === filter;
+      return r.type === filter;
+    }).sort((a, b) => (b.date || "").localeCompare(a.date || ""));
+  }, [data, filter]);
 
   return (
     <div>
@@ -46,10 +51,17 @@ export default function FinanceTab({ data, stats, custName, accName, openNew, ba
         </button>
       )}
       <button className="pgs-btn pgs-btn-primary" style={{ width: "100%", marginBottom: 12 }} onClick={openNew}><Plus size={15} /> เพิ่มรายการ (เติม Coin / ซื้อ Pokémon / อื่นๆ)</button>
-      <div style={{ display: "flex", gap: 6, marginBottom: 12 }}>
-        <button className={"pgs-chip" + (filter === "all" ? " active" : "")} onClick={() => setFilter("all")}>ทั้งหมด</button>
-        <button className={"pgs-chip" + (filter === "income" ? " active" : "")} onClick={() => setFilter("income")}>รายรับ</button>
-        <button className={"pgs-chip" + (filter === "expense" ? " active" : "")} onClick={() => setFilter("expense")}>รายจ่าย</button>
+      <div style={{ marginBottom: 12 }}>
+        <div style={{ fontSize: 11, color: "var(--muted)", marginBottom: 6 }}>ค้นหาและกรอง · ประเภทออเดอร์</div>
+        <div style={{ display: "flex", flexWrap: "wrap", gap: 6, marginBottom: 8 }}>
+          {[["all", "ทั้งหมด"], ["sell_pokemon", "ขาย Pokemon"], ["hire_boss", "จ้างตี"], ["hire_invite", "เชิญตี"], ["hire_farm", "ฟาร์ม"]].map(([value, label]) => (
+            <button key={value} className={"pgs-chip" + (filter === value ? " active" : "")} onClick={() => setFilter(value)}>{label}</button>
+          ))}
+        </div>
+        <div style={{ display: "flex", flexWrap: "wrap", gap: 6 }}>
+          <button className={"pgs-chip" + (filter === "income" ? " active" : "")} onClick={() => setFilter("income")}>รายรับทั้งหมด</button>
+          <button className={"pgs-chip" + (filter === "expense" ? " active" : "")} onClick={() => setFilter("expense")}>รายจ่าย</button>
+        </div>
       </div>
       {ledger.length === 0 ? <EmptyState text="ยังไม่มีรายการ" /> : ledger.map(r => (
         <div key={r.id} className="pgs-row" style={{ padding: "10px 0", borderBottom: "1px solid var(--border)" }}>
