@@ -29,8 +29,22 @@ export default function FinanceTab({ data, stats, custName, accName, openNew, ba
   const [search, setSearch] = useState('');
 
   const allRows = useMemo(() => [
-    ...data.orders.filter(o => !o.cancelled && o.paymentStatus === 'paid').map(o => ({ id:'o_'+o.id, type:'income', label:`${ORDER_TYPES[o.type]?.label || 'รายการ'} · ${custName(o.customerId)}`, amount:Number(o.price)||0, date:(o.paidDate||o.createdAt||'').slice(0,10), source:'order', channel:'บัญชี' })),
-    ...data.orders.filter(o => !o.cancelled && o.paymentStatus === 'partial').map(o => ({ id:'op_'+o.id, type:'income', label:`${ORDER_TYPES[o.type]?.label || 'รายการ'} · ${custName(o.customerId)} (ชำระบางส่วน)`, amount:Number(o.paidAmount)||0, date:(o.paidDate||o.createdAt||'').slice(0,10), source:'order', channel:'บัญชี' })),
+    // นำเข้าเฉพาะออเดอร์ที่งานเสร็จจริง: ขายโปเกมอนต้องเทรดแล้ว
+    // ส่วนออเดอร์จ้าง/ฟาร์มต้องมีสถานะเสร็จสิ้น และต้องมีการรับเงินแล้วเท่านั้น
+    ...data.orders.filter(o => {
+      if (o.cancelled) return false;
+      const completed = o.type === 'sell_pokemon' ? o.tradeStatus === 'traded' : o.hireStatus === 'done';
+      const hasPayment = o.paymentStatus === 'paid' || o.paymentStatus === 'partial';
+      return completed && hasPayment;
+    }).map(o => ({
+      id:'o_'+o.id,
+      type:'income',
+      label:`${ORDER_TYPES[o.type]?.label || 'รายการ'} · ${custName(o.customerId)}`,
+      amount:o.paymentStatus === 'paid' ? (Number(o.price)||0) : (Number(o.paidAmount)||0),
+      date:(o.paidDate||o.createdAt||'').slice(0,10),
+      source:'order',
+      channel:o.type === 'sell_pokemon' ? 'ออเดอร์ · เทรดแล้ว' : 'ออเดอร์ · เสร็จสิ้น',
+    })),
     ...data.investmentHistory.map(h => ({ id:'i_'+h.id, type:'expense', label:INVEST_TYPES[h.type]?.label || 'เงินลงทุน', amount:Number(h.amount)||0, date:h.date, source:'investment', accountId:h.accountId, rawId:h.id, channel:'บัญชี' })),
     ...data.manualTx.map(t => ({ id:'m_'+t.id, type:t.type, label:t.category||'อื่นๆ', amount:Number(t.amount)||0, date:t.date, source:'manual', rawId:t.id, accountId:t.accountId, note:t.note, channel:t.accountId?'บัญชี':'เงินสด' })),
   ], [data, custName]);
