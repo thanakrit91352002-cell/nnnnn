@@ -5,7 +5,7 @@ import {
   AlertTriangle,
 } from "lucide-react";
 import { ORDER_TYPES } from "../constants.js";
-import { todayStr, fmtMoney } from "../utils.js";
+import { todayStr, fmtMoney, orderPaidTotal } from "../utils.js";
 import Modal from "./Modal.jsx";
 import EmptyState from "./EmptyState.jsx";
 
@@ -22,7 +22,7 @@ export default function CustomerDetail({ item, data, onClose, onEdit, onDelete }
     return d === t;
   };
   const relevant = orders.filter(inPeriod);
-  const paidAmountOf = (o) => o.paymentStatus === "paid" ? Number(o.price || 0) : (o.paymentStatus === "partial" ? Number(o.paidAmount || 0) : 0);
+  const paidAmountOf = (o) => orderPaidTotal(o);
   const byType = (t) => relevant.filter(o => o.type === t);
   const sumType = (t) => byType(t).reduce((s, o) => s + paidAmountOf(o), 0);
   const total = ["sell_pokemon", "hire_boss", "hire_invite"].reduce((s, t) => s + sumType(t), 0);

@@ -11,7 +11,7 @@ import {
   Image as ImageIcon,
 } from "lucide-react";
 import { INVEST_TYPES, POKEMON_VARIANTS } from "../constants.js";
-import { fmtMoney, fmtDate, clamp0 } from "../utils.js";
+import { fmtMoney, fmtDate, clamp0, orderPaidTotal } from "../utils.js";
 import StatCard from "./StatCard.jsx";
 import Modal from "./Modal.jsx";
 import EmptyState from "./EmptyState.jsx";
@@ -20,7 +20,7 @@ export default function AccountDetail({ item, data, stats, onClose, onEdit, onDe
   const invested = stats.investByAccount[item.id] || 0;
   // นับยอดที่ "ชำระเข้ามาแล้วจริง" ทันทีที่มีออเดอร์ ไม่ต้องรอกดเสร็จสิ้น/เทรดแล้วก่อน — ชำระเต็มนับเต็มราคา,
   // ชำระบางส่วนนับเฉพาะยอดที่ชำระมาแล้ว (paidAmount) แก้บั๊กเดิมที่นับเฉพาะ paymentStatus === "paid" เท่านั้น
-  const income = data.orders.filter(o => o.sourceAccountId === item.id && !o.cancelled && (o.paymentStatus === "paid" || o.paymentStatus === "partial")).reduce((s, o) => s + (o.paymentStatus === "paid" ? Number(o.price || 0) : Number(o.paidAmount || 0)), 0);
+  const income = data.orders.filter(o => o.sourceAccountId === item.id && !o.cancelled).reduce((s, o) => s + orderPaidTotal(o), 0);
   // ประวัติการลงทุน = รายการ "เติม Coin / ซื้อ Pokémon" (investmentHistory) รวมกับรายการ "อื่นๆ" ที่เป็นรายจ่าย
   // และผูกกับไอดีนี้ (manualTx) — ทั้งสองแบบนับเป็นเงินลงทุนของไอดีนี้อยู่แล้วใน stats.investByAccount
   // ดังนั้นให้แสดงรวมกันในประวัติด้วย ไม่ใช่แค่รวมในยอดสรุป

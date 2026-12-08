@@ -12,7 +12,7 @@ import {
   CartesianGrid,
 } from "recharts";
 import { ORDER_TYPES } from "../constants.js";
-import { fmtMoney } from "../utils.js";
+import { fmtMoney, orderPaymentEntries, orderPaidTotal } from "../utils.js";
 
 const PIE_COLORS = ["#ffcb05", "#4d68e0", "#33c481", "#ff5470", "#8b8da6"];
 import EmptyState from "./EmptyState.jsx";
@@ -27,14 +27,13 @@ export default function ReportsTab({ data, custName, accName, back }) {
       map[m] = map[m] || { month: m, income: 0, expense: 0 };
       map[m][key] += amt;
     };
-    data.orders.filter(o => !o.cancelled && o.paymentStatus === "paid").forEach(o => push((o.paidDate || o.createdAt), "income", Number(o.price) || 0));
-    data.orders.filter(o => !o.cancelled && o.paymentStatus === "partial").forEach(o => push((o.paidDate || o.createdAt), "income", Number(o.paidAmount) || 0));
+    data.orders.filter(o => !o.cancelled).forEach(o => orderPaymentEntries(o).forEach(p => push(p.date, "income", p.amount)));
     data.manualTx.forEach(t => push(t.date, t.type, Number(t.amount) || 0));
     data.investmentHistory.forEach(h => push(h.date, "expense", Number(h.amount) || 0));
     return Object.values(map).sort((a, b) => a.month.localeCompare(b.month)).slice(-6).map(m => ({ ...m, label: m.month.slice(5) + "/" + m.month.slice(2, 4) }));
   }, [data]);
 
-  const paidAmountOf = (o) => o.paymentStatus === "paid" ? Number(o.price || 0) : (o.paymentStatus === "partial" ? Number(o.paidAmount || 0) : 0);
+  const paidAmountOf = (o) => orderPaidTotal(o);
 
   const incomeByAccount = useMemo(() => {
     const map = {};

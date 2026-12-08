@@ -8,7 +8,7 @@ import {
   ChevronUp,
   ChevronDown,
 } from "lucide-react";
-import { fmtMoney, clamp0 } from "../utils.js";
+import { fmtMoney, clamp0, orderPaidTotal } from "../utils.js";
 import EmptyState from "./EmptyState.jsx";
 import SubHeader from "./SubHeader.jsx";
 
@@ -41,7 +41,7 @@ export default function AccountsTab({ data, stats, openNew, openDetail, onMoveAc
       {accounts.length === 0 ? <EmptyState text={data.gameAccounts.length === 0 ? "ยังไม่มีไอดีเกม" : "ไม่พบไอดีที่ค้นหา"} /> : accounts.map((a, i) => {
         const invested = stats.investByAccount[a.id] || 0;
         // นับยอดที่ชำระเข้ามาแล้วจริงทันที ไม่ต้องรอกดเสร็จสิ้น/เทรดแล้ว (ดูคอมเมนต์ใน AccountDetail.jsx)
-        const income = data.orders.filter(o => o.sourceAccountId === a.id && !o.cancelled && (o.paymentStatus === "paid" || o.paymentStatus === "partial")).reduce((s, o) => s + (o.paymentStatus === "paid" ? Number(o.price || 0) : Number(o.paidAmount || 0)), 0);
+        const income = data.orders.filter(o => o.sourceAccountId === a.id && !o.cancelled).reduce((s, o) => s + orderPaidTotal(o), 0);
         const profit = income - invested;
         const pokemonCount = data.orders.filter(o => o.sourceAccountId === a.id && o.type === "sell_pokemon" && !o.cancelled).length;
         const lowStock = (a.stock || []).filter(s => clamp0(s.quantity) <= (s.lowStockThreshold ?? 2));

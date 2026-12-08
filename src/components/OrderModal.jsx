@@ -8,7 +8,7 @@ import {
   Minus,
 } from "lucide-react";
 import { ORDER_TYPES, PAYMENT_STATUS, TRADE_STATUS, HIRE_MODES, HIRE_STATUS } from "../constants.js";
-import { genId, fmtMoney, fmtDate, clamp0, variantLabel } from "../utils.js";
+import { genId, fmtMoney, fmtDate, clamp0, variantLabel, getOrderPayments, orderPaidTotal } from "../utils.js";
 import Modal from "./Modal.jsx";
 import EmptyState from "./EmptyState.jsx";
 import VariantChips from "./VariantChips.jsx";
@@ -40,6 +40,8 @@ export default function OrderModal({ data, mode, item, onClose, onSave, onCancel
     appointmentDate: "", note: "", proofImageDataUrl: "",
     createdAt: new Date().toISOString(), paidDate: "", cancelled: false, cancelledAt: null, cancelHistory: [],
   });
+  const [newPaymentAmount, setNewPaymentAmount] = useState("");
+  const [newPaymentDate, setNewPaymentDate] = useState(new Date().toISOString().slice(0, 10));
   const [confirmDelete, setConfirmDelete] = useState(false);
   const [showCancelReason, setShowCancelReason] = useState(false);
   const [cancelReason, setCancelReason] = useState("");
@@ -152,15 +154,31 @@ export default function OrderModal({ data, mode, item, onClose, onSave, onCancel
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [form.sourceAccountId]);
 
+  function addPayment() {
+    const amount = clamp0(newPaymentAmount);
+    const alreadyPaid = orderPaidTotal(form);
+    const balance = clamp0((Number(form.price) || 0) - alreadyPaid);
+    if (!amount || !newPaymentDate || amount > balance) return;
+    const paymentHistory = [...getOrderPayments(form), { id: genId(), amount, date: newPaymentDate }];
+    setForm(f => ({ ...f, paymentHistory, paidAmount: paymentHistory.reduce((sum, p) => sum + (Number(p.amount) || 0), 0), paymentStatus: paymentHistory.reduce((sum, p) => sum + (Number(p.amount) || 0), 0) >= (Number(f.price) || 0) ? "paid" : "partial", paidDate: f.paidDate || newPaymentDate }));
+    setNewPaymentAmount("");
+  }
+
   function submit() {
     if (!canSubmit) return;
     const price = Number(form.price) || 0;
-    let paidAmount = 0;
-    if (form.paymentStatus === "paid") paidAmount = price;
-    else if (form.paymentStatus === "partial") paidAmount = clamp0(Math.min(Number(form.paidAmount) || 0, price));
-    const payload = { ...form, price, paidAmount, quantity: Number(form.quantity) || 1, pokemonName: trimmedName };
+    let paymentHistory = getOrderPayments(form);
+    if (mode === "add") {
+      let initialPaid = 0;
+      if (form.paymentStatus === "paid") initialPaid = price;
+      else if (form.paymentStatus === "partial") initialPaid = clamp0(Math.min(Number(form.paidAmount) || 0, price));
+      if (initialPaid > 0 && paymentHistory.length === 0) paymentHistory = [{ id: genId(), amount: initialPaid, date: new Date().toISOString().slice(0, 10) }];
+    }
+    const paidAmount = Math.min(price, paymentHistory.reduce((sum, p) => sum + (Number(p.amount) || 0), 0));
+    const paymentStatus = paidAmount >= price && price > 0 ? "paid" : paidAmount > 0 ? "partial" : "pending";
+    const payload = { ...form, price, paymentHistory, paymentStatus, paidAmount, quantity: Number(form.quantity) || 1, pokemonName: trimmedName };
     if (isSell) payload.unitPrice = Number(form.unitPrice) || 0;
-    if ((form.paymentStatus === "paid" || form.paymentStatus === "partial") && !payload.paidDate) payload.paidDate = new Date().toISOString();
+    if (paymentHistory.length > 0 && !payload.paidDate) payload.paidDate = paymentHistory[0].date;
     if (isRoundsHire) {
       payload.rounds = form.rounds;
       payload.appointmentDate = "";
@@ -436,17 +454,48 @@ export default function OrderModal({ data, mode, item, onClose, onSave, onCancel
           </div>
         )}
       </div>
-      <div className="pgs-field">
-        <label className="pgs-label">สถานะชำระ</label>
-        <select className="pgs-select" value={form.paymentStatus} onChange={e => set("paymentStatus", e.target.value)}>
-          {Object.entries(PAYMENT_STATUS).map(([k, v]) => <option key={k} value={k}>{v.label}</option>)}
-        </select>
-      </div>
-      {form.paymentStatus === "partial" && (
-        <div className="pgs-field">
-          <label className="pgs-label">จำนวนที่ชำระแล้ว (บาท)</label>
-          <input className="pgs-input pgs-mono" type="number" value={form.paidAmount} onChange={e => set("paidAmount", e.target.value)} />
-          <div style={{ fontSize: 11, color: "var(--red)", marginTop: 6 }}>คงค้าง ฿{fmtMoney(clamp0((Number(form.price) || 0) - (Number(form.paidAmount) || 0)))}</div>
+      {mode === "add" ? (
+        <>
+          <div className="pgs-field">
+            <label className="pgs-label">สถานะชำระ</label>
+            <select className="pgs-select" value={form.paymentStatus} onChange={e => set("paymentStatus", e.target.value)}>
+              {Object.entries(PAYMENT_STATUS).map(([k, v]) => <option key={k} value={k}>{v.label}</option>)}
+            </select>
+          </div>
+          {form.paymentStatus === "partial" && (
+            <div className="pgs-field">
+              <label className="pgs-label">จำนวนที่ชำระแล้ว (บาท)</label>
+              <input className="pgs-input pgs-mono" type="number" min="0" max={Number(form.price) || undefined} value={form.paidAmount} onChange={e => set("paidAmount", e.target.value)} />
+              <div style={{ fontSize: 11, color: "var(--red)", marginTop: 6 }}>คงค้าง ฿{fmtMoney(clamp0((Number(form.price) || 0) - (Number(form.paidAmount) || 0)))}</div>
+            </div>
+          )}
+        </>
+      ) : (
+        <div className="pgs-card" style={{ marginBottom: 12 }}>
+          <div className="pgs-row" style={{ marginBottom: 8 }}>
+            <strong style={{ fontSize: 13 }}>ประวัติการชำระเงิน</strong>
+            <span style={{ fontSize: 11, color: "var(--green)" }}>{form.paymentStatus === "paid" ? "ชำระครบแล้ว" : form.paymentStatus === "partial" ? "ชำระบางส่วน" : "ยังไม่ชำระ"}</span>
+          </div>
+          {(getOrderPayments(form)).length === 0 ? <div style={{ color: "var(--muted)", fontSize: 11, marginBottom: 8 }}>ยังไม่มีประวัติรับเงิน</div> : getOrderPayments(form).map((p, i) => (
+            <div key={p.id || i} className="pgs-row" style={{ padding: "5px 0", borderBottom: "1px solid var(--border)", fontSize: 11 }}>
+              <span>{fmtDate(p.date)}{p.legacy ? " · ยอดเดิม" : ""}</span>
+              <strong className="pgs-mono" style={{ color: "var(--green)" }}>+฿{fmtMoney(p.amount)}</strong>
+            </div>
+          ))}
+          <div className="pgs-row" style={{ margin: "9px 0", fontSize: 12 }}>
+            <span>รับแล้ว ฿{fmtMoney(orderPaidTotal(form))}</span>
+            <strong style={{ color: "var(--red)" }}>ค้าง ฿{fmtMoney(clamp0((Number(form.price) || 0) - orderPaidTotal(form)))}</strong>
+          </div>
+          {clamp0((Number(form.price) || 0) - orderPaidTotal(form)) > 0 && (
+            <>
+              <label className="pgs-label">เพิ่มยอดชำระใหม่</label>
+              <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 8 }}>
+                <input className="pgs-input pgs-mono" type="number" min="1" max={clamp0((Number(form.price) || 0) - orderPaidTotal(form))} placeholder="จำนวนเงิน" value={newPaymentAmount} onChange={e => setNewPaymentAmount(e.target.value)} />
+                <input className="pgs-input" type="date" value={newPaymentDate} onChange={e => setNewPaymentDate(e.target.value)} />
+              </div>
+              <button type="button" className="pgs-btn pgs-btn-outline" style={{ width: "100%", marginTop: 8 }} disabled={!Number(newPaymentAmount) || Number(newPaymentAmount) > clamp0((Number(form.price) || 0) - orderPaidTotal(form))} onClick={addPayment}>บันทึกยอดชำระนี้</button>
+            </>
+          )}
         </div>
       )}
       {isSell && (
