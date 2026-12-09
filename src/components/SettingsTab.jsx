@@ -11,6 +11,8 @@ import {
   Check,
   X,
   Tag,
+  ExternalLink,
+  Copy,
 } from "lucide-react";
 import { spreadsheetUrl } from "../googleSync.js";
 import { fmtDate, daysBetween, isVariantInUse, genVariantKey } from "../utils.js";
@@ -66,6 +68,10 @@ export default function SettingsTab({ data, setData, onBackup, onRestore, onExpo
 
   const daysSinceBackup = data.settings.lastBackupAt ? daysBetween(data.settings.lastBackupAt, new Date().toISOString()) : null;
   const g = data.settings.google;
+  // ลิงก์แคตตาล็อกใช้ Spreadsheet ID เดียวกับระบบ Google Sync และโดเมนที่เปิดแอปอยู่
+  const catalogUrl = g.spreadsheetId
+    ? `${window.location.origin}/catalog.html?sheet=${encodeURIComponent(g.spreadsheetId)}`
+    : "";
   const [clientIdInput, setClientIdInput] = useState(g.clientId || "");
   const connected = !!g.spreadsheetId;
 
@@ -261,6 +267,19 @@ export default function SettingsTab({ data, setData, onBackup, onRestore, onExpo
             <a className="pgs-btn pgs-btn-outline" style={{ width: "100%", marginBottom: 8, justifyContent: "flex-start", textDecoration: "none" }} href={spreadsheetUrl(g.spreadsheetId)} target="_blank" rel="noreferrer">
               <FileDown size={15} /> เปิด Google Sheet
             </a>
+            <a className="pgs-btn pgs-btn-primary" style={{ width: "100%", marginBottom: 8, justifyContent: "flex-start", textDecoration: "none" }} href={catalogUrl} target="_blank" rel="noreferrer">
+              <ExternalLink size={15} /> เปิดหน้าแสดงสินค้า (ลิงก์เว็บไซต์ใหม่)
+            </a>
+            <button className="pgs-btn pgs-btn-outline" style={{ width: "100%", marginBottom: 8, justifyContent: "flex-start" }} onClick={async () => {
+              try {
+                await navigator.clipboard.writeText(catalogUrl);
+                showToast?.("คัดลอกลิงก์หน้าแสดงสินค้าแล้ว");
+              } catch {
+                window.prompt("คัดลอกลิงก์หน้าแสดงสินค้า", catalogUrl);
+              }
+            }}>
+              <Copy size={15} /> คัดลอกลิงก์ส่งให้ลูกค้า
+            </button>
             <button className="pgs-btn pgs-btn-outline" style={{ width: "100%", marginBottom: 8, justifyContent: "flex-start" }} disabled={googleSyncing} onClick={onSyncNow}>
               <Upload size={15} /> {googleSyncing ? "กำลังซิงค์..." : "ซิงค์เดี๋ยวนี้"}
             </button>
