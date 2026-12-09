@@ -1,7 +1,7 @@
 // ฟังก์ชันสร้าง/วาดใบเสร็จ (ทั้งข้อความสำหรับแชร์ และรูปภาพผ่าน canvas)
 
 import { HIRE_MODES, ORDER_TYPES, PAYMENT_STATUS, POKEMON_VARIANTS, TRADE_STATUS } from "./constants.js";
-import { clamp0, fmtDate, fmtMoney, fmtMoneyExact, orderBalance } from "./utils.js";
+import { clamp0, fmtDate, fmtMoney, fmtMoneyExact, orderBalance, orderIncomeValue } from "./utils.js";
 
 export function buildReceiptLines(order, data, custName, accName) {
   const lines = [];
@@ -27,7 +27,7 @@ export function buildReceiptLines(order, data, custName, accName) {
   }
   lines.push(`--------------------------------`);
   lines.push(order.type === "topup_coin"
-    ? `กำไรจากออเดอร์นี้: ฿${fmtMoneyExact(order.profit ?? ((Number(order.price) || 0) - (Number(order.topupCost) || 0)))}`
+    ? `กำไรจากออเดอร์นี้: ฿${fmtMoneyExact(orderIncomeValue(order))}`
     : `ราคารวม: ฿${fmtMoney(order.price)}`);
   if (order.type !== "topup_coin" && order.paymentStatus === "partial") {
     lines.push(`ชำระแล้ว: ฿${fmtMoney(order.paidAmount)}`);
@@ -57,7 +57,7 @@ export function buildReceiptData(order, data, custName, accName) {
       price: order.price,
     });
   } else if (order.type === "topup_coin") {
-    items.push({ label: "เติมเหรียญ", sub: `ไอดีเกม ${order.customerGameId || "-"}`, price: Number(order.profit ?? ((Number(order.price) || 0) - (Number(order.topupCost) || 0))) || 0 });
+    items.push({ label: "เติมเหรียญ", sub: `ไอดีเกม ${order.customerGameId || "-"}`, price: orderIncomeValue(order) });
   } else {
     items.push({
       label: ORDER_TYPES[order.type]?.label || "-",
@@ -81,8 +81,8 @@ export function buildReceiptData(order, data, custName, accName) {
       ? `${fmtDate(order.rounds[0]?.date || order.createdAt)} — ${fmtDate(order.rounds[order.rounds.length - 1]?.date || order.createdAt)}`
       : (order.appointmentDate ? `นัด ${fmtDate(order.appointmentDate)}` : null),
     items,
-    total: order.type === "topup_coin" ? (Number(order.profit ?? ((Number(order.price) || 0) - (Number(order.topupCost) || 0))) || 0) : (Number(order.price) || 0),
-    paidAmount: order.type === "topup_coin" ? (Number(order.profit ?? ((Number(order.price) || 0) - (Number(order.topupCost) || 0))) || 0) : (order.paymentStatus === "paid" ? Number(order.price) || 0 : Number(order.paidAmount) || 0),
+    total: order.type === "topup_coin" ? (orderIncomeValue(order)) : (Number(order.price) || 0),
+    paidAmount: order.type === "topup_coin" ? (orderIncomeValue(order)) : (order.paymentStatus === "paid" ? Number(order.price) || 0 : Number(order.paidAmount) || 0),
     balance: order.type === "topup_coin" ? 0 : orderBalance(order),
     paymentStatus: PAYMENT_STATUS[order.paymentStatus]?.label || "-",
     paymentColor: PAYMENT_STATUS[order.paymentStatus]?.color || "#8b8da6",

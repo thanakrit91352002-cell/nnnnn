@@ -114,7 +114,7 @@ export function roundMoney(n) {
 }
 
 export function fmtMoneyExact(n) {
-  return roundMoney(n).toLocaleString("th-TH", { minimumFractionDigits: 0, maximumFractionDigits: 2 });
+  return roundMoney(n).toLocaleString("th-TH", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 }
 
 export function fmtDate(d) {
@@ -300,7 +300,7 @@ export function orderPaidTotal(o) {
 // ส่วนออเดอร์ประเภทอื่นนับยอดที่ลูกค้าชำระจริง
 export function orderIncomeValue(o) {
   if (o?.type === "topup_coin") {
-    return roundMoney(o.profit ?? ((Number(o.price) || 0) - (Number(o.topupCost) || 0)));
+    return roundMoney((Number(o.price) || 0) - (Number(o.topupCost) || 0));
   }
   return orderPaidTotal(o);
 }
