@@ -13,12 +13,21 @@ import SubHeader from "./SubHeader.jsx";
 
 export default function FinanceTab({ data, stats, custName, accName, openNew, back, onDeleteManual, onDeleteInvestment, openDetail }) {
   const [confirmTxId, setConfirmTxId] = useState(null);
-  const [filter, setFilter] = useState("all");
+  const [typeFilter, setTypeFilter] = useState("all");
+  const [dateFrom, setDateFrom] = useState("");
+  const [dateTo, setDateTo] = useState("");
+  const [customerFilter, setCustomerFilter] = useState("all");
+  const orderTypeLabels = {
+    sell_pokemon: "ขาย Pokemon",
+    hire_boss: "จ้างตี",
+    hire_invite: "เชิญตี",
+    hire_farm: "ฟาร์ม",
+  };
   const ledger = useMemo(() => {
     const rows = [
       ...data.orders.filter(o => !o.cancelled).flatMap(o => orderPaymentEntries(o).map((p, i) => ({
         id: `o_${o.id}_${p.id || i}`, type: "income", orderType: o.type,
-        label: ({ sell_pokemon: "ขาย Pokemon", hire_boss: "จ้างตี", hire_invite: "เชิญตี", hire_farm: "ฟาร์ม" })[o.type] || ORDER_TYPES[o.type]?.label || "ออเดอร์",
+        customerId: o.customerId, label: orderTypeLabels[o.type] || ORDER_TYPES[o.type]?.label || "ออเดอร์",
         amount: p.amount, date: p.date, source: "order",
       }))),
       ...data.investmentHistory.map(h => ({
@@ -29,11 +38,17 @@ export default function FinanceTab({ data, stats, custName, accName, openNew, ba
       })),
     ];
     return rows.filter(r => {
-      if (filter === "all") return true;
-      if (["sell_pokemon", "hire_boss", "hire_invite", "hire_farm"].includes(filter)) return r.source === "order" && r.orderType === filter;
-      return r.type === filter;
+      if (typeFilter !== "all") {
+        if (["sell_pokemon", "hire_boss", "hire_invite", "hire_farm"].includes(typeFilter)) {
+          if (r.source !== "order" || r.orderType !== typeFilter) return false;
+        } else if (r.type !== typeFilter) return false;
+      }
+      if (dateFrom && (r.date || "") < dateFrom) return false;
+      if (dateTo && (r.date || "") > dateTo) return false;
+      if (customerFilter !== "all" && r.customerId !== customerFilter) return false;
+      return true;
     }).sort((a, b) => (b.date || "").localeCompare(a.date || ""));
-  }, [data, filter]);
+  }, [data, typeFilter, dateFrom, dateTo, customerFilter]);
 
   return (
     <div>
@@ -51,22 +66,47 @@ export default function FinanceTab({ data, stats, custName, accName, openNew, ba
         </button>
       )}
       <button className="pgs-btn pgs-btn-primary" style={{ width: "100%", marginBottom: 12 }} onClick={openNew}><Plus size={15} /> เพิ่มรายการ (เติม Coin / ซื้อ Pokémon / อื่นๆ)</button>
-      <div style={{ marginBottom: 12 }}>
-        <div style={{ fontSize: 11, color: "var(--muted)", marginBottom: 6 }}>ค้นหาและกรอง · ประเภทออเดอร์</div>
-        <div style={{ display: "flex", flexWrap: "wrap", gap: 6, marginBottom: 8 }}>
-          {[["all", "ทั้งหมด"], ["sell_pokemon", "ขาย Pokemon"], ["hire_boss", "จ้างตี"], ["hire_invite", "เชิญตี"], ["hire_farm", "ฟาร์ม"]].map(([value, label]) => (
-            <button key={value} className={"pgs-chip" + (filter === value ? " active" : "")} onClick={() => setFilter(value)}>{label}</button>
-          ))}
+      <div className="pgs-card" style={{ marginBottom: 12, padding: 12 }}>
+        <div style={{ fontSize: 12, fontWeight: 700, marginBottom: 8 }}>ค้นหาและกรอง</div>
+        <div style={{ display: "grid", gridTemplateColumns: "1fr", gap: 9 }}>
+          <label style={{ display: "grid", gap: 4, fontSize: 11, color: "var(--muted)" }}>
+            ประเภท
+            <select value={typeFilter} onChange={e => setTypeFilter(e.target.value)} className="pgs-input" style={{ width: "100%" }}>
+              <option value="all">ทุกประเภท</option>
+              <option value="sell_pokemon">ขาย Pokemon</option>
+              <option value="hire_boss">จ้างตี</option>
+              <option value="hire_invite">เชิญตี</option>
+              <option value="hire_farm">ฟาร์ม</option>
+              <option value="income">รายรับทั้งหมด</option>
+              <option value="expense">รายจ่าย</option>
+            </select>
+          </label>
+          <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 8 }}>
+            <label style={{ display: "grid", gap: 4, fontSize: 11, color: "var(--muted)" }}>
+              ตั้งแต่วันที่
+              <input type="date" value={dateFrom} onChange={e => setDateFrom(e.target.value)} className="pgs-input" style={{ width: "100%", minWidth: 0 }} />
+            </label>
+            <label style={{ display: "grid", gap: 4, fontSize: 11, color: "var(--muted)" }}>
+              ถึงวันที่
+              <input type="date" value={dateTo} min={dateFrom || undefined} onChange={e => setDateTo(e.target.value)} className="pgs-input" style={{ width: "100%", minWidth: 0 }} />
+            </label>
+          </div>
+          <label style={{ display: "grid", gap: 4, fontSize: 11, color: "var(--muted)" }}>
+            รายชื่อลูกค้า
+            <select value={customerFilter} onChange={e => setCustomerFilter(e.target.value)} className="pgs-input" style={{ width: "100%" }}>
+              <option value="all">ลูกค้าทุกคน</option>
+              {(data.customers || []).map(c => <option key={c.id} value={c.id}>{c.name}</option>)}
+            </select>
+          </label>
         </div>
-        <div style={{ display: "flex", flexWrap: "wrap", gap: 6 }}>
-          <button className={"pgs-chip" + (filter === "income" ? " active" : "")} onClick={() => setFilter("income")}>รายรับทั้งหมด</button>
-          <button className={"pgs-chip" + (filter === "expense" ? " active" : "")} onClick={() => setFilter("expense")}>รายจ่าย</button>
-        </div>
+        {(typeFilter !== "all" || dateFrom || dateTo || customerFilter !== "all") && (
+          <button onClick={() => { setTypeFilter("all"); setDateFrom(""); setDateTo(""); setCustomerFilter("all"); }} className="pgs-btn" style={{ marginTop: 9, fontSize: 11, padding: "6px 10px" }}>ล้างตัวกรอง</button>
+        )}
       </div>
       {ledger.length === 0 ? <EmptyState text="ยังไม่มีรายการ" /> : ledger.map(r => (
         <div key={r.id} className="pgs-row" style={{ padding: "10px 0", borderBottom: "1px solid var(--border)" }}>
           <div>
-            <div style={{ fontWeight: 600, fontSize: 13 }}>{r.label}</div>
+            <div style={{ fontWeight: 600, fontSize: 13 }}>{r.label}{r.customerId ? <span style={{ color: "var(--muted)", fontWeight: 400 }}> · {custName(r.customerId)}</span> : null}</div>
             <div style={{ fontSize: 10, color: "var(--muted)" }}>{fmtDate(r.date)}{r.accountId ? ` · ${accName(r.accountId)}` : ""}</div>
           </div>
           <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
