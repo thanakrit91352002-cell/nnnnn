@@ -15,7 +15,7 @@
 // Everything here runs client-side with the shop owner's own OAuth token —
 // there is no backend server and no Anthropic involvement in the sync itself.
 
-import { orderPaidTotal } from "./utils.js";
+import { orderPaidTotal, orderIncomeValue } from "./utils.js";
 
 const GIS_SRC = "https://accounts.google.com/gsi/client";
 const SCOPES = "https://www.googleapis.com/auth/spreadsheets https://www.googleapis.com/auth/drive.file";
@@ -342,7 +342,7 @@ function customerRow(c, spentOf) {
 // One account -> one summary row (stays short no matter how many products the account has).
 function accountSummaryRow(a, data) {
   const invested = data.investmentHistory.filter((h) => h.accountId === a.id).reduce((s, h) => s + (Number(h.amount) || 0), 0);
-  const income = data.orders.filter((o) => o.sourceAccountId === a.id && !o.cancelled).reduce((s, o) => s + orderPaidTotal(o), 0);
+  const income = data.orders.filter((o) => o.sourceAccountId === a.id && !o.cancelled).reduce((s, o) => s + orderIncomeValue(o), 0);
   const stock = a.stock || [];
   const totalQty = stock.reduce((s, x) => s + (Number(x.quantity) || 0), 0);
   return [a.name, stock.length, totalQty, invested, income];
@@ -484,7 +484,7 @@ export async function syncAll({ token, spreadsheetId, folderId, data, onStatus }
 
   const custName = (id) => data.customers.find((c) => c.id === id)?.name || "-";
   const spentOf = (id) => orders.filter((o) => o.customerId === id && !o.cancelled).reduce((s, o) => {
-    return s + orderPaidTotal(o);
+    return s + orderIncomeValue(o);
   }, 0);
 
   onStatus?.("กำลังตรวจสอบโครงสร้างตาราง...");

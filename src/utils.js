@@ -108,8 +108,13 @@ export function fmtMoney(n) {
 }
 
 // แสดงจำนวนเงินโดยคงทศนิยมสูงสุด 2 ตำแหน่ง ไม่ปัดเศษเป็นจำนวนเต็ม
+export function roundMoney(n) {
+  const value = Number(n) || 0;
+  return Math.round((value + Math.sign(value) * Number.EPSILON) * 100) / 100;
+}
+
 export function fmtMoneyExact(n) {
-  return (Number(n) || 0).toLocaleString("th-TH", { minimumFractionDigits: 0, maximumFractionDigits: 2 });
+  return roundMoney(n).toLocaleString("th-TH", { minimumFractionDigits: 0, maximumFractionDigits: 2 });
 }
 
 export function fmtDate(d) {
@@ -289,6 +294,15 @@ export function getOrderPayments(o) {
 
 export function orderPaidTotal(o) {
   return getOrderPayments(o).reduce((sum, payment) => sum + Math.max(0, Number(payment.amount) || 0), 0);
+}
+
+// มูลค่ารายได้ที่ใช้สรุปผลประกอบการ: ออเดอร์เติมเหรียญนับเฉพาะกำไร
+// ส่วนออเดอร์ประเภทอื่นนับยอดที่ลูกค้าชำระจริง
+export function orderIncomeValue(o) {
+  if (o?.type === "topup_coin") {
+    return roundMoney(o.profit ?? ((Number(o.price) || 0) - (Number(o.topupCost) || 0)));
+  }
+  return orderPaidTotal(o);
 }
 
 export function orderPaymentEntries(o) {
