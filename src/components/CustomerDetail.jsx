@@ -17,6 +17,16 @@ export default function CustomerDetail({ item, data, onClose, onEdit, onDelete }
   // แสดงประวัติทั้งหมด รวมออเดอร์ที่ยกเลิก เพื่อให้ตรวจสอบย้อนหลังได้ครบ
   const orders = data.orders.filter(o => o.customerId === item.id);
   const allOrderCount = orders.length;
+  // ใช้รายการเดือนแบบ select เพื่อให้เลือกเดือนได้แน่นอนทั้งบนมือถือและคอมพิวเตอร์
+  const monthOptions = [...new Set([
+    ...orders.map(o => (o.createdAt || "").slice(0, 7)).filter(m => /^\d{4}-\d{2}$/.test(m)),
+    ...Array.from({ length: 120 }, (_, i) => {
+      const d = new Date();
+      d.setDate(1);
+      d.setMonth(d.getMonth() - i);
+      return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}`;
+    }),
+  ])].sort((a, b) => b.localeCompare(a));
   const inPeriod = (o) => {
     if (period === "all") return true;
     const created = (o.createdAt || "").slice(0, 10);
@@ -42,7 +52,15 @@ export default function CustomerDetail({ item, data, onClose, onEdit, onDelete }
         <button className={"pgs-chip" + (period === "year" ? " active" : "")} onClick={() => setPeriod("year")}>รายปี</button>
         <button className={"pgs-chip" + (period === "all" ? " active" : "")} onClick={() => setPeriod("all")}>ทั้งหมด</button>
       </div>
-      {period === "month" && <input aria-label="เลือกเดือนของลูกค้า" type="month" className="pgs-input" style={{ width: "100%", marginBottom: 12 }} value={selectedMonth} onChange={e => e.target.value && setSelectedMonth(e.target.value)} />}
+      {period === "month" && (
+        <select aria-label="เลือกเดือนของลูกค้า" className="pgs-input" style={{ width: "100%", marginBottom: 12 }} value={selectedMonth} onChange={e => setSelectedMonth(e.target.value)}>
+          {monthOptions.map(month => {
+            const [year, monthNumber] = month.split("-");
+            const label = new Date(Number(year), Number(monthNumber) - 1, 1).toLocaleDateString("th-TH", { month: "long", year: "numeric" });
+            return <option key={month} value={month}>{label}</option>;
+          })}
+        </select>
+      )}
       {period === "year" && <select aria-label="เลือกปีของลูกค้า" className="pgs-input" style={{ width: "100%", marginBottom: 12 }} value={selectedYear} onChange={e => setSelectedYear(e.target.value)}>{Array.from({ length: 8 }, (_, i) => String(Number(todayStr().slice(0, 4)) - i)).map(y => <option key={y} value={y}>{Number(y) + 543} ({y})</option>)}</select>}
       <div className="pgs-card" style={{ marginBottom: 10 }}>
         <div className="pgs-row" style={{ marginBottom: 8 }}>

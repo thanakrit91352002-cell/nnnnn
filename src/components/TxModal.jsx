@@ -4,13 +4,13 @@ import { genId, todayStr } from "../utils.js";
 import Modal from "./Modal.jsx";
 import EmptyState from "./EmptyState.jsx";
 
-export default function TxModal({ data, onClose, onSaveInvestment, onSaveManual, presetAccount }) {
+export default function TxModal({ data, onClose, onSaveInvestment, onSaveManual, presetAccount, editInvestment }) {
   const [mode, setMode] = useState("investment");
-  const [invForm, setInvForm] = useState({ id: genId(), accountId: presetAccount || data.gameAccounts[0]?.id || "", type: "topup", amount: "", date: todayStr(), note: "" });
+  const [invForm, setInvForm] = useState(editInvestment ? { ...editInvestment, amount: String(editInvestment.amount ?? "") } : { id: genId(), accountId: presetAccount || data.gameAccounts[0]?.id || "", type: "topup", amount: "", date: todayStr(), note: "" });
   const [manForm, setManForm] = useState({ id: genId(), type: "expense", category: "อื่นๆ", amount: "", date: todayStr(), note: "", accountId: presetAccount || "" });
 
   return (
-    <Modal title="เพิ่มรายการการเงิน" onClose={onClose}>
+    <Modal title={editInvestment ? "แก้ไขประวัติการลงทุน" : "เพิ่มรายการการเงิน"} onClose={onClose}>
       <div style={{ display: "flex", gap: 6, marginBottom: 14 }}>
         <button className={"pgs-chip" + (mode === "investment" ? " active" : "")} style={{ flex: 1, textAlign: "center" }} onClick={() => setMode("investment")}>เติม Coin / ซื้อ Pokémon</button>
         <button className={"pgs-chip" + (mode === "manual" ? " active" : "")} style={{ flex: 1, textAlign: "center" }} onClick={() => setMode("manual")}>รายการอื่นๆ</button>
@@ -46,7 +46,7 @@ export default function TxModal({ data, onClose, onSaveInvestment, onSaveManual,
                 <label className="pgs-label">หมายเหตุ</label>
                 <input className="pgs-input" value={invForm.note} onChange={e => setInvForm(f => ({ ...f, note: e.target.value }))} />
               </div>
-              <button className="pgs-btn pgs-btn-primary" style={{ width: "100%" }} disabled={!invForm.amount || !invForm.accountId} onClick={() => onSaveInvestment({ ...invForm, amount: Number(invForm.amount) })}>บันทึก</button>
+              <button className="pgs-btn pgs-btn-primary" style={{ width: "100%" }} disabled={!invForm.amount || !invForm.accountId} onClick={() => onSaveInvestment({ ...invForm, amount: Number(invForm.amount) })}>{editInvestment ? "บันทึกการแก้ไข" : "บันทึก"}</button>
             </>
           )}
         </>

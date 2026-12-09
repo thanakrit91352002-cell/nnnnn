@@ -65,7 +65,7 @@ export default function OrdersTab({
     if (filter === "sell_pokemon" && tradeFilter !== "all") {
       if (o.tradeStatus !== tradeFilter) return false;
     }
-    if (filter !== "sell_pokemon" && hireFilter !== "all") {
+    if (["hire_boss", "hire_invite", "hire_farm"].includes(filter) && hireFilter !== "all") {
       if (o.type === "sell_pokemon") return false;
       const hs = o.hireStatus === "done" ? "done" : "ongoing";
       if (hs !== hireFilter) return false;
@@ -146,7 +146,7 @@ export default function OrdersTab({
           </div>
         </div>
       )}
-      {filter !== "sell_pokemon" && (
+      {["hire_boss", "hire_invite", "hire_farm"].includes(filter) && (
         <div style={{ marginBottom: 8 }}>
           <div className="pgs-label" style={{ marginBottom: 4 }}>ตีบอส/เชิญตี/ฟาม</div>
           <div style={{ display: "flex", gap: 6 }}>
