@@ -13,6 +13,7 @@ import SubHeader from "./SubHeader.jsx";
 
 export default function FinanceTab({ data, stats, custName, accName, openNew, back, onDeleteManual, onDeleteInvestment, openDetail }) {
   const [confirmTxId, setConfirmTxId] = useState(null);
+  const [selectedEntry, setSelectedEntry] = useState(null);
   const [typeFilter, setTypeFilter] = useState("all");
   const [dateFrom, setDateFrom] = useState("");
   const [dateTo, setDateTo] = useState("");
@@ -117,29 +118,11 @@ export default function FinanceTab({ data, stats, custName, accName, openNew, ba
               </div>
               <span className="pgs-mono" style={{ whiteSpace: "nowrap", fontWeight: 700, color: r.type === "income" ? "var(--green)" : "var(--red)" }}>{r.type === "income" ? "+" : "-"}฿{fmtMoney(r.amount)}</span>
             </div>
-            {o && <div style={{ marginTop: 9, paddingTop: 8, borderTop: "1px solid var(--border)", display: "grid", gap: 5, fontSize: 11 }}>
-              {o.code && <div><span style={{ color: "var(--muted)" }}>เลขออเดอร์:</span> {o.code}</div>}
-              {o.type === "sell_pokemon" && <>
-                <div><span style={{ color: "var(--muted)" }}>Pokémon:</span> {o.pokemonName || "ไม่ระบุ"} {variantNames ? `· ${variantNames}` : ""}</div>
-                <div><span style={{ color: "var(--muted)" }}>จำนวน:</span> {Number(o.quantity) || 1} ตัว · <span style={{ color: "var(--muted)" }}>ราคาต่อหน่วย:</span> ฿{fmtMoney(o.unitPrice)}</div>
-                <div><span style={{ color: "var(--muted)" }}>สถานะเทรด:</span> {tradeStatus}</div>
-              </>}
-              {(o.type === "hire_boss" || o.type === "hire_invite") && <>
-                <div><span style={{ color: "var(--muted)" }}>รูปแบบงาน:</span> {o.hireMode === "scheduled" ? "ตั้งรอบ" : "ไม่ระบุรอบ"}</div>
-                <div><span style={{ color: "var(--muted)" }}>จำนวนงาน:</span> {Number(o.hireUsed) || 0}/{Number(o.hireTotal) || 1} รายการ</div>
-                <div><span style={{ color: "var(--muted)" }}>สถานะงาน:</span> {o.hireStatus === "done" ? "เสร็จสิ้น" : "ค้างอยู่"}</div>
-                {(o.rounds || []).length > 0 && <div><span style={{ color: "var(--muted)" }}>รายละเอียดรอบ:</span> {(o.rounds || []).map((round, idx) => `รอบ ${idx + 1}: ${round.count || 0}`).join(" · ")}</div>}
-              </>}
-              {o.type === "hire_farm" && <>
-                <div><span style={{ color: "var(--muted)" }}>รายการฟาร์ม:</span> {o.farmItems || "ไม่ระบุ"}</div>
-                {o.farmDate && <div><span style={{ color: "var(--muted)" }}>วันที่ฟาร์ม:</span> {fmtDate(o.farmDate)}</div>}
-                <div><span style={{ color: "var(--muted)" }}>สถานะงาน:</span> {o.hireStatus === "done" ? "เสร็จสิ้น" : "ค้างอยู่"}</div>
-              </>}
-              {o.customerGameId && <div><span style={{ color: "var(--muted)" }}>ไอดีลูกค้า:</span> {o.customerGameId}</div>}
-              {o.sourceAccountId && <div><span style={{ color: "var(--muted)" }}>ไอดีต้นทาง:</span> {accName(o.sourceAccountId)}</div>}
-              <div><span style={{ color: "var(--muted)" }}>ยอดออเดอร์:</span> ฿{fmtMoney(o.price)} · <span style={{ color: "var(--muted)" }}>สถานะชำระ:</span> {paymentStatus}</div>
-              {o.note && <div><span style={{ color: "var(--muted)" }}>หมายเหตุ:</span> {o.note}</div>}
-            </div>}
+            <div style={{ marginTop: 9, display: "flex", justifyContent: "flex-end" }}>
+              <button type="button" className="pgs-btn" onClick={() => setSelectedEntry(r)} style={{ padding: "7px 12px", fontSize: 11, background: "var(--panel, #1b2032)", color: "var(--text, #f4f6ff)", border: "1px solid var(--border, #30364d)", borderRadius: 9 }}>
+                ดูรายละเอียด
+              </button>
+            </div>
             {(r.source === "manual" || r.source === "investment") && <div style={{ marginTop: 8, display: "flex", justifyContent: "flex-end" }}>
               {confirmTxId === r.rawId ? (
                 <button onClick={() => { (r.source === "manual" ? onDeleteManual : onDeleteInvestment)(r.rawId); setConfirmTxId(null); }} className="pgs-btn pgs-btn-danger" style={{ padding: "4px 8px", fontSize: 10 }}>ยืนยัน?</button>
@@ -150,6 +133,53 @@ export default function FinanceTab({ data, stats, custName, accName, openNew, ba
           </div>
         );
       })}
+      {selectedEntry && (() => {
+        const r = selectedEntry;
+        const o = r.order;
+        const variantNames = (o?.pokemonVariants || []).map(key => data.pokemonVariants?.find(v => v.key === key)?.label || key).join(", ");
+        const paymentStatus = o?.paymentStatus === "paid" ? "ชำระครบ" : o?.paymentStatus === "partial" ? "ชำระบางส่วน" : "ค้างชำระ";
+        const tradeStatus = o?.tradeStatus === "traded" ? "เทรดแล้ว" : o?.tradeStatus === "three_hearts" ? "ทำ 3 ใจ" : "รอเทรด";
+        return (
+          <div onClick={() => setSelectedEntry(null)} style={{ position: "fixed", inset: 0, zIndex: 9999, background: "rgba(0,0,0,.72)", display: "flex", alignItems: "center", justifyContent: "center", padding: 16 }}>
+            <div role="dialog" aria-modal="true" aria-label="รายละเอียดรายการ" onClick={e => e.stopPropagation()} style={{ width: "min(560px, 100%)", maxHeight: "85vh", overflowY: "auto", background: "var(--panel, #171d2b)", color: "var(--text, #f4f6ff)", border: "1px solid var(--border, #30364d)", borderRadius: 16, padding: 18, boxShadow: "0 20px 60px rgba(0,0,0,.45)" }}>
+              <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 12, marginBottom: 14 }}>
+                <div style={{ fontWeight: 800, fontSize: 16 }}>รายละเอียดรายการ</div>
+                <button type="button" onClick={() => setSelectedEntry(null)} aria-label="ปิด" style={{ border: "1px solid var(--border)", borderRadius: 8, padding: "5px 10px", background: "transparent", color: "var(--text)", cursor: "pointer" }}>ปิด ✕</button>
+              </div>
+              <div style={{ display: "grid", gap: 9, fontSize: 12 }}>
+                <div><span style={{ color: "var(--muted)" }}>ประเภท:</span> {r.label}</div>
+                {r.customerId && <div><span style={{ color: "var(--muted)" }}>ลูกค้า:</span> {custName(r.customerId)}</div>}
+                <div><span style={{ color: "var(--muted)" }}>วันที่รับเงินจริง:</span> {fmtDate(r.date)}</div>
+                {r.accountId && <div><span style={{ color: "var(--muted)" }}>บัญชี:</span> {accName(r.accountId)}</div>}
+                <div><span style={{ color: "var(--muted)" }}>ยอดรายการนี้:</span> <b style={{ color: r.type === "income" ? "var(--green)" : "var(--red)" }}>{r.type === "income" ? "+" : "-"}฿{fmtMoney(r.amount)}</b></div>
+                {o && <>
+                  {o.code && <div><span style={{ color: "var(--muted)" }}>เลขออเดอร์:</span> {o.code}</div>}
+                  {o.type === "sell_pokemon" && <>
+                    <div><span style={{ color: "var(--muted)" }}>Pokémon:</span> {o.pokemonName || "ไม่ระบุ"} {variantNames ? `· ${variantNames}` : ""}</div>
+                    <div><span style={{ color: "var(--muted)" }}>จำนวน:</span> {Number(o.quantity) || 1} ตัว · <span style={{ color: "var(--muted)" }}>ราคาต่อหน่วย:</span> ฿{fmtMoney(o.unitPrice)}</div>
+                    <div><span style={{ color: "var(--muted)" }}>สถานะเทรด:</span> {tradeStatus}</div>
+                  </>}
+                  {(o.type === "hire_boss" || o.type === "hire_invite") && <>
+                    <div><span style={{ color: "var(--muted)" }}>รูปแบบงาน:</span> {o.hireMode === "scheduled" ? "ตั้งรอบ" : "ไม่ระบุรอบ"}</div>
+                    <div><span style={{ color: "var(--muted)" }}>จำนวนงาน:</span> {Number(o.hireUsed) || 0}/{Number(o.hireTotal) || 1} รายการ</div>
+                    <div><span style={{ color: "var(--muted)" }}>สถานะงาน:</span> {o.hireStatus === "done" ? "เสร็จสิ้น" : "ค้างอยู่"}</div>
+                    {(o.rounds || []).length > 0 && <div><span style={{ color: "var(--muted)" }}>รายละเอียดรอบ:</span> {(o.rounds || []).map((round, idx) => `รอบ ${idx + 1}: ${round.count || 0}`).join(" · ")}</div>}
+                  </>}
+                  {o.type === "hire_farm" && <>
+                    <div><span style={{ color: "var(--muted)" }}>รายการฟาร์ม:</span> {o.farmItems || "ไม่ระบุ"}</div>
+                    {o.farmDate && <div><span style={{ color: "var(--muted)" }}>วันที่ฟาร์ม:</span> {fmtDate(o.farmDate)}</div>}
+                    <div><span style={{ color: "var(--muted)" }}>สถานะงาน:</span> {o.hireStatus === "done" ? "เสร็จสิ้น" : "ค้างอยู่"}</div>
+                  </>}
+                  {o.customerGameId && <div><span style={{ color: "var(--muted)" }}>ไอดีลูกค้า:</span> {o.customerGameId}</div>}
+                  {o.sourceAccountId && <div><span style={{ color: "var(--muted)" }}>ไอดีต้นทาง:</span> {accName(o.sourceAccountId)}</div>}
+                  <div><span style={{ color: "var(--muted)" }}>ยอดออเดอร์:</span> ฿{fmtMoney(o.price)} · <span style={{ color: "var(--muted)" }}>สถานะชำระ:</span> {paymentStatus}</div>
+                  {o.note && <div><span style={{ color: "var(--muted)" }}>หมายเหตุ:</span> {o.note}</div>}
+                </>}
+              </div>
+            </div>
+          </div>
+        );
+      })()}
     </div>
   );
 }
