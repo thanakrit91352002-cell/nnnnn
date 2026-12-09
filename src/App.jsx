@@ -595,6 +595,10 @@ export default function App() {
   function deleteInvestment(id) {
     setData(d => ({ ...d, investmentHistory: d.investmentHistory.filter(h => h.id !== id) }));
   }
+  function updateInvestment(item) {
+    setData(d => ({ ...d, investmentHistory: d.investmentHistory.map(h => h.id === item.id ? item : h) }));
+    showToast("แก้ไขประวัติการลงทุนแล้ว");
+  }
   function saveManualTx(item) {
     setData(d => ({ ...d, manualTx: [item, ...d.manualTx] }));
     showToast("บันทึกรายการแล้ว");
@@ -908,7 +912,8 @@ export default function App() {
           data={data}
           presetAccount={modal.presetAccount}
           onClose={() => setModal(null)}
-          onSaveInvestment={(item) => { saveInvestment(item); setModal(null); }}
+          editInvestment={modal.editInvestment}
+          onSaveInvestment={(item) => { if (modal.editInvestment) updateInvestment(item); else saveInvestment(item); setModal(null); }}
           onSaveManual={(item) => { saveManualTx(item); setModal(null); }}
         />
       )}
@@ -968,6 +973,7 @@ export default function App() {
           onAddInvestment={() => { setModal({ type: "tx", mode: "add", presetAccount: detail.item.id }); setDetail(null); }}
           onDeleteInvestment={deleteInvestment}
           onDeleteManual={deleteManualTx}
+          onEditInvestment={(item) => { setModal({ type: "tx", mode: "edit", editInvestment: item, presetAccount: detail.item.id }); setDetail(null); }}
           onAddStock={() => { setModal({ type: "stock", mode: "add", accountId: detail.item.id }); setDetail(null); }}
           onEditStock={(s) => { setModal({ type: "stock", mode: "edit", item: s, accountId: detail.item.id }); setDetail(null); }}
         />
