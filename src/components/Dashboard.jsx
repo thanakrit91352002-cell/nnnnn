@@ -73,11 +73,14 @@ export default function Dashboard({ data, stats, custName, accName, goTab, openD
           <div style={{ fontSize: 22, fontWeight: 800, marginTop: 5, lineHeight: 1.25 }}>ภาพรวมร้านค้า</div>
           <div style={{ color: "var(--muted)", fontSize: 12, marginTop: 5 }}>จัดการร้านและติดตามผลประกอบการได้ในหน้าเดียว</div>
           <div style={{ display: "flex", gap: 8, marginTop: 15 }}>
+            <button onClick={() => goTab("orders")} className="pgs-btn pgs-btn-primary" style={{ fontSize: 12, padding: "9px 13px" }}>
+              <ShoppingBag size={14} /> ดูออเดอร์
+            </button>
             <button
               onClick={() => catalogUrl && window.open(catalogUrl, "_blank", "noopener,noreferrer")}
               disabled={!catalogUrl}
               title={catalogUrl ? "เปิดหน้าแสดงสินค้า" : "กรุณาเชื่อมต่อ Google Sheets ก่อน"}
-              className="pgs-btn pgs-btn-primary"
+              className="pgs-btn pgs-btn-outline"
               style={{ fontSize: 12, padding: "9px 13px", opacity: catalogUrl ? 1 : 0.55, cursor: catalogUrl ? "pointer" : "not-allowed" }}
             >
               <ExternalLink size={14} /> ดูสินค้า
