@@ -10,17 +10,18 @@ import Modal from "./Modal.jsx";
 import EmptyState from "./EmptyState.jsx";
 
 export default function CustomerDetail({ item, data, onClose, onEdit, onDelete }) {
-  const [period, setPeriod] = useState("all");
+  const [period, setPeriod] = useState("month");
+  const [selectedMonth, setSelectedMonth] = useState(todayStr().slice(0, 7));
+  const [selectedYear, setSelectedYear] = useState(todayStr().slice(0, 4));
   const [confirmDelete, setConfirmDelete] = useState(false);
   // แสดงประวัติทั้งหมด รวมออเดอร์ที่ยกเลิก เพื่อให้ตรวจสอบย้อนหลังได้ครบ
   const orders = data.orders.filter(o => o.customerId === item.id);
   const allOrderCount = orders.length;
-  const today = todayStr();
   const inPeriod = (o) => {
     if (period === "all") return true;
-    const d = (o.createdAt || "").slice(0, period === "month" ? 7 : 4);
-    const t = today.slice(0, period === "month" ? 7 : 4);
-    return d === t;
+    const created = (o.createdAt || "").slice(0, 10);
+    if (period === "month") return created.slice(0, 7) === selectedMonth;
+    return created.slice(0, 4) === selectedYear;
   };
   const relevant = orders.filter(inPeriod);
   const activeRelevant = relevant.filter(o => !o.cancelled);
@@ -36,11 +37,13 @@ export default function CustomerDetail({ item, data, onClose, onEdit, onDelete }
           ไอดีในเกม: {item.gameIds.filter(g => g.value).map(g => g.value).join(", ")}
         </div>
       )}
-      <div style={{ display: "flex", gap: 6, marginBottom: 12 }}>
+      <div style={{ display: "grid", gridTemplateColumns: "repeat(3,minmax(0,1fr))", gap: 6, marginBottom: 8 }}>
         <button className={"pgs-chip" + (period === "month" ? " active" : "")} onClick={() => setPeriod("month")}>รายเดือน</button>
         <button className={"pgs-chip" + (period === "year" ? " active" : "")} onClick={() => setPeriod("year")}>รายปี</button>
         <button className={"pgs-chip" + (period === "all" ? " active" : "")} onClick={() => setPeriod("all")}>ทั้งหมด</button>
       </div>
+      {period === "month" && <input aria-label="เลือกเดือนของลูกค้า" type="month" className="pgs-input" style={{ width: "100%", marginBottom: 12 }} value={selectedMonth} onChange={e => e.target.value && setSelectedMonth(e.target.value)} />}
+      {period === "year" && <select aria-label="เลือกปีของลูกค้า" className="pgs-input" style={{ width: "100%", marginBottom: 12 }} value={selectedYear} onChange={e => setSelectedYear(e.target.value)}>{Array.from({ length: 8 }, (_, i) => String(Number(todayStr().slice(0, 4)) - i)).map(y => <option key={y} value={y}>{Number(y) + 543} ({y})</option>)}</select>}
       <div className="pgs-card" style={{ marginBottom: 10 }}>
         <div className="pgs-row" style={{ marginBottom: 8 }}>
           <span style={{ fontSize: 12, color: "var(--muted)" }}>ยอดรวม</span>

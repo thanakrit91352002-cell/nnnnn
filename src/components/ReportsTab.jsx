@@ -1,120 +1,175 @@
-import { useMemo } from "react";
+import { useMemo, useState } from "react";
 import {
-  BarChart,
-  Bar,
-  XAxis,
-  YAxis,
-  Tooltip,
-  ResponsiveContainer,
-  PieChart,
-  Pie,
-  Cell,
-  CartesianGrid,
+  BarChart, Bar, XAxis, YAxis, Tooltip, ResponsiveContainer,
+  PieChart, Pie, Cell, CartesianGrid, Legend,
 } from "recharts";
+import { CalendarDays, TrendingUp, TrendingDown, ShoppingBag, Users, Trophy } from "lucide-react";
 import { ORDER_TYPES } from "../constants.js";
 import { fmtMoney, orderPaymentEntries, orderPaidTotal } from "../utils.js";
-
-const PIE_COLORS = ["#ffcb05", "#4d68e0", "#33c481", "#ff5470", "#8b8da6"];
 import EmptyState from "./EmptyState.jsx";
 import SubHeader from "./SubHeader.jsx";
 
+const PIE_COLORS = ["#9b7bff", "#12a878", "#6b9cff", "#e65c72", "#e6b85c", "#55c4c8"];
+const currentDate = new Date();
+const pad = n => String(n).padStart(2, "0");
+const currentMonth = `${currentDate.getFullYear()}-${pad(currentDate.getMonth() + 1)}`;
+const currentYear = String(currentDate.getFullYear());
+const money = n => `฿${fmtMoney(n || 0)}`;
+
+function monthBounds(month) {
+  const [y, m] = month.split("-").map(Number);
+  return { start: `${month}-01`, end: `${y}-${pad(m)}-${pad(new Date(y, m, 0).getDate())}` };
+}
+function yearBounds(year) { return { start: `${year}-01-01`, end: `${year}-12-31` }; }
+function inRange(date, start, end) { return !!date && date >= start && date <= end; }
+
 export default function ReportsTab({ data, custName, accName, back }) {
-  const monthly = useMemo(() => {
-    const map = {};
-    const push = (date, key, amt) => {
-      const m = (date || "").slice(0, 7);
-      if (!m) return;
-      map[m] = map[m] || { month: m, income: 0, expense: 0 };
-      map[m][key] += amt;
+  const [mode, setMode] = useState("month");
+  const [month, setMonth] = useState(currentMonth);
+  const [year, setYear] = useState(currentYear);
+  const range = mode === "month" ? monthBounds(month) : yearBounds(year);
+
+  const report = useMemo(() => {
+    const incomeRows = [
+      ...data.orders.filter(o => !o.cancelled).flatMap(o => orderPaymentEntries(o).map((p, i) => ({
+        id: `payment-${o.id}-${p.id || i}`, date: p.date, amount: Number(p.amount) || 0,
+        order: o, customerId: o.customerId, source: "order",
+      }))),
+      ...data.manualTx.filter(t => t.type === "income").map(t => ({ id: t.id, date: t.date, amount: Number(t.amount) || 0, source: "manual" })),
+    ].filter(r => inRange(r.date, range.start, range.end));
+    const expenseRows = [
+      ...data.investmentHistory.map(t => ({ id: t.id, date: t.date, amount: Number(t.amount) || 0, source: "investment" })),
+      ...data.manualTx.filter(t => t.type === "expense").map(t => ({ id: t.id, date: t.date, amount: Number(t.amount) || 0, source: "manual" })),
+    ].filter(r => inRange(r.date, range.start, range.end));
+
+    const income = incomeRows.reduce((s, r) => s + r.amount, 0);
+    const expense = expenseRows.reduce((s, r) => s + r.amount, 0);
+    const periodOrders = data.orders.filter(o => !o.cancelled && (o.createdAt || "").slice(0, 10) >= range.start && (o.createdAt || "").slice(0, 10) <= range.end);
+
+    const chartMap = {};
+    const keys = mode === "month"
+      ? Array.from({ length: new Date(Number(month.slice(0, 4)), Number(month.slice(5, 7)), 0).getDate() }, (_, i) => `${month}-${pad(i + 1)}`)
+      : Array.from({ length: 12 }, (_, i) => `${year}-${pad(i + 1)}`);
+    keys.forEach(key => { chartMap[key] = { key, income: 0, expense: 0 }; });
+    incomeRows.forEach(r => {
+      const key = mode === "month" ? r.date : (r.date || "").slice(0, 7);
+      if (chartMap[key]) chartMap[key].income += r.amount;
+    });
+    expenseRows.forEach(r => {
+      const key = mode === "month" ? r.date : (r.date || "").slice(0, 7);
+      if (chartMap[key]) chartMap[key].expense += r.amount;
+    });
+    const chart = Object.values(chartMap).map((r, i) => ({
+      ...r,
+      label: mode === "month" ? String(i + 1) : `${i + 1}`,
+    }));
+
+    const byAccount = {};
+    incomeRows.filter(r => r.order?.sourceAccountId).forEach(r => {
+      const name = accName(r.order.sourceAccountId) || "ไม่ระบุไอดี";
+      byAccount[name] = (byAccount[name] || 0) + r.amount;
+    });
+    const byType = {};
+    incomeRows.filter(r => r.order).forEach(r => {
+      const name = ORDER_TYPES[r.order.type]?.short || "อื่นๆ";
+      byType[name] = (byType[name] || 0) + r.amount;
+    });
+    const customerSpend = {};
+    incomeRows.filter(r => r.customerId).forEach(r => {
+      customerSpend[r.customerId] = (customerSpend[r.customerId] || 0) + r.amount;
+    });
+    const topCustomers = Object.entries(customerSpend).map(([id, amount]) => ({ id, name: custName(id), amount }))
+      .sort((a, b) => b.amount - a.amount).slice(0, 5);
+
+    const pokemonSales = {};
+    periodOrders.filter(o => o.type === "sell_pokemon").forEach(o => {
+      const name = (o.pokemonName || "ไม่ระบุ Pokémon").trim();
+      if (!pokemonSales[name]) pokemonSales[name] = { name, count: 0, amount: 0 };
+      pokemonSales[name].count += Number(o.quantity) || 1;
+      pokemonSales[name].amount += incomeRows.filter(r => r.order?.id === o.id).reduce((sum, r) => sum + r.amount, 0);
+    });
+    const topPokemon = Object.values(pokemonSales).sort((a, b) => b.count - a.count).slice(0, 5);
+
+    return {
+      income, expense, profit: income - expense, orderCount: periodOrders.length,
+      paymentCount: incomeRows.filter(r => r.order).length,
+      chart, byAccount: Object.entries(byAccount).map(([name, value]) => ({ name, value })),
+      byType: Object.entries(byType).map(([name, value]) => ({ name, value })),
+      topCustomers, topPokemon,
     };
-    data.orders.filter(o => !o.cancelled).forEach(o => orderPaymentEntries(o).forEach(p => push(p.date, "income", p.amount)));
-    data.manualTx.forEach(t => push(t.date, t.type, Number(t.amount) || 0));
-    data.investmentHistory.forEach(h => push(h.date, "expense", Number(h.amount) || 0));
-    return Object.values(map).sort((a, b) => a.month.localeCompare(b.month)).slice(-6).map(m => ({ ...m, label: m.month.slice(5) + "/" + m.month.slice(2, 4) }));
-  }, [data]);
+  }, [data, mode, month, year, range.start, range.end, custName, accName]);
 
-  const paidAmountOf = (o) => orderPaidTotal(o);
-
-  const incomeByAccount = useMemo(() => {
-    const map = {};
-    data.orders.filter(o => !o.cancelled && o.sourceAccountId && paidAmountOf(o) > 0).forEach(o => {
-      const name = accName(o.sourceAccountId);
-      map[name] = (map[name] || 0) + paidAmountOf(o);
-    });
-    return Object.entries(map).map(([name, value]) => ({ name, value }));
-  }, [data]);
-
-  const incomeByType = useMemo(() => {
-    const map = {};
-    data.orders.filter(o => !o.cancelled && paidAmountOf(o) > 0).forEach(o => {
-      const label = ORDER_TYPES[o.type].short;
-      map[label] = (map[label] || 0) + paidAmountOf(o);
-    });
-    return Object.entries(map).map(([name, value]) => ({ name, value }));
-  }, [data]);
-
-  const topCustomers = useMemo(() => {
-    const map = {};
-    data.orders.filter(o => !o.cancelled && paidAmountOf(o) > 0).forEach(o => {
-      map[o.customerId] = (map[o.customerId] || 0) + paidAmountOf(o);
-    });
-    return Object.entries(map).map(([id, amount]) => ({ name: custName(id), amount })).sort((a, b) => b.amount - a.amount).slice(0, 5);
-  }, [data]);
+  const chartTitle = mode === "month" ? "รายรับ-รายจ่ายรายวัน" : "รายรับ-รายจ่ายรายเดือน";
+  const periodLabel = mode === "month" ? month : year;
+  const cardStyle = { marginBottom: 14, padding: 15 };
+  const headingStyle = { fontSize: 12, fontWeight: 800, color: "var(--muted)", margin: "20px 2px 10px" };
+  const selectStyle = { minWidth: 0, width: "100%", height: 40, borderRadius: 11 };
 
   return (
-    <div>
-      <SubHeader title="รายงาน" back={back} />
-      <div className="pgs-sectiontitle">รายรับ-รายจ่าย 6 เดือนล่าสุด</div>
-      <div className="pgs-card" style={{ marginBottom: 16, height: 190 }}>
-        {monthly.length === 0 ? <EmptyState text="ยังไม่มีข้อมูล" /> : (
-          <ResponsiveContainer width="100%" height="100%">
-            <BarChart data={monthly}>
-              <CartesianGrid strokeDasharray="3 3" stroke="#2c2f42" vertical={false} />
-              <XAxis dataKey="label" tick={{ fill: "#8b8da6", fontSize: 10 }} axisLine={false} tickLine={false} />
-              <YAxis tick={{ fill: "#8b8da6", fontSize: 10 }} axisLine={false} tickLine={false} width={40} />
-              <Tooltip contentStyle={{ background: "#1b1d2a", border: "1px solid #2c2f42", borderRadius: 8, fontSize: 12 }} formatter={(v) => "฿" + fmtMoney(v)} />
-              <Bar dataKey="income" fill="#33c481" radius={[4, 4, 0, 0]} name="รายรับ" />
-              <Bar dataKey="expense" fill="#ff5470" radius={[4, 4, 0, 0]} name="รายจ่าย" />
-            </BarChart>
-          </ResponsiveContainer>
-        )}
+    <div className="reports-page">
+      <SubHeader title="รายงานและวิเคราะห์" back={back} />
+      <div className="pgs-card" style={cardStyle}>
+        <div style={{ display: "flex", alignItems: "center", gap: 8, marginBottom: 12 }}>
+          <CalendarDays size={17} color="var(--yellow)" />
+          <strong style={{ fontSize: 13 }}>เลือกช่วงเวลารายงาน</strong>
+        </div>
+        <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 8 }}>
+          <button type="button" className={`pgs-chip ${mode === "month" ? "active" : ""}`} onClick={() => setMode("month")}>รายเดือน</button>
+          <button type="button" className={`pgs-chip ${mode === "year" ? "active" : ""}`} onClick={() => setMode("year")}>รายปี</button>
+          {mode === "month" ? (
+            <input aria-label="เลือกเดือน" type="month" className="pgs-input" style={{ ...selectStyle, gridColumn: "1 / -1" }} value={month} onChange={e => e.target.value && setMonth(e.target.value)} />
+          ) : (
+            <select aria-label="เลือกปี" className="pgs-input" style={{ ...selectStyle, gridColumn: "1 / -1" }} value={year} onChange={e => setYear(e.target.value)}>
+              {Array.from({ length: 8 }, (_, i) => String(Number(currentYear) - i)).map(y => <option key={y} value={y}>{Number(y) + 543} ({y})</option>)}
+            </select>
+          )}
+        </div>
+        <div style={{ marginTop: 9, fontSize: 10, color: "var(--muted)" }}>ช่วงข้อมูล: {range.start} ถึง {range.end}</div>
       </div>
 
-      <div className="pgs-sectiontitle">รายได้แยกตามไอดี</div>
-      <div className="pgs-card" style={{ marginBottom: 16 }}>
-        {incomeByAccount.length === 0 ? <EmptyState text="ยังไม่มีข้อมูล" /> : (
-          <div style={{ height: 180 }}>
-            <ResponsiveContainer width="100%" height="100%">
-              <PieChart>
-                <Pie data={incomeByAccount} dataKey="value" nameKey="name" innerRadius={40} outerRadius={70} paddingAngle={2}>
-                  {incomeByAccount.map((_, i) => <Cell key={i} fill={PIE_COLORS[i % PIE_COLORS.length]} />)}
-                </Pie>
-                <Tooltip contentStyle={{ background: "#1b1d2a", border: "1px solid #2c2f42", borderRadius: 8, fontSize: 12 }} formatter={(v) => "฿" + fmtMoney(v)} />
-              </PieChart>
-            </ResponsiveContainer>
-          </div>
-        )}
+      <div style={{ display: "grid", gridTemplateColumns: "repeat(2,minmax(0,1fr))", gap: 9 }}>
+        <div className="pgs-statcard"><div style={{ display: "flex", gap: 7, alignItems: "center", color: "var(--muted)", fontSize: 11 }}><TrendingUp size={14} color="var(--green)"/> รายรับที่รับเงินจริง</div><div className="pgs-mono" style={{ fontSize: 20, fontWeight: 800, color: "var(--green)", marginTop: 8 }}>{money(report.income)}</div></div>
+        <div className="pgs-statcard"><div style={{ display: "flex", gap: 7, alignItems: "center", color: "var(--muted)", fontSize: 11 }}><TrendingDown size={14} color="var(--red)"/> รายจ่าย</div><div className="pgs-mono" style={{ fontSize: 20, fontWeight: 800, color: "var(--red)", marginTop: 8 }}>{money(report.expense)}</div></div>
+        <div className="pgs-statcard"><div style={{ color: "var(--muted)", fontSize: 11 }}>กำไรสุทธิจากกระแสเงินสด</div><div className="pgs-mono" style={{ fontSize: 20, fontWeight: 800, color: report.profit >= 0 ? "var(--green)" : "var(--red)", marginTop: 8 }}>{money(report.profit)}</div></div>
+        <div className="pgs-statcard"><div style={{ display: "flex", gap: 7, alignItems: "center", color: "var(--muted)", fontSize: 11 }}><ShoppingBag size={14}/> ออเดอร์ที่เปิดในช่วงนี้</div><div className="pgs-mono" style={{ fontSize: 20, fontWeight: 800, marginTop: 8 }}>{report.orderCount.toLocaleString("th-TH")}</div></div>
       </div>
 
-      <div className="pgs-sectiontitle">รายได้แยกตามประเภทบริการ</div>
-      <div className="pgs-card" style={{ marginBottom: 16 }}>
-        {incomeByType.map((t, i) => (
-          <div key={t.name} className="pgs-row" style={{ marginBottom: 8 }}>
-            <span style={{ fontSize: 12, display: "flex", alignItems: "center", gap: 6 }}><span style={{ width: 8, height: 8, borderRadius: "50%", background: PIE_COLORS[i % PIE_COLORS.length], display: "inline-block" }} />{t.name}</span>
-            <span className="pgs-mono" style={{ fontSize: 12, fontWeight: 700 }}>฿{fmtMoney(t.value)}</span>
-          </div>
-        ))}
-        {incomeByType.length === 0 && <EmptyState text="ยังไม่มีข้อมูล" />}
+      <div style={headingStyle}>{chartTitle} · {periodLabel}</div>
+      <div className="pgs-card" style={{ ...cardStyle, height: 260 }}>
+        {report.chart.length === 0 ? <EmptyState text="ยังไม่มีข้อมูลในช่วงเวลานี้" /> : <ResponsiveContainer width="100%" height="100%">
+          <BarChart data={report.chart} margin={{ top: 8, right: 4, left: -14, bottom: 0 }}>
+            <CartesianGrid strokeDasharray="3 3" stroke="#292929" vertical={false}/>
+            <XAxis dataKey="label" interval={mode === "month" ? 4 : 0} tick={{ fill: "#a0a0a0", fontSize: 10 }} axisLine={false} tickLine={false}/>
+            <YAxis tick={{ fill: "#a0a0a0", fontSize: 9 }} axisLine={false} tickLine={false} width={42}/>
+            <Tooltip contentStyle={{ background: "#111", border: "1px solid #333", borderRadius: 10, fontSize: 11 }} formatter={v => money(v)}/>
+            <Legend wrapperStyle={{ fontSize: 10 }}/>
+            <Bar dataKey="income" name="รายรับ" fill="#12a878" radius={[4,4,0,0]}/>
+            <Bar dataKey="expense" name="รายจ่าย" fill="#e65c72" radius={[4,4,0,0]}/>
+          </BarChart>
+        </ResponsiveContainer>}
       </div>
 
-      <div className="pgs-sectiontitle">ลูกค้าใช้จ่ายสูงสุด</div>
-      <div className="pgs-card">
-        {topCustomers.length === 0 ? <EmptyState text="ยังไม่มีข้อมูล" /> : topCustomers.map((c, i) => (
-          <div key={c.name} className="pgs-row" style={{ padding: "6px 0" }}>
-            <span style={{ fontSize: 12 }}>#{i + 1} {c.name}</span>
-            <span className="pgs-mono" style={{ fontSize: 12, fontWeight: 700, color: "var(--green)" }}>฿{fmtMoney(c.amount)}</span>
-          </div>
-        ))}
+      <div style={headingStyle}>รายได้แยกตามไอดีเกม</div>
+      <div className="pgs-card" style={cardStyle}>
+        {report.byAccount.length === 0 ? <EmptyState text="ไม่มีรายรับที่ผูกกับไอดีในช่วงนี้"/> : <>
+          <div style={{ height: 190 }}><ResponsiveContainer width="100%" height="100%"><PieChart><Pie data={report.byAccount} dataKey="value" nameKey="name" innerRadius={48} outerRadius={78} paddingAngle={3}>{report.byAccount.map((_, i) => <Cell key={i} fill={PIE_COLORS[i % PIE_COLORS.length]}/>)}</Pie><Tooltip contentStyle={{ background: "#111", border: "1px solid #333", borderRadius: 10, fontSize: 11 }} formatter={v => money(v)}/></PieChart></ResponsiveContainer></div>
+          {report.byAccount.slice().sort((a,b)=>b.value-a.value).map((a,i)=><div className="pgs-row" key={a.name} style={{ padding: "6px 0", fontSize: 12 }}><span>{a.name}</span><strong className="pgs-mono">{money(a.value)}</strong></div>)}
+        </>}
+      </div>
+
+      <div style={headingStyle}>รายได้แยกตามประเภทบริการ</div>
+      <div className="pgs-card" style={cardStyle}>
+        {report.byType.length === 0 ? <EmptyState text="ยังไม่มีข้อมูล"/> : report.byType.sort((a,b)=>b.value-a.value).map((t,i)=><div className="pgs-row" key={t.name} style={{ padding: "7px 0" }}><span style={{ display: "flex", alignItems: "center", gap: 8, fontSize: 12 }}><i style={{ width: 8, height: 8, borderRadius: 8, background: PIE_COLORS[i % PIE_COLORS.length] }}/>{t.name}</span><strong className="pgs-mono" style={{ fontSize: 12 }}>{money(t.value)}</strong></div>)}
+      </div>
+
+      <div style={headingStyle}><Trophy size={14} style={{ verticalAlign: "-3px", marginRight: 5 }}/> Pokémon ขายดีในช่วงนี้</div>
+      <div className="pgs-card" style={cardStyle}>
+        {report.topPokemon.length === 0 ? <EmptyState text="ไม่มีออเดอร์ขาย Pokémon ในช่วงนี้"/> : report.topPokemon.map((p,i)=><div className="pgs-row" key={p.name} style={{ padding: "8px 0", borderBottom: i === report.topPokemon.length - 1 ? 0 : "1px solid var(--border)" }}><span style={{ fontSize: 12 }}>#{i+1} {p.name}<small style={{ display: "block", color: "var(--muted)", marginTop: 3 }}>{p.count} ตัว</small></span><strong className="pgs-mono" style={{ fontSize: 12 }}>{money(p.amount)}</strong></div>)}
+      </div>
+
+      <div style={headingStyle}><Users size={14} style={{ verticalAlign: "-3px", marginRight: 5 }}/> ลูกค้าที่ชำระเงินสูงสุด</div>
+      <div className="pgs-card" style={cardStyle}>
+        {report.topCustomers.length === 0 ? <EmptyState text="ยังไม่มีรายการรับชำระจากลูกค้า"/> : report.topCustomers.map((c,i)=><div className="pgs-row" key={c.id} style={{ padding: "8px 0", borderBottom: i === report.topCustomers.length - 1 ? 0 : "1px solid var(--border)" }}><span style={{ fontSize: 12 }}>#{i+1} {c.name}</span><strong className="pgs-mono" style={{ color: "var(--green)", fontSize: 12 }}>{money(c.amount)}</strong></div>)}
       </div>
     </div>
   );

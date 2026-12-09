@@ -18,9 +18,17 @@ export default function AccountsTab({ data, stats, openNew, openDetail, onMoveAc
   // จัดเรียงเองได้ (เลื่อนขึ้น/ลง) เฉพาะตอนไม่ได้ค้นหาอยู่ — ตอนค้นหา ลำดับที่เห็นในรายการที่กรองแล้ว
   // ไม่ตรงกับลำดับจริงในไอดีทั้งหมด ปุ่มเลื่อนจะสลับตำแหน่งผิดที่ได้ ต้องล้างคำค้นหาก่อนถึงจะจัดเรียงได้
   const canReorder = !q && !!onMoveAccount;
+  const allStock = data.gameAccounts.flatMap(a => (a.stock || []).map(item => ({ ...item, accountName: a.name })));
+  const lowStockTotal = allStock.filter(item => clamp0(item.quantity) <= (item.lowStockThreshold ?? 2)).length;
+  const stockUnits = allStock.reduce((sum, item) => sum + clamp0(item.quantity), 0);
   return (
     <div>
       <SubHeader title="ไอดีเกม" back={back} />
+      <div style={{ display: "grid", gridTemplateColumns: "repeat(3,minmax(0,1fr))", gap: 8, marginBottom: 12 }}>
+        <div className="pgs-statcard"><div style={{ color: "var(--muted)", fontSize: 10 }}>ไอดีทั้งหมด</div><strong className="pgs-mono" style={{ display: "block", fontSize: 19, marginTop: 5 }}>{data.gameAccounts.length}</strong></div>
+        <div className="pgs-statcard"><div style={{ color: "var(--muted)", fontSize: 10 }}>สินค้าในสต๊อก</div><strong className="pgs-mono" style={{ display: "block", fontSize: 19, marginTop: 5 }}>{stockUnits}</strong></div>
+        <div className="pgs-statcard"><div style={{ color: "var(--muted)", fontSize: 10 }}>ใกล้หมด</div><strong className="pgs-mono" style={{ display: "block", fontSize: 19, marginTop: 5, color: lowStockTotal ? "var(--red)" : "var(--green)" }}>{lowStockTotal}</strong></div>
+      </div>
       <button className="pgs-btn pgs-btn-primary" style={{ width: "100%", marginBottom: 8 }} onClick={openNew}><Plus size={15} /> เพิ่มไอดีใหม่</button>
       {openCodeSearch && (
         <button className="pgs-btn pgs-btn-outline" style={{ width: "100%", marginBottom: 12 }} onClick={openCodeSearch}>

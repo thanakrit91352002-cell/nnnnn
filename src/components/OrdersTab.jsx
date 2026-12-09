@@ -12,7 +12,7 @@ import {
   X,
 } from "lucide-react";
 import { ORDER_TYPES, PAYMENT_STATUS, TRADE_STATUS, HIRE_STATUS, HIRE_MODES } from "../constants.js";
-import { fmtMoney, fmtDate, orderBalance, clamp0, variantLabel } from "../utils.js";
+import { fmtMoney, fmtDate, orderBalance, clamp0, variantLabel, orderPaidTotal } from "../utils.js";
 import StatusDot from "./StatusDot.jsx";
 import EmptyState from "./EmptyState.jsx";
 
@@ -34,6 +34,7 @@ export default function OrdersTab({
 
   const activeOrders = data.orders.filter(o => !o.cancelled);
   const pendingPaymentCount = activeOrders.filter(o => o.paymentStatus !== "paid").length;
+  const receivedTotal = activeOrders.reduce((sum, o) => sum + orderPaidTotal(o), 0);
   const hasActiveFilters = filter !== "all" || paymentFilter !== "all" || tradeFilter !== "all" || hireFilter !== "all" || cancelFilter !== "active" || q.trim() !== "";
   const resetFilters = () => {
     setFilter("all");
@@ -88,7 +89,7 @@ export default function OrdersTab({
           </div>
           <button className="pgs-btn pgs-btn-primary" onClick={openNew} style={{ borderRadius: 12, padding: "9px 14px", boxShadow: "0 5px 14px rgba(0,0,0,.12)" }}><Plus size={15} /> เพิ่มออเดอร์</button>
         </div>
-        <div style={{ display: "grid", gridTemplateColumns: "repeat(3,minmax(0,1fr))", gap: 8, marginBottom: 12 }}>
+        <div style={{ display: "grid", gridTemplateColumns: "repeat(3,minmax(0,1fr))", gap: 8, marginBottom: 8 }}>
           <div className="pgs-card" style={{ margin: 0, padding: "11px 12px", background: "linear-gradient(135deg,var(--surface),var(--surface2))" }}>
             <div style={{ color: "var(--muted)", fontSize: 10, marginBottom: 4 }}>ออเดอร์ทั้งหมด</div>
             <div className="pgs-mono" style={{ fontSize: 19, fontWeight: 800 }}>{data.orders.length}</div>
@@ -101,6 +102,10 @@ export default function OrdersTab({
             <div style={{ color: "var(--muted)", fontSize: 10, marginBottom: 4 }}>รอชำระ</div>
             <div className="pgs-mono" style={{ fontSize: 19, fontWeight: 800, color: "var(--red)" }}>{pendingPaymentCount}</div>
           </div>
+        </div>
+        <div className="pgs-card" style={{ display: "flex", justifyContent: "space-between", alignItems: "center", padding: "9px 12px", marginBottom: 12, background: "linear-gradient(110deg,rgba(18,168,120,.08),var(--surface))" }}>
+          <span style={{ color: "var(--muted)", fontSize: 11 }}>ยอดรับเงินจริงจากออเดอร์ที่ยังไม่ยกเลิก</span>
+          <strong className="pgs-mono" style={{ color: "var(--green)", fontSize: 13 }}>฿{fmtMoney(receivedTotal)}</strong>
         </div>
         <div style={{ position: "relative", marginBottom: 9 }}>
           <Search size={15} color="var(--muted)" style={{ position: "absolute", left: 13, top: 13 }} />

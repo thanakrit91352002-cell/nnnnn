@@ -26,24 +26,35 @@ export default function CustomersTab({ data, openNew, openEdit, openDetail, back
     .map(c => ({ ...c, _spent: spentOf(c.id, data.orders) }))
     .sort((a, b) => b._spent - a._spent);
 
-  // ลิสต์ด้านล่างยังกรองด้วยคำค้นหาได้ตามปกติ
-  const list = allSorted.filter(c => !q || c.name.toLowerCase().includes(q.toLowerCase()));
+  // ค้นหาได้ทั้งชื่อ, Facebook และไอดีเกม เพื่อให้หาโปรไฟล์ลูกค้าได้เร็วขึ้น
+  const normalizedQuery = q.trim().toLowerCase();
+  const list = allSorted.filter(c => !normalizedQuery || [
+    c.name, c.facebook, ...(c.gameIds || []).map(g => g.value), c.note,
+  ].some(value => String(value || "").toLowerCase().includes(normalizedQuery)));
+  const activeOrders = data.orders.filter(o => !o.cancelled);
+  const totalSpent = allSorted.reduce((sum, c) => sum + c._spent, 0);
+  const repeatCustomers = allSorted.filter(c => activeOrders.filter(o => o.customerId === c.id).length > 1).length;
   return (
     <div>
       <SubHeader title="ลูกค้า" back={back} />
+      <div style={{ display: "grid", gridTemplateColumns: "repeat(3,minmax(0,1fr))", gap: 8, marginBottom: 12 }}>
+        <div className="pgs-statcard"><div style={{ color: "var(--muted)", fontSize: 10 }}>ลูกค้าทั้งหมด</div><strong className="pgs-mono" style={{ display: "block", fontSize: 19, marginTop: 5 }}>{data.customers.length}</strong></div>
+        <div className="pgs-statcard"><div style={{ color: "var(--muted)", fontSize: 10 }}>ลูกค้าซื้อซ้ำ</div><strong className="pgs-mono" style={{ display: "block", fontSize: 19, marginTop: 5, color: "var(--yellow)" }}>{repeatCustomers}</strong></div>
+        <div className="pgs-statcard"><div style={{ color: "var(--muted)", fontSize: 10 }}>ยอดซื้อรวม</div><strong className="pgs-mono" style={{ display: "block", fontSize: 14, marginTop: 8, color: "var(--green)" }}>฿{fmtMoney(totalSpent)}</strong></div>
+      </div>
       <button className="pgs-btn pgs-btn-primary" style={{ width: "100%", marginBottom: 12 }} onClick={openNew}><Plus size={15} /> เพิ่มลูกค้าใหม่</button>
       <div style={{ position: "relative", marginBottom: 12 }}>
         <Search size={14} color="var(--muted)" style={{ position: "absolute", left: 12, top: 12 }} />
-        <input className="pgs-input" style={{ paddingLeft: 32 }} placeholder="ค้นหาลูกค้า..." value={q} onChange={e => setQ(e.target.value)} />
+        <input className="pgs-input" style={{ paddingLeft: 32 }} placeholder="ค้นหาชื่อ, Facebook หรือไอดีเกม..." value={q} onChange={e => setQ(e.target.value)} />
       </div>
-      {list.length === 0 ? <EmptyState text="ยังไม่มีลูกค้า" /> : list.map((c, i) => (
+      {list.length === 0 ? <EmptyState text={data.customers.length ? "ไม่พบลูกค้าที่ค้นหา" : "ยังไม่มีลูกค้า"} /> : list.map((c, i) => (
         <div key={c.id} className="pgs-card" style={{ marginBottom: 8, cursor: "pointer" }} onClick={() => openDetail(c)}>
           <div className="pgs-row">
             <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
               <span className="pgs-mono" style={{ fontSize: 11, color: "var(--muted)", width: 18, textAlign: "center" }}>#{i + 1}</span>
               <div>
                 <div style={{ fontWeight: 700, fontSize: 14 }}>{c.name}</div>
-                <div style={{ fontSize: 11, color: "var(--muted)" }}>{c.facebook || "ไม่มี Facebook"}</div>
+                <div style={{ fontSize: 11, color: "var(--muted)" }}>{c.facebook || "ไม่มี Facebook"} · {(c.gameIds || []).filter(g => g.value).length} ไอดีเกม</div>
               </div>
             </div>
             <div style={{ textAlign: "right" }}>

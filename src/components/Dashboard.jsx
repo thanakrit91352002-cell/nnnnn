@@ -54,9 +54,9 @@ export default function Dashboard({ data, stats, custName, accName, goTab, openD
     <div style={{ paddingBottom: 18 }}>
       <div style={{
         position: "relative", overflow: "hidden", padding: "20px 18px", marginBottom: 16,
-        borderRadius: 20, border: "1px solid rgba(255,203,5,.2)",
-        background: "linear-gradient(125deg, rgba(77,104,224,.22), rgba(255,203,5,.09) 75%), var(--surface)",
-        boxShadow: "0 12px 30px -22px rgba(0,0,0,.9)",
+        borderRadius: 20, border: "1px solid rgba(155,123,255,.28)",
+        background: "radial-gradient(circle at 90% 5%, rgba(155,123,255,.20), transparent 42%), linear-gradient(135deg,#15121d,#101010 72%)",
+        boxShadow: "0 16px 40px -24px rgba(80,50,150,.55)",
       }}>
         <div style={{ position: "absolute", right: -20, top: -28, opacity: .10, transform: "rotate(-14deg)" }}>
           <Sparkles size={130} />

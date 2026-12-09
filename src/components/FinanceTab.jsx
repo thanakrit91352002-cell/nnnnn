@@ -104,7 +104,10 @@ export default function FinanceTab({ data, stats, custName, accName, openNew, ba
           <button onClick={() => { setTypeFilter("all"); setDateFrom(""); setDateTo(""); setCustomerFilter("all"); }} className="pgs-btn" style={{ marginTop: 9, fontSize: 11, padding: "7px 12px", background: "var(--panel, #1b2032)", color: "var(--text, #f4f6ff)", border: "1px solid var(--border, #30364d)", borderRadius: 9 }}>ล้างตัวกรอง</button>
         )}
       </div>
-      {ledger.length === 0 ? <EmptyState text="ยังไม่มีรายการ" /> : ledger.map(r => {
+      <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 8, margin: "12px 2px 8px", color: "var(--muted)", fontSize: 11 }}>
+        <span>รายการตามตัวกรอง</span><strong className="pgs-mono" style={{ color: "var(--text)" }}>{ledger.length.toLocaleString("th-TH")} รายการ</strong>
+      </div>
+      {ledger.length === 0 ? <EmptyState text="ยังไม่มีรายการในช่วงเวลาที่เลือก" /> : ledger.map(r => {
         const o = r.order;
         const variantNames = (o?.pokemonVariants || []).map(key => data.pokemonVariants?.find(v => v.key === key)?.label || key).join(", ");
         const paymentStatus = o?.paymentStatus === "paid" ? "ชำระครบ" : o?.paymentStatus === "partial" ? "ชำระบางส่วน" : "ค้างชำระ";
