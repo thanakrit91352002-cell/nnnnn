@@ -4,6 +4,7 @@ export const STORAGE_KEY = "pgs-shop-data-v1";
 
 export const ORDER_TYPES = {
   sell_pokemon: { label: "ขาย Pokémon", short: "ขาย", emoji: "🐉", color: "#FFCB05" },
+  topup_coin: { label: "เติมเหรียญ", short: "เติมเหรียญ", emoji: "🪙", color: "#E6B85C" },
   hire_boss: { label: "จ้างตีบอส", short: "ตีบอส", emoji: "🎯", color: "#3B5DC9" },
   hire_invite: { label: "จ้างเชิญตี", short: "เชิญตี", emoji: "📨", color: "#33C481" },
   hire_farm: { label: "จ้างฟามทั่วไป", short: "ฟาม", emoji: "🌾", color: "#9B6BFF" },

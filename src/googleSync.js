@@ -311,7 +311,9 @@ export async function uploadPendingStockImages(token, folderId, gameAccounts, on
 function orderRow(o, custName, codeOf) {
   const desc = o.type === "sell_pokemon"
     ? `${o.pokemonName || ""} x${o.quantity || 1}`
-    : `${o.hireUsed || 0}/${o.hireTotal || 0} รอบ`;
+    : o.type === "topup_coin"
+      ? `เติมเหรียญ · ต้นทุน ${Number(o.topupCost) || 0} · กำไร ${Number(o.profit ?? ((Number(o.price) || 0) - (Number(o.topupCost) || 0)))}`
+      : `${o.hireUsed || 0}/${o.hireTotal || 0} รอบ`;
   // "รหัสสินค้า" ที่ถูกขายในออเดอร์นี้ (ต่อท้ายเป็นคอลัมน์สุดท้าย ไม่แทรกกลาง เพื่อไม่ให้ index
   // คอลัมน์เดิมเปลี่ยนตำแหน่ง) — มีเฉพาะออเดอร์ประเภทขาย (sell_pokemon) ที่ยังอ้างอิงถึงสต๊อกชิ้นนั้นอยู่
   // (ผูกผ่าน stockItemId); ออเดอร์จ้างตี/เชิญตีหรือสต๊อกที่ถูกลบไปแล้วจะเป็นค่าว่าง

@@ -16,6 +16,9 @@ export function buildReceiptLines(order, data, custName, accName) {
     const variants = (order.pokemonVariants || []).filter(v => v !== "normal").map(v => POKEMON_VARIANTS[v]?.label).filter(Boolean).join(", ");
     lines.push(`Pokémon: ${order.pokemonName || "-"}${variants ? " (" + variants + ")" : ""} x${order.quantity || 1}`);
     if (order.sourceAccountId) lines.push(`ไอดีต้นทาง: ${accName(order.sourceAccountId)}`);
+  } else if (order.type === "topup_coin") {
+    lines.push(`ต้นทุนเติมเหรียญ: ฿${fmtMoney(order.topupCost || 0)}`);
+    lines.push(`กำไร: ฿${fmtMoney(order.profit ?? ((Number(order.price) || 0) - (Number(order.topupCost) || 0)))}`);
   } else {
     lines.push(`โหมด: ${HIRE_MODES[order.hireMode]?.label || "-"}`);
     lines.push(`จำนวนที่ซื้อทั้งหมด: ${order.hireTotal || 0} ตัว/รอบ (ใช้ไปแล้ว ${order.hireUsed || 0})`);
@@ -52,6 +55,8 @@ export function buildReceiptData(order, data, custName, accName) {
       sub: `x${order.quantity || 1}${order.sourceAccountId ? " · " + accName(order.sourceAccountId) : ""}`,
       price: order.price,
     });
+  } else if (order.type === "topup_coin") {
+    items.push({ label: "เติมเหรียญ", sub: `ไอดีเกม ${order.customerGameId || "-"} · ต้นทุน ฿${fmtMoney(order.topupCost || 0)} · กำไร ฿${fmtMoney(order.profit ?? ((Number(order.price) || 0) - (Number(order.topupCost) || 0)))}`, price: order.price });
   } else {
     items.push({
       label: ORDER_TYPES[order.type]?.label || "-",
@@ -71,7 +76,7 @@ export function buildReceiptData(order, data, custName, accName) {
     orderNoForCustomer,
     serviceEmoji: ORDER_TYPES[order.type]?.emoji || "🧾",
     serviceLabel: ORDER_TYPES[order.type]?.label || "-",
-    periodStr: order.type !== "sell_pokemon" && order.rounds && order.rounds.length
+    periodStr: !["sell_pokemon", "topup_coin"].includes(order.type) && order.rounds && order.rounds.length
       ? `${fmtDate(order.rounds[0]?.date || order.createdAt)} — ${fmtDate(order.rounds[order.rounds.length - 1]?.date || order.createdAt)}`
       : (order.appointmentDate ? `นัด ${fmtDate(order.appointmentDate)}` : null),
     items,
