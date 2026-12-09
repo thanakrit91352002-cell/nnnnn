@@ -16,6 +16,12 @@ import { fmtMoney, fmtDate, orderBalance, clamp0, variantLabel, orderPaidTotal }
 import StatusDot from "./StatusDot.jsx";
 import EmptyState from "./EmptyState.jsx";
 
+// แสดงจำนวนเงินโดยคงทศนิยม 2 ตำแหน่งเมื่อมีเศษสตางค์ ไม่ปัดเป็นจำนวนเต็ม
+const fmtMoneyExact = (n) => (Number(n) || 0).toLocaleString("th-TH", {
+  minimumFractionDigits: 0,
+  maximumFractionDigits: 2,
+});
+
 // รวมฟังก์ชันของ TradeTab เดิม (onQuickTrade) และ HireTab เดิม (onQuickUse, onQuickHireStatus)
 // เข้ามาไว้ในหน้าออเดอร์หน้าเดียว ตาม Bottom Navigation ใหม่ที่ตัดแท็บ "เทรด" กับ "ตีบอส/เชิญตี" ออก
 export default function OrdersTab({
@@ -208,7 +214,7 @@ export default function OrdersTab({
                     {o.type === "sell_pokemon"
                       ? `${o.pokemonName || ""}${(o.pokemonVariants || []).filter(v => v !== "normal").length ? " (" + o.pokemonVariants.filter(v => v !== "normal").map(v => variantLabel(data, v)).join(", ") + ")" : ""} x${o.quantity || 1}`
                       : isCoinTopup
-                        ? `ไอดีเกม ${o.customerGameId || "ไม่ระบุ"} · ต้นทุน ฿${fmtMoney(o.topupCost || 0)} · กำไร ฿${fmtMoney(o.profit ?? ((Number(o.price) || 0) - (Number(o.topupCost) || 0)))}`
+                        ? `ไอดีเกม ${o.customerGameId || "ไม่ระบุ"} · ต้นทุน ฿${fmtMoney(o.topupCost || 0)} · กำไร ฿${fmtMoneyExact(o.profit ?? ((Number(o.price) || 0) - (Number(o.topupCost) || 0)))}`
                       : isFarm
                         ? `${ORDER_TYPES[o.type].label}${o.farmDate ? " · นัดวันที่ " + fmtDate(o.farmDate) : ""}`
                         : `${ORDER_TYPES[o.type].label} · ${HIRE_MODES[o.hireMode]?.label || ""}`}
@@ -222,7 +228,7 @@ export default function OrdersTab({
               </div>
               <div style={{ textAlign: "right" }}>
                 {isCoinTopup && <div style={{ fontSize: 10, color: "var(--muted)", marginBottom: 2 }}>กำไร</div>}
-                <div className="pgs-mono" style={{ fontWeight: 800, fontSize: 15, marginBottom: 4, letterSpacing: "-.2px", color: isCoinTopup ? (Number(o.profit ?? ((Number(o.price) || 0) - (Number(o.topupCost) || 0))) >= 0 ? "var(--green)" : "var(--red)") : "var(--text)" }}>฿{fmtMoney(isCoinTopup ? (o.profit ?? ((Number(o.price) || 0) - (Number(o.topupCost) || 0))) : o.price)}</div>
+                <div className="pgs-mono" style={{ fontWeight: 800, fontSize: 15, marginBottom: 4, letterSpacing: "-.2px", color: isCoinTopup ? (Number(o.profit ?? ((Number(o.price) || 0) - (Number(o.topupCost) || 0))) >= 0 ? "var(--green)" : "var(--red)") : "var(--text)" }}>฿{(isCoinTopup ? fmtMoneyExact(o.profit ?? ((Number(o.price) || 0) - (Number(o.topupCost) || 0))) : fmtMoney(o.price))}</div>
                 <StatusDot payment={o.paymentStatus} trade={o.type === "sell_pokemon" ? o.tradeStatus : null} cancelled={o.cancelled} />
               </div>
             </div>

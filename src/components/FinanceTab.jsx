@@ -20,6 +20,7 @@ export default function FinanceTab({ data, stats, custName, accName, openNew, ba
   const [customerFilter, setCustomerFilter] = useState("all");
   const orderTypeLabels = {
     sell_pokemon: "ขาย Pokemon",
+    topup_coin: "เติมเหรียญ",
     hire_boss: "จ้างตี",
     hire_invite: "เชิญตี",
     hire_farm: "ฟาร์ม",
@@ -40,7 +41,7 @@ export default function FinanceTab({ data, stats, custName, accName, openNew, ba
     ];
     return rows.filter(r => {
       if (typeFilter !== "all") {
-        if (["sell_pokemon", "hire_boss", "hire_invite", "hire_farm"].includes(typeFilter)) {
+        if (["sell_pokemon", "topup_coin", "hire_boss", "hire_invite", "hire_farm"].includes(typeFilter)) {
           if (r.source !== "order" || r.orderType !== typeFilter) return false;
         } else if (r.type !== typeFilter) return false;
       }
@@ -75,6 +76,7 @@ export default function FinanceTab({ data, stats, custName, accName, openNew, ba
             <select value={typeFilter} onChange={e => setTypeFilter(e.target.value)} className="pgs-input" style={{ width: "100%" }}>
               <option value="all">ทุกประเภท</option>
               <option value="sell_pokemon">ขาย Pokemon</option>
+              <option value="topup_coin">เติมเหรียญ</option>
               <option value="hire_boss">จ้างตี</option>
               <option value="hire_invite">เชิญตี</option>
               <option value="hire_farm">ฟาร์ม</option>
@@ -157,14 +159,15 @@ export default function FinanceTab({ data, stats, custName, accName, openNew, ba
                 <div><span style={{ color: "var(--muted)" }}>ยอดรายการนี้:</span> <b style={{ color: r.type === "income" ? "var(--green)" : "var(--red)" }}>{r.type === "income" ? "+" : "-"}฿{fmtMoney(r.amount)}</b></div>
                 {o && <>
                   {o.code && <div><span style={{ color: "var(--muted)" }}>เลขออเดอร์:</span> {o.code}</div>}
+                  {o.type === "topup_coin" && <>
+                    <div><span style={{ color: "var(--muted)" }}>ไอดีเกมลูกค้า:</span> {o.customerGameId || "ไม่ระบุ"}</div>
+                    <div><span style={{ color: "var(--muted)" }}>ต้นทุนเติมเหรียญ:</span> ฿{fmtMoney(o.topupCost || 0)}</div>
+                    <div><span style={{ color: "var(--muted)" }}>กำไร:</span> <b style={{ color: "var(--green)" }}>฿{(Number(o.profit ?? ((Number(o.price) || 0) - (Number(o.topupCost) || 0))) || 0).toLocaleString("th-TH", { minimumFractionDigits: 0, maximumFractionDigits: 2 })}</b></div>
+                  </>}
                   {o.type === "sell_pokemon" && <>
                     <div><span style={{ color: "var(--muted)" }}>Pokémon:</span> {o.pokemonName || "ไม่ระบุ"} {variantNames ? `· ${variantNames}` : ""}</div>
                     <div><span style={{ color: "var(--muted)" }}>จำนวน:</span> {Number(o.quantity) || 1} ตัว · <span style={{ color: "var(--muted)" }}>ราคาต่อหน่วย:</span> ฿{fmtMoney(o.unitPrice)}</div>
                     <div><span style={{ color: "var(--muted)" }}>สถานะเทรด:</span> {tradeStatus}</div>
-                  </>}
-                  {o.type === "topup_coin" && <>
-                    <div><span style={{ color: "var(--muted)" }}>ต้นทุนเติมเหรียญ:</span> ฿{fmtMoney(o.topupCost || 0)}</div>
-                    <div><span style={{ color: "var(--muted)" }}>กำไร:</span> <b style={{ color: "var(--green)" }}>฿{fmtMoney(o.profit ?? ((Number(o.price) || 0) - (Number(o.topupCost) || 0)))}</b></div>
                   </>}
                   {(o.type === "hire_boss" || o.type === "hire_invite") && <>
                     <div><span style={{ color: "var(--muted)" }}>รูปแบบงาน:</span> {o.hireMode === "scheduled" ? "ตั้งรอบ" : "ไม่ระบุรอบ"}</div>
