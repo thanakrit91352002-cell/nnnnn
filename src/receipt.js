@@ -1,7 +1,7 @@
 // ฟังก์ชันสร้าง/วาดใบเสร็จ (ทั้งข้อความสำหรับแชร์ และรูปภาพผ่าน canvas)
 
 import { HIRE_MODES, ORDER_TYPES, PAYMENT_STATUS, POKEMON_VARIANTS, TRADE_STATUS } from "./constants.js";
-import { clamp0, fmtDate, fmtMoney, orderBalance } from "./utils.js";
+import { clamp0, fmtDate, fmtMoney, fmtMoneyExact, orderBalance } from "./utils.js";
 
 export function buildReceiptLines(order, data, custName, accName) {
   const lines = [];
@@ -17,8 +17,7 @@ export function buildReceiptLines(order, data, custName, accName) {
     lines.push(`Pokémon: ${order.pokemonName || "-"}${variants ? " (" + variants + ")" : ""} x${order.quantity || 1}`);
     if (order.sourceAccountId) lines.push(`ไอดีต้นทาง: ${accName(order.sourceAccountId)}`);
   } else if (order.type === "topup_coin") {
-    lines.push(`ต้นทุนเติมเหรียญ: ฿${fmtMoney(order.topupCost || 0)}`);
-    lines.push(`กำไร: ฿${fmtMoney(order.profit ?? ((Number(order.price) || 0) - (Number(order.topupCost) || 0)))}`);
+    // แสดงเฉพาะกำไรในบรรทัดยอดรวมด้านล่าง
   } else {
     lines.push(`โหมด: ${HIRE_MODES[order.hireMode]?.label || "-"}`);
     lines.push(`จำนวนที่ซื้อทั้งหมด: ${order.hireTotal || 0} ตัว/รอบ (ใช้ไปแล้ว ${order.hireUsed || 0})`);
@@ -27,8 +26,10 @@ export function buildReceiptLines(order, data, custName, accName) {
     });
   }
   lines.push(`--------------------------------`);
-  lines.push(`ราคารวม: ฿${fmtMoney(order.price)}`);
-  if (order.paymentStatus === "partial") {
+  lines.push(order.type === "topup_coin"
+    ? `กำไรจากออเดอร์นี้: ฿${fmtMoneyExact(order.profit ?? ((Number(order.price) || 0) - (Number(order.topupCost) || 0)))}`
+    : `ราคารวม: ฿${fmtMoney(order.price)}`);
+  if (order.type !== "topup_coin" && order.paymentStatus === "partial") {
     lines.push(`ชำระแล้ว: ฿${fmtMoney(order.paidAmount)}`);
     lines.push(`คงเหลือ: ฿${fmtMoney(orderBalance(order))}`);
   }
@@ -56,7 +57,7 @@ export function buildReceiptData(order, data, custName, accName) {
       price: order.price,
     });
   } else if (order.type === "topup_coin") {
-    items.push({ label: "เติมเหรียญ", sub: `ไอดีเกม ${order.customerGameId || "-"} · ต้นทุน ฿${fmtMoney(order.topupCost || 0)} · กำไร ฿${fmtMoney(order.profit ?? ((Number(order.price) || 0) - (Number(order.topupCost) || 0)))}`, price: order.price });
+    items.push({ label: "เติมเหรียญ", sub: `ไอดีเกม ${order.customerGameId || "-"}`, price: Number(order.profit ?? ((Number(order.price) || 0) - (Number(order.topupCost) || 0))) || 0 });
   } else {
     items.push({
       label: ORDER_TYPES[order.type]?.label || "-",
@@ -80,9 +81,9 @@ export function buildReceiptData(order, data, custName, accName) {
       ? `${fmtDate(order.rounds[0]?.date || order.createdAt)} — ${fmtDate(order.rounds[order.rounds.length - 1]?.date || order.createdAt)}`
       : (order.appointmentDate ? `นัด ${fmtDate(order.appointmentDate)}` : null),
     items,
-    total: Number(order.price) || 0,
-    paidAmount: order.paymentStatus === "paid" ? Number(order.price) || 0 : Number(order.paidAmount) || 0,
-    balance: orderBalance(order),
+    total: order.type === "topup_coin" ? (Number(order.profit ?? ((Number(order.price) || 0) - (Number(order.topupCost) || 0))) || 0) : (Number(order.price) || 0),
+    paidAmount: order.type === "topup_coin" ? (Number(order.profit ?? ((Number(order.price) || 0) - (Number(order.topupCost) || 0))) || 0) : (order.paymentStatus === "paid" ? Number(order.price) || 0 : Number(order.paidAmount) || 0),
+    balance: order.type === "topup_coin" ? 0 : orderBalance(order),
     paymentStatus: PAYMENT_STATUS[order.paymentStatus]?.label || "-",
     paymentColor: PAYMENT_STATUS[order.paymentStatus]?.color || "#8b8da6",
     tradeStatus: order.type === "sell_pokemon" ? (TRADE_STATUS[order.tradeStatus]?.label || null) : null,
@@ -361,7 +362,7 @@ export async function downloadReceiptImage(order, data, custName, accName) {
     ctx.textAlign = "right";
     ctx.font = "700 13px 'JetBrains Mono', monospace";
     ctx.fillStyle = THEME.textDark;
-    ctx.fillText(`฿${fmtMoney(it.price)}`, width - pad - 18, iy);
+    ctx.fillText(`฿${r.serviceLabel === "เติมเหรียญ" ? fmtMoneyExact(it.price) : fmtMoney(it.price)}`, width - pad - 18, iy);
     ctx.textAlign = "left";
     iy += 16;
     ctx.font = "500 11px Inter, sans-serif";
@@ -378,7 +379,7 @@ export async function downloadReceiptImage(order, data, custName, accName) {
   ctx.textAlign = "right";
   ctx.font = "700 20px 'JetBrains Mono', monospace";
   ctx.fillStyle = THEME.maroon;
-  ctx.fillText(`฿${fmtMoney(r.total)}`, width - pad - 18, iy);
+  ctx.fillText(`฿${r.serviceLabel === "เติมเหรียญ" ? fmtMoneyExact(r.total) : fmtMoney(r.total)}`, width - pad - 18, iy);
   ctx.textAlign = "left";
 
   y = cardTop + itemsH + 16;

@@ -107,6 +107,11 @@ export function fmtMoney(n) {
   return v.toLocaleString("th-TH", { minimumFractionDigits: 0, maximumFractionDigits: 0 });
 }
 
+// แสดงจำนวนเงินโดยคงทศนิยมสูงสุด 2 ตำแหน่ง ไม่ปัดเศษเป็นจำนวนเต็ม
+export function fmtMoneyExact(n) {
+  return (Number(n) || 0).toLocaleString("th-TH", { minimumFractionDigits: 0, maximumFractionDigits: 2 });
+}
+
 export function fmtDate(d) {
   if (!d) return "-";
   try {

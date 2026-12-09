@@ -132,7 +132,9 @@ export default function App() {
     const year = today.slice(0, 4);
 
     const incomeEntries = [
-      ...orders.flatMap(o => orderPaymentEntries(o).map(p => ({ date: p.date, amount: p.amount }))),
+      ...orders.flatMap(o => o.type === "topup_coin"
+        ? [{ date: String(o.createdAt || "").slice(0, 10), amount: Number(o.profit ?? ((Number(o.price) || 0) - (Number(o.topupCost) || 0))) || 0 }]
+        : orderPaymentEntries(o).map(p => ({ date: p.date, amount: p.amount }))),
       ...data.manualTx.filter(t => t.type === "income").map(t => ({ date: t.date, amount: Number(t.amount) || 0 })),
     ];
     const expenseEntries = [
@@ -700,13 +702,12 @@ export default function App() {
     const ordersSheet = data.orders.map(o => ({
       รหัสออเดอร์: o.code, ลูกค้า: custName(o.customerId), ไอดีที่ใช้: o.customerGameId || "", ประเภท: ORDER_TYPES[o.type]?.label,
       Pokemon: o.pokemonName || "", ประเภทพิเศษ: (o.pokemonVariants || []).map(v => POKEMON_VARIANTS[v]?.label).filter(Boolean).join(", "),
-      จำนวน: o.quantity || "", ราคา: o.price, ชำระแล้ว: o.paymentStatus === "paid" ? o.price : (o.paidAmount || 0),
-      คงค้าง: orderBalance(o),
+      จำนวน: o.quantity || "", ราคา / กำไรเติมเหรียญ: o.type === "topup_coin" ? (Number(o.profit ?? ((Number(o.price) || 0) - (Number(o.topupCost) || 0))) || 0) : o.price,
+      ชำระแล้ว: o.type === "topup_coin" ? "" : (o.paymentStatus === "paid" ? o.price : (o.paidAmount || 0)),
+      คงค้าง: o.type === "topup_coin" ? "" : orderBalance(o),
       ไอดีต้นทาง: o.sourceAccountId ? accName(o.sourceAccountId) : "", สถานะชำระ: PAYMENT_STATUS[o.paymentStatus]?.label,
       สถานะเทรด: o.tradeStatus ? TRADE_STATUS[o.tradeStatus]?.label : "",
       โหมดตี: (["hire_boss", "hire_invite"].includes(o.type)) ? HIRE_MODES[o.hireMode]?.label : "",
-      ต้นทุนเติมเหรียญ: o.type === "topup_coin" ? (Number(o.topupCost) || 0) : "",
-      กำไรเติมเหรียญ: o.type === "topup_coin" ? (Number(o.profit ?? ((Number(o.price) || 0) - (Number(o.topupCost) || 0)))) : "",
       จำนวนรอบ: (o.rounds || []).length || "",
       สถานะออเดอร์: o.cancelled ? "ยกเลิกแล้ว" : "ปกติ",
       วันนัด: o.appointmentDate || "",
