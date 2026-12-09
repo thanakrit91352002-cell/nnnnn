@@ -130,6 +130,7 @@ export default function OrdersTab({
         <button className={"pgs-chip" + (filter === "hire_boss" ? " active" : "")} onClick={() => changeTypeFilter("hire_boss")} style={{ whiteSpace: "nowrap" }}>{ORDER_TYPES.hire_boss?.emoji} จ้างตี</button>
         <button className={"pgs-chip" + (filter === "hire_invite" ? " active" : "")} onClick={() => changeTypeFilter("hire_invite")} style={{ whiteSpace: "nowrap" }}>{ORDER_TYPES.hire_invite?.emoji} เชิญตี</button>
         <button className={"pgs-chip" + (filter === "hire_farm" ? " active" : "")} onClick={() => changeTypeFilter("hire_farm")} style={{ whiteSpace: "nowrap" }}>{ORDER_TYPES.hire_farm?.emoji} ฟาร์ม</button>
+        <button className={"pgs-chip" + (filter === "topup_coin" ? " active" : "")} onClick={() => changeTypeFilter("topup_coin")} style={{ whiteSpace: "nowrap" }}>{ORDER_TYPES.topup_coin?.emoji} เติมเหรียญ</button>
       </div>
       {filter === "sell_pokemon" && (
         <div style={{ marginBottom: 8 }}>
@@ -186,7 +187,8 @@ export default function OrdersTab({
       </div>
       {filtered.length === 0 ? <EmptyState text="ไม่พบออเดอร์ที่ตรงกับการค้นหา" /> : filtered.map(o => {
         const balance = orderBalance(o);
-        const isHire = o.type !== "sell_pokemon";
+        const isHire = ["hire_boss", "hire_invite", "hire_farm"].includes(o.type);
+        const isCoinTopup = o.type === "topup_coin";
         const isRoundsHire = o.type === "hire_boss" || o.type === "hire_invite";
         const isFarm = o.type === "hire_farm";
         const hireTotal = clamp0(o.hireTotal);
@@ -205,6 +207,8 @@ export default function OrdersTab({
                   <div style={{ fontSize: 11, color: "var(--muted)" }}>
                     {o.type === "sell_pokemon"
                       ? `${o.pokemonName || ""}${(o.pokemonVariants || []).filter(v => v !== "normal").length ? " (" + o.pokemonVariants.filter(v => v !== "normal").map(v => variantLabel(data, v)).join(", ") + ")" : ""} x${o.quantity || 1}`
+                      : isCoinTopup
+                        ? `ไอดีเกม ${o.customerGameId || "ไม่ระบุ"} · ต้นทุน ฿${fmtMoney(o.topupCost || 0)} · กำไร ฿${fmtMoney(o.profit ?? ((Number(o.price) || 0) - (Number(o.topupCost) || 0)))}`
                       : isFarm
                         ? `${ORDER_TYPES[o.type].label}${o.farmDate ? " · นัดวันที่ " + fmtDate(o.farmDate) : ""}`
                         : `${ORDER_TYPES[o.type].label} · ${HIRE_MODES[o.hireMode]?.label || ""}`}
@@ -288,7 +292,7 @@ export default function OrdersTab({
             )}
             <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginTop: 8, gap: 6 }}>
               <div style={{ display: "flex", gap: 6, flexWrap: "wrap" }}>
-                {!o.cancelled && o.type === "sell_pokemon" && o.paymentStatus !== "paid" && (
+                {!o.cancelled && (o.type === "sell_pokemon" || isCoinTopup) && o.paymentStatus !== "paid" && (
                   <button
                     className="pgs-btn pgs-btn-outline" style={{ padding: "6px 10px", fontSize: 11 }}
                     onClick={(e) => { e.stopPropagation(); onQuickComplete(o); }}

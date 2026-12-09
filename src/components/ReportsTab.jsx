@@ -49,6 +49,7 @@ export default function ReportsTab({ data, custName, accName, back }) {
       ...data.manualTx.filter(t => t.type === "income").map(t => ({ id: t.id, date: t.date, amount: Number(t.amount) || 0, source: "manual" })),
     ].filter(r => inRange(r.date, range.start, range.end));
     const expenseRows = [
+      ...data.orders.filter(o => !o.cancelled && o.type === "topup_coin" && Number(o.topupCost) > 0).map(o => ({ id: `topup-cost-${o.id}`, date: String(o.createdAt || "").slice(0, 10), amount: Number(o.topupCost) || 0, source: "coin-topup" })),
       ...data.investmentHistory.map(t => ({ id: t.id, date: t.date, amount: Number(t.amount) || 0, source: "investment" })),
       ...data.manualTx.filter(t => t.type === "expense").map(t => ({ id: t.id, date: t.date, amount: Number(t.amount) || 0, source: "manual" })),
     ].filter(r => inRange(r.date, range.start, range.end));

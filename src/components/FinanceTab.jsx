@@ -162,6 +162,10 @@ export default function FinanceTab({ data, stats, custName, accName, openNew, ba
                     <div><span style={{ color: "var(--muted)" }}>จำนวน:</span> {Number(o.quantity) || 1} ตัว · <span style={{ color: "var(--muted)" }}>ราคาต่อหน่วย:</span> ฿{fmtMoney(o.unitPrice)}</div>
                     <div><span style={{ color: "var(--muted)" }}>สถานะเทรด:</span> {tradeStatus}</div>
                   </>}
+                  {o.type === "topup_coin" && <>
+                    <div><span style={{ color: "var(--muted)" }}>ต้นทุนเติมเหรียญ:</span> ฿{fmtMoney(o.topupCost || 0)}</div>
+                    <div><span style={{ color: "var(--muted)" }}>กำไร:</span> <b style={{ color: "var(--green)" }}>฿{fmtMoney(o.profit ?? ((Number(o.price) || 0) - (Number(o.topupCost) || 0)))}</b></div>
+                  </>}
                   {(o.type === "hire_boss" || o.type === "hire_invite") && <>
                     <div><span style={{ color: "var(--muted)" }}>รูปแบบงาน:</span> {o.hireMode === "scheduled" ? "ตั้งรอบ" : "ไม่ระบุรอบ"}</div>
                     <div><span style={{ color: "var(--muted)" }}>จำนวนงาน:</span> {Number(o.hireUsed) || 0}/{Number(o.hireTotal) || 1} รายการ</div>

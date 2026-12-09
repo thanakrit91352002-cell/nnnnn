@@ -36,7 +36,7 @@ export default function OrderModal({ data, mode, item, onClose, onSave, onCancel
     price: "", unitPrice: "", sourceAccountId: data.gameAccounts[0]?.id || "",
     paymentStatus: "pending", paidAmount: 0, tradeStatus: "waiting",
     hireMode: "anytime", rounds: [], hireTotal: 1, hireUsed: 0, hireStatus: "ongoing",
-    farmItems: "", farmDate: "",
+    farmItems: "", farmDate: "", topupCost: "",
     appointmentDate: "", note: "", proofImageDataUrl: "",
     createdAt: new Date().toISOString(), paidDate: "", cancelled: false, cancelledAt: null, cancelHistory: [],
   });
@@ -54,6 +54,7 @@ export default function OrderModal({ data, mode, item, onClose, onSave, onCancel
   // ทั้งที่ไม่ได้ไปแก้ตัว Pokémon เลย — ถ้าตัวตนยังเหมือนตอนเปิดฟอร์มมา ก็ไม่ต้องบังคับให้ตรงกับสต๊อกสดอีก
   const originalIdentityRef = useRef(item ? { pokemonName: item.pokemonName, stockItemId: item.stockItemId ?? null, pokemonVariants: item.pokemonVariants || [] } : null);
   const isSell = form.type === "sell_pokemon";
+  const isCoinTopup = form.type === "topup_coin";
   const isFarm = form.type === "hire_farm";
   const isRoundsHire = form.type === "hire_boss" || form.type === "hire_invite";
 
@@ -177,6 +178,11 @@ export default function OrderModal({ data, mode, item, onClose, onSave, onCancel
     const paidAmount = Math.min(price, paymentHistory.reduce((sum, p) => sum + (Number(p.amount) || 0), 0));
     const paymentStatus = paidAmount >= price && price > 0 ? "paid" : paidAmount > 0 ? "partial" : "pending";
     const payload = { ...form, price, paymentHistory, paymentStatus, paidAmount, quantity: Number(form.quantity) || 1, pokemonName: trimmedName };
+    if (isCoinTopup) {
+      payload.customerGameId = String(form.customerGameId || "").trim();
+      payload.topupCost = Number(form.topupCost) || 0;
+      payload.profit = price - payload.topupCost;
+    }
     if (isSell) payload.unitPrice = Number(form.unitPrice) || 0;
     if (paymentHistory.length > 0 && !payload.paidDate) payload.paidDate = paymentHistory[0].date;
     if (isRoundsHire) {
@@ -208,7 +214,8 @@ export default function OrderModal({ data, mode, item, onClose, onSave, onCancel
   // (ยกเว้นกรณีข้างต้น), ถ้าเป็น "จ้างฟามทั่วไป" ต้องกรอกรายการฟามมาก่อน (ไม่งั้นจะไม่รู้ว่าจ้างฟามอะไร)
   const canSubmit = !!form.customerId
     && (!isSell || identityUnchangedFromOriginal || (matchedVariantKeys.length > 0 && Number(form.unitPrice) > 0))
-    && (!isFarm || (form.farmItems || "").trim().length > 0);
+    && (!isFarm || (form.farmItems || "").trim().length > 0)
+    && (!isCoinTopup || (!!String(form.customerGameId || "").trim() && Number(form.price) > 0 && Number(form.topupCost) >= 0 && form.topupCost !== ""));
 
   if (data.customers.length === 0) {
     return (
@@ -235,9 +242,9 @@ export default function OrderModal({ data, mode, item, onClose, onSave, onCancel
       )}
       <div className="pgs-field">
         <label className="pgs-label">ประเภทบริการ</label>
-        <div style={{ display: "flex", gap: 6 }}>
+        <div style={{ display: "flex", gap: 6, flexWrap: "wrap" }}>
           {Object.entries(ORDER_TYPES).map(([k, v]) => (
-            <button key={k} className={"pgs-chip" + (form.type === k ? " active" : "")} style={{ flex: 1, textAlign: "center" }} onClick={() => set("type", k)}>{v.emoji} {v.short}</button>
+            <button key={k} className={"pgs-chip" + (form.type === k ? " active" : "")} style={{ flex: "1 1 28%", textAlign: "center" }} onClick={() => set("type", k)}>{v.emoji} {v.short}</button>
           ))}
         </div>
       </div>
@@ -250,13 +257,19 @@ export default function OrderModal({ data, mode, item, onClose, onSave, onCancel
           placeholder="พิมพ์ค้นหาชื่อลูกค้า"
         />
       </div>
-      {selectedCustomer && (selectedCustomer.gameIds || []).length > 0 && (
+      {!isCoinTopup && selectedCustomer && (selectedCustomer.gameIds || []).length > 0 && (
         <div className="pgs-field">
           <label className="pgs-label">ไอดีของลูกค้าที่ใช้ในออเดอร์นี้</label>
           <select className="pgs-select" value={form.customerGameId} onChange={e => set("customerGameId", e.target.value)}>
             {selectedCustomer.gameIds.map(g => <option key={g.id} value={g.value}>{g.value || "(ไม่มีชื่อ)"}</option>)}
             <option value="">- ไม่ระบุ -</option>
           </select>
+        </div>
+      )}
+      {isCoinTopup && (
+        <div className="pgs-field">
+          <label className="pgs-label">ไอดีเกม *</label>
+          <input className="pgs-input" value={form.customerGameId || ""} onChange={e => set("customerGameId", e.target.value)} placeholder="กรอกไอดีเกมของลูกค้า" />
         </div>
       )}
       {isSell && (
@@ -436,8 +449,20 @@ export default function OrderModal({ data, mode, item, onClose, onSave, onCancel
           </div>
         </>
       )}
+      {isCoinTopup && (
+        <>
+          <div className="pgs-field">
+            <label className="pgs-label">ต้นทุนที่ใช้เติมเหรียญ (บาท) *</label>
+            <input className="pgs-input pgs-mono" type="number" min="0" step="0.01" value={form.topupCost ?? ""} onChange={e => set("topupCost", e.target.value)} placeholder="เช่น 1052.50" />
+          </div>
+          <div className="pgs-card" style={{ marginBottom: 12, padding: 12, background: "var(--surface2)" }}>
+            <div className="pgs-row" style={{ fontSize: 12 }}><span>กำไรจากออเดอร์นี้</span><strong className="pgs-mono" style={{ color: Number(form.price || 0) - Number(form.topupCost || 0) >= 0 ? "var(--green)" : "var(--red)", fontSize: 16 }}>฿{fmtMoney(Number(form.price || 0) - Number(form.topupCost || 0))}</strong></div>
+            <div style={{ fontSize: 10, color: "var(--muted)", marginTop: 5 }}>คำนวณจากเงินที่ลูกค้าจ่าย − ต้นทุนเติมเหรียญ</div>
+          </div>
+        </>
+      )}
       <div className="pgs-field">
-        <label className="pgs-label">ราคารวม (บาท)</label>
+        <label className="pgs-label">{isCoinTopup ? "ราคาที่ลูกค้าจ่าย (บาท) *" : "ราคารวม (บาท)"}</label>
         <input
           className="pgs-input pgs-mono"
           type="number"
@@ -448,6 +473,9 @@ export default function OrderModal({ data, mode, item, onClose, onSave, onCancel
           disabled={isSell}
           style={isSell ? { opacity: 0.7, cursor: "not-allowed" } : undefined}
         />
+        {isCoinTopup && (
+          <div style={{ fontSize: 11, color: "var(--muted)", marginTop: 6 }}>ยอดนี้คือเงินที่รับจากลูกค้า ส่วนกำไรคำนวณจากต้นทุนด้านบน</div>
+        )}
         {isSell && (
           <div style={{ fontSize: 11, color: "var(--muted)", marginTop: 6 }}>
             คำนวณอัตโนมัติจาก จำนวน × ราคาต่อตัว — ถ้าต้องการแก้ ให้แก้ที่ "ราคาต่อตัว" หรือ "จำนวน" ด้านบนแทน
