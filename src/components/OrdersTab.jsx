@@ -221,7 +221,8 @@ export default function OrdersTab({
                 </div>
               </div>
               <div style={{ textAlign: "right" }}>
-                <div className="pgs-mono" style={{ fontWeight: 800, fontSize: 15, marginBottom: 4, letterSpacing: "-.2px" }}>฿{fmtMoney(o.price)}</div>
+                {isCoinTopup && <div style={{ fontSize: 10, color: "var(--muted)", marginBottom: 2 }}>กำไร</div>}
+                <div className="pgs-mono" style={{ fontWeight: 800, fontSize: 15, marginBottom: 4, letterSpacing: "-.2px", color: isCoinTopup ? (Number(o.profit ?? ((Number(o.price) || 0) - (Number(o.topupCost) || 0))) >= 0 ? "var(--green)" : "var(--red)") : "var(--text)" }}>฿{fmtMoney(isCoinTopup ? (o.profit ?? ((Number(o.price) || 0) - (Number(o.topupCost) || 0))) : o.price)}</div>
                 <StatusDot payment={o.paymentStatus} trade={o.type === "sell_pokemon" ? o.tradeStatus : null} cancelled={o.cancelled} />
               </div>
             </div>
