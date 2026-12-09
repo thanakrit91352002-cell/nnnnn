@@ -12,6 +12,7 @@ import {
   ArrowUpRight,
   Sparkles,
   ShoppingBag,
+  ExternalLink,
 } from "lucide-react";
 import { ORDER_TYPES } from "../constants.js";
 import { fmtMoney, fmtMoneyExact, daysBetween, orderIncomeValue } from "../utils.js";
@@ -47,6 +48,10 @@ export default function Dashboard({ data, stats, custName, accName, goTab, openD
   const profit = period === "today" ? stats.profitToday : period === "month" ? stats.profitMonth : stats.profitYear;
 
   const daysSinceBackup = data.settings.lastBackupAt ? daysBetween(data.settings.lastBackupAt, new Date().toISOString()) : null;
+  const spreadsheetId = data.settings?.google?.spreadsheetId;
+  const catalogUrl = spreadsheetId
+    ? `${window.location.origin}/catalog.html?sheet=${encodeURIComponent(spreadsheetId)}`
+    : null;
   const needsBackup = daysSinceBackup === null ? data.orders.length + data.customers.length > 0 : daysSinceBackup >= 7;
   const moneyColor = profit >= 0 ? "var(--green)" : "var(--red)";
 
@@ -68,8 +73,14 @@ export default function Dashboard({ data, stats, custName, accName, goTab, openD
           <div style={{ fontSize: 22, fontWeight: 800, marginTop: 5, lineHeight: 1.25 }}>ภาพรวมร้านค้า</div>
           <div style={{ color: "var(--muted)", fontSize: 12, marginTop: 5 }}>จัดการร้านและติดตามผลประกอบการได้ในหน้าเดียว</div>
           <div style={{ display: "flex", gap: 8, marginTop: 15 }}>
-            <button onClick={() => goTab("orders")} className="pgs-btn pgs-btn-primary" style={{ fontSize: 12, padding: "9px 13px" }}>
-              <ShoppingBag size={14} /> ดูออเดอร์
+            <button
+              onClick={() => catalogUrl && window.open(catalogUrl, "_blank", "noopener,noreferrer")}
+              disabled={!catalogUrl}
+              title={catalogUrl ? "เปิดหน้าแสดงสินค้า" : "กรุณาเชื่อมต่อ Google Sheets ก่อน"}
+              className="pgs-btn pgs-btn-primary"
+              style={{ fontSize: 12, padding: "9px 13px", opacity: catalogUrl ? 1 : 0.55, cursor: catalogUrl ? "pointer" : "not-allowed" }}
+            >
+              <ExternalLink size={14} /> ดูสินค้า
             </button>
             <button onClick={() => goTab("accounts")} className="pgs-btn pgs-btn-outline" style={{ fontSize: 12, padding: "9px 13px" }}>
               <Package size={14} /> จัดการสต๊อก
