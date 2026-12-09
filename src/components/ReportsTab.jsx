@@ -14,6 +14,7 @@ const currentDate = new Date();
 const pad = n => String(n).padStart(2, "0");
 const currentMonth = `${currentDate.getFullYear()}-${pad(currentDate.getMonth() + 1)}`;
 const currentYear = String(currentDate.getFullYear());
+const MONTH_NAMES = ["มกราคม", "กุมภาพันธ์", "มีนาคม", "เมษายน", "พฤษภาคม", "มิถุนายน", "กรกฎาคม", "สิงหาคม", "กันยายน", "ตุลาคม", "พฤศจิกายน", "ธันวาคม"];
 const money = n => `฿${fmtMoney(n || 0)}`;
 
 function monthBounds(month) {
@@ -28,6 +29,16 @@ export default function ReportsTab({ data, custName, accName, back }) {
   const [month, setMonth] = useState(currentMonth);
   const [year, setYear] = useState(currentYear);
   const range = mode === "month" ? monthBounds(month) : yearBounds(year);
+  const monthYear = month.slice(0, 4);
+  const monthNumber = month.slice(5, 7);
+  const availableYears = useMemo(() => {
+    const years = new Set([currentYear]);
+    [...(data.orders || []), ...(data.manualTx || []), ...(data.investmentHistory || [])].forEach(row => {
+      const date = String(row.createdAt || row.date || "").slice(0, 4);
+      if (/^\d{4}$/.test(date)) years.add(date);
+    });
+    return [...years].sort((a, b) => Number(b) - Number(a));
+  }, [data, currentYear]);
 
   const report = useMemo(() => {
     const incomeRows = [
@@ -117,10 +128,17 @@ export default function ReportsTab({ data, custName, accName, back }) {
           <button type="button" className={`pgs-chip ${mode === "month" ? "active" : ""}`} onClick={() => setMode("month")}>รายเดือน</button>
           <button type="button" className={`pgs-chip ${mode === "year" ? "active" : ""}`} onClick={() => setMode("year")}>รายปี</button>
           {mode === "month" ? (
-            <input aria-label="เลือกเดือน" type="month" className="pgs-input" style={{ ...selectStyle, gridColumn: "1 / -1" }} value={month} onChange={e => e.target.value && setMonth(e.target.value)} />
+            <div style={{ gridColumn: "1 / -1", display: "grid", gridTemplateColumns: "minmax(0, 1.5fr) minmax(110px, 1fr)", gap: 8 }}>
+              <select aria-label="เลือกเดือน" className="pgs-input" style={selectStyle} value={monthNumber} onChange={e => setMonth(`${monthYear}-${e.target.value}`)}>
+                {MONTH_NAMES.map((name, i) => <option key={i + 1} value={pad(i + 1)}>{name}</option>)}
+              </select>
+              <select aria-label="เลือกปี" className="pgs-input" style={selectStyle} value={monthYear} onChange={e => setMonth(`${e.target.value}-${monthNumber}`)}>
+                {availableYears.map(y => <option key={y} value={y}>{Number(y) + 543} ({y})</option>)}
+              </select>
+            </div>
           ) : (
             <select aria-label="เลือกปี" className="pgs-input" style={{ ...selectStyle, gridColumn: "1 / -1" }} value={year} onChange={e => setYear(e.target.value)}>
-              {Array.from({ length: 8 }, (_, i) => String(Number(currentYear) - i)).map(y => <option key={y} value={y}>{Number(y) + 543} ({y})</option>)}
+              {availableYears.map(y => <option key={y} value={y}>{Number(y) + 543} ({y})</option>)}
             </select>
           )}
         </div>
