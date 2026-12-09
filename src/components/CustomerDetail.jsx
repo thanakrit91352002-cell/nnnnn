@@ -5,7 +5,7 @@ import {
   AlertTriangle,
 } from "lucide-react";
 import { ORDER_TYPES } from "../constants.js";
-import { todayStr, fmtMoney, orderPaidTotal, orderPaymentEntries, orderBalance, fmtDate } from "../utils.js";
+import { todayStr, fmtMoney, fmtMoneyExact, orderPaidTotal, orderPaymentEntries, orderBalance, fmtDate } from "../utils.js";
 import Modal from "./Modal.jsx";
 import EmptyState from "./EmptyState.jsx";
 
@@ -37,7 +37,8 @@ export default function CustomerDetail({ item, data, onClose, onEdit, onDelete }
   const activeRelevant = relevant.filter(o => !o.cancelled);
   const paidAmountOf = (o) => orderPaidTotal(o);
   const byType = (t) => activeRelevant.filter(o => o.type === t);
-  const sumType = (t) => byType(t).reduce((s, o) => s + paidAmountOf(o), 0);
+  const orderValue = (o) => o.type === "topup_coin" ? (Number(o.profit ?? ((Number(o.price) || 0) - (Number(o.topupCost) || 0))) || 0) : paidAmountOf(o);
+  const sumType = (t) => byType(t).reduce((s, o) => s + orderValue(o), 0);
   const total = Object.keys(ORDER_TYPES).reduce((s, t) => s + sumType(t), 0);
   return (
     <Modal title={item.name} onClose={onClose}>
@@ -65,12 +66,12 @@ export default function CustomerDetail({ item, data, onClose, onEdit, onDelete }
       <div className="pgs-card" style={{ marginBottom: 10 }}>
         <div className="pgs-row" style={{ marginBottom: 8 }}>
           <span style={{ fontSize: 12, color: "var(--muted)" }}>ยอดรวม</span>
-          <span className="pgs-mono" style={{ fontWeight: 700, fontSize: 18, color: "var(--green)" }}>฿{fmtMoney(total)}</span>
+          <span className="pgs-mono" style={{ fontWeight: 700, fontSize: 18, color: "var(--green)" }}>฿{fmtMoneyExact(total)}</span>
         </div>
         {Object.entries(ORDER_TYPES).map(([k, v]) => (
           <div key={k} className="pgs-row" style={{ fontSize: 12, marginBottom: 4 }}>
             <span style={{ color: "var(--muted)" }}>{v.emoji} {v.label} ({byType(k).length})</span>
-            <span className="pgs-mono">฿{fmtMoney(sumType(k))}</span>
+            <span className="pgs-mono">฿{fmtMoneyExact(sumType(k))}</span>
           </div>
         ))}
       </div>
@@ -86,12 +87,14 @@ export default function CustomerDetail({ item, data, onClose, onEdit, onDelete }
               <div style={{ color: "var(--muted)", fontSize: 10 }}>วันที่สั่ง: {fmtDate((o.createdAt || "").slice(0, 10))}</div>
             </div>
             <div style={{ textAlign: "right", flexShrink: 0 }}>
-              <div className="pgs-mono" style={{ fontWeight: 700, fontSize: 12 }}>฿{fmtMoney(o.price)}</div>
-              <div style={{ color: "var(--muted)", fontSize: 10 }}>ชำระแล้ว ฿{fmtMoney(paidAmountOf(o))}</div>
-              <div style={{ color: orderBalance(o) > 0 ? "var(--red)" : "var(--green)", fontSize: 10 }}>ค้าง ฿{fmtMoney(orderBalance(o))}</div>
+              <div className="pgs-mono" style={{ fontWeight: 700, fontSize: 12, color: o.type === "topup_coin" ? "var(--green)" : undefined }}>฿{o.type === "topup_coin" ? fmtMoneyExact(orderValue(o)) : fmtMoney(o.price)}</div>
+              {o.type === "topup_coin" ? <div style={{ color: "var(--muted)", fontSize: 10 }}>กำไรจากออเดอร์นี้</div> : <>
+                <div style={{ color: "var(--muted)", fontSize: 10 }}>ชำระแล้ว ฿{fmtMoney(paidAmountOf(o))}</div>
+                <div style={{ color: orderBalance(o) > 0 ? "var(--red)" : "var(--green)", fontSize: 10 }}>ค้าง ฿{fmtMoney(orderBalance(o))}</div>
+              </>}
             </div>
           </div>
-          {orderPaymentEntries(o).length > 0 && (
+          {o.type !== "topup_coin" && orderPaymentEntries(o).length > 0 && (
             <div style={{ marginTop: 8, paddingTop: 7, borderTop: "1px solid var(--border)" }}>
               <div style={{ color: "var(--muted)", fontSize: 10, marginBottom: 4 }}>ประวัติรับชำระ</div>
               {orderPaymentEntries(o).map((payment, index) => (

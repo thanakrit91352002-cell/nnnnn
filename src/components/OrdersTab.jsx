@@ -12,15 +12,9 @@ import {
   X,
 } from "lucide-react";
 import { ORDER_TYPES, PAYMENT_STATUS, TRADE_STATUS, HIRE_STATUS, HIRE_MODES } from "../constants.js";
-import { fmtMoney, fmtDate, orderBalance, clamp0, variantLabel, orderPaidTotal } from "../utils.js";
+import { fmtMoney, fmtMoneyExact, fmtDate, orderBalance, clamp0, variantLabel, orderPaidTotal } from "../utils.js";
 import StatusDot from "./StatusDot.jsx";
 import EmptyState from "./EmptyState.jsx";
-
-// แสดงจำนวนเงินโดยคงทศนิยม 2 ตำแหน่งเมื่อมีเศษสตางค์ ไม่ปัดเป็นจำนวนเต็ม
-const fmtMoneyExact = (n) => (Number(n) || 0).toLocaleString("th-TH", {
-  minimumFractionDigits: 0,
-  maximumFractionDigits: 2,
-});
 
 // รวมฟังก์ชันของ TradeTab เดิม (onQuickTrade) และ HireTab เดิม (onQuickUse, onQuickHireStatus)
 // เข้ามาไว้ในหน้าออเดอร์หน้าเดียว ตาม Bottom Navigation ใหม่ที่ตัดแท็บ "เทรด" กับ "ตีบอส/เชิญตี" ออก
@@ -40,7 +34,9 @@ export default function OrdersTab({
 
   const activeOrders = data.orders.filter(o => !o.cancelled);
   const pendingPaymentCount = activeOrders.filter(o => o.paymentStatus !== "paid").length;
-  const receivedTotal = activeOrders.reduce((sum, o) => sum + orderPaidTotal(o), 0);
+  const receivedTotal = activeOrders.reduce((sum, o) => sum + (o.type === "topup_coin"
+    ? (Number(o.profit ?? ((Number(o.price) || 0) - (Number(o.topupCost) || 0))) || 0)
+    : orderPaidTotal(o)), 0);
   const hasActiveFilters = filter !== "all" || paymentFilter !== "all" || tradeFilter !== "all" || hireFilter !== "all" || cancelFilter !== "active" || q.trim() !== "";
   const resetFilters = () => {
     setFilter("all");
@@ -80,8 +76,9 @@ export default function OrdersTab({
     return true;
   }).sort((a, b) => {
     if (sortBy === "date_asc") return (a.createdAt || "").localeCompare(b.createdAt || "");
-    if (sortBy === "amount_desc") return (Number(b.price) || 0) - (Number(a.price) || 0);
-    if (sortBy === "amount_asc") return (Number(a.price) || 0) - (Number(b.price) || 0);
+    const amountOf = o => o.type === "topup_coin" ? (Number(o.profit ?? ((Number(o.price) || 0) - (Number(o.topupCost) || 0))) || 0) : (Number(o.price) || 0);
+    if (sortBy === "amount_desc") return amountOf(b) - amountOf(a);
+    if (sortBy === "amount_asc") return amountOf(a) - amountOf(b);
     return (b.createdAt || "").localeCompare(a.createdAt || ""); // date_desc (default)
   });
 
@@ -110,8 +107,8 @@ export default function OrdersTab({
           </div>
         </div>
         <div className="pgs-card" style={{ display: "flex", justifyContent: "space-between", alignItems: "center", padding: "9px 12px", marginBottom: 12, background: "linear-gradient(110deg,rgba(18,168,120,.08),var(--surface))" }}>
-          <span style={{ color: "var(--muted)", fontSize: 11 }}>ยอดรับเงินจริงจากออเดอร์ที่ยังไม่ยกเลิก</span>
-          <strong className="pgs-mono" style={{ color: "var(--green)", fontSize: 13 }}>฿{fmtMoney(receivedTotal)}</strong>
+          <span style={{ color: "var(--muted)", fontSize: 11 }}>ยอดรายรับ (รวมกำไรเติมเหรียญ) จากออเดอร์ที่ยังไม่ยกเลิก</span>
+          <strong className="pgs-mono" style={{ color: "var(--green)", fontSize: 13 }}>฿{fmtMoneyExact(receivedTotal)}</strong>
         </div>
         <div style={{ position: "relative", marginBottom: 9 }}>
           <Search size={15} color="var(--muted)" style={{ position: "absolute", left: 13, top: 13 }} />
@@ -214,7 +211,7 @@ export default function OrdersTab({
                     {o.type === "sell_pokemon"
                       ? `${o.pokemonName || ""}${(o.pokemonVariants || []).filter(v => v !== "normal").length ? " (" + o.pokemonVariants.filter(v => v !== "normal").map(v => variantLabel(data, v)).join(", ") + ")" : ""} x${o.quantity || 1}`
                       : isCoinTopup
-                        ? `ไอดีเกม ${o.customerGameId || "ไม่ระบุ"} · ต้นทุน ฿${fmtMoney(o.topupCost || 0)} · กำไร ฿${fmtMoneyExact(o.profit ?? ((Number(o.price) || 0) - (Number(o.topupCost) || 0)))}`
+                        ? `ไอดีเกม ${o.customerGameId || "ไม่ระบุ"}`
                       : isFarm
                         ? `${ORDER_TYPES[o.type].label}${o.farmDate ? " · นัดวันที่ " + fmtDate(o.farmDate) : ""}`
                         : `${ORDER_TYPES[o.type].label} · ${HIRE_MODES[o.hireMode]?.label || ""}`}
@@ -232,7 +229,7 @@ export default function OrdersTab({
                 <StatusDot payment={o.paymentStatus} trade={o.type === "sell_pokemon" ? o.tradeStatus : null} cancelled={o.cancelled} />
               </div>
             </div>
-            {!o.cancelled && o.paymentStatus === "partial" && (
+            {!o.cancelled && !isCoinTopup && o.paymentStatus === "partial" && (
               <div style={{ fontSize: 11, color: "var(--red)", marginTop: 6 }}>ค้างชำระ ฿{fmtMoney(balance)}</div>
             )}
             {!o.cancelled && isRoundsHire && (

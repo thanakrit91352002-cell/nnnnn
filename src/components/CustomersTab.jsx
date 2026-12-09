@@ -3,7 +3,7 @@ import {
   Plus,
   Search,
 } from "lucide-react";
-import { fmtMoney } from "../utils.js";
+import { fmtMoney, fmtMoneyExact } from "../utils.js";
 import EmptyState from "./EmptyState.jsx";
 import SubHeader from "./SubHeader.jsx";
 
@@ -12,9 +12,9 @@ import SubHeader from "./SubHeader.jsx";
 function spentOf(customerId, orders) {
   return orders
     .filter(o => o.customerId === customerId && !o.cancelled)
-    .filter(o => ["sell_pokemon", "hire_boss", "hire_invite"].includes(o.type))
+    .filter(o => ["sell_pokemon", "topup_coin", "hire_boss", "hire_invite", "hire_farm"].includes(o.type))
     .reduce((sum, o) => {
-      if (o.paymentStatus === "paid" || o.paymentStatus === "partial") return sum + (Number(o.price) || 0);
+      if (o.paymentStatus === "paid" || o.paymentStatus === "partial") return sum + (o.type === "topup_coin" ? (Number(o.profit ?? ((Number(o.price) || 0) - (Number(o.topupCost) || 0))) || 0) : (Number(o.price) || 0));
       return sum;
     }, 0);
 }
@@ -40,7 +40,7 @@ export default function CustomersTab({ data, openNew, openEdit, openDetail, back
       <div style={{ display: "grid", gridTemplateColumns: "repeat(3,minmax(0,1fr))", gap: 8, marginBottom: 12 }}>
         <div className="pgs-statcard"><div style={{ color: "var(--muted)", fontSize: 10 }}>ลูกค้าทั้งหมด</div><strong className="pgs-mono" style={{ display: "block", fontSize: 19, marginTop: 5 }}>{data.customers.length}</strong></div>
         <div className="pgs-statcard"><div style={{ color: "var(--muted)", fontSize: 10 }}>ลูกค้าซื้อซ้ำ</div><strong className="pgs-mono" style={{ display: "block", fontSize: 19, marginTop: 5, color: "var(--yellow)" }}>{repeatCustomers}</strong></div>
-        <div className="pgs-statcard"><div style={{ color: "var(--muted)", fontSize: 10 }}>ยอดซื้อรวม</div><strong className="pgs-mono" style={{ display: "block", fontSize: 14, marginTop: 8, color: "var(--green)" }}>฿{fmtMoney(totalSpent)}</strong></div>
+        <div className="pgs-statcard"><div style={{ color: "var(--muted)", fontSize: 10 }}>ยอดซื้อรวม</div><strong className="pgs-mono" style={{ display: "block", fontSize: 14, marginTop: 8, color: "var(--green)" }}>฿{fmtMoneyExact(totalSpent)}</strong></div>
       </div>
       <button className="pgs-btn pgs-btn-primary" style={{ width: "100%", marginBottom: 12 }} onClick={openNew}><Plus size={15} /> เพิ่มลูกค้าใหม่</button>
       <div style={{ position: "relative", marginBottom: 12 }}>
@@ -58,7 +58,7 @@ export default function CustomersTab({ data, openNew, openEdit, openDetail, back
               </div>
             </div>
             <div style={{ textAlign: "right" }}>
-              <div className="pgs-mono" style={{ fontWeight: 700, fontSize: 13, color: "var(--green)" }}>฿{fmtMoney(c._spent)}</div>
+              <div className="pgs-mono" style={{ fontWeight: 700, fontSize: 13, color: "var(--green)" }}>฿{fmtMoneyExact(c._spent)}</div>
               <div style={{ fontSize: 10, color: "var(--muted)" }}>ยอดซื้อสะสม</div>
             </div>
           </div>

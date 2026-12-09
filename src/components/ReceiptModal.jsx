@@ -4,7 +4,7 @@ import {
   Ban,
   Copy,
 } from "lucide-react";
-import { fmtMoney } from "../utils.js";
+import { fmtMoney, fmtMoneyExact } from "../utils.js";
 import { buildReceiptLines, buildReceiptData, downloadReceiptImage } from "../receipt.js";
 import Modal from "./Modal.jsx";
 import ShopLogo from "./ShopLogo.jsx";
@@ -127,12 +127,12 @@ export default function ReceiptModal({ order, data, custName, accName, onClose, 
                   <div style={{ fontWeight: 700, fontSize: 13, color: THEME.textDark }}>{it.label}</div>
                   <div style={{ fontSize: 11, color: THEME.textMuted }}>{it.sub}</div>
                 </div>
-                <span className="pgs-mono" style={{ fontWeight: 700, fontSize: 13, color: THEME.textDark }}>฿{fmtMoney(it.price)}</span>
+                <span className="pgs-mono" style={{ fontWeight: 700, fontSize: 13, color: THEME.textDark }}>฿{r.serviceLabel === "เติมเหรียญ" ? fmtMoneyExact(it.price) : fmtMoney(it.price)}</span>
               </div>
             ))}
             <div className="pgs-row" style={{ borderTop: `1px solid ${THEME.border}`, paddingTop: 10, marginTop: 4 }}>
               <span style={{ fontSize: 13, color: THEME.maroon, fontWeight: 700 }}>รวมทั้งหมด</span>
-              <span className="pgs-mono pgs-display" style={{ fontWeight: 700, fontSize: 20, color: THEME.maroon }}>฿{fmtMoney(r.total)}</span>
+              <span className="pgs-mono pgs-display" style={{ fontWeight: 700, fontSize: 20, color: THEME.maroon }}>฿{r.serviceLabel === "เติมเหรียญ" ? fmtMoneyExact(r.total) : fmtMoney(r.total)}</span>
             </div>
           </div>
 

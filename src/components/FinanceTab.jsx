@@ -6,7 +6,7 @@ import {
   Trash2,
 } from "lucide-react";
 import { ORDER_TYPES, INVEST_TYPES } from "../constants.js";
-import { fmtMoney, fmtDate, orderPaymentEntries } from "../utils.js";
+import { fmtMoney, fmtMoneyExact, fmtDate, orderPaymentEntries } from "../utils.js";
 import StatCard from "./StatCard.jsx";
 import EmptyState from "./EmptyState.jsx";
 import SubHeader from "./SubHeader.jsx";
@@ -27,11 +27,16 @@ export default function FinanceTab({ data, stats, custName, accName, openNew, ba
   };
   const ledger = useMemo(() => {
     const rows = [
-      ...data.orders.filter(o => !o.cancelled).flatMap(o => orderPaymentEntries(o).map((p, i) => ({
-        id: `o_${o.id}_${p.id || i}`, type: "income", orderType: o.type,
-        customerId: o.customerId, label: orderTypeLabels[o.type] || ORDER_TYPES[o.type]?.label || "ออเดอร์",
-        amount: p.amount, date: p.date, source: "order", order: o,
-      }))),
+      ...data.orders.filter(o => !o.cancelled).flatMap(o => o.type === "topup_coin"
+        ? [{ id: `o_${o.id}_profit`, type: "income", orderType: o.type, customerId: o.customerId,
+            label: orderTypeLabels[o.type] || ORDER_TYPES[o.type]?.label || "เติมเหรียญ",
+            amount: Number(o.profit ?? ((Number(o.price) || 0) - (Number(o.topupCost) || 0))) || 0,
+            date: String(o.createdAt || "").slice(0, 10), source: "order", order: o }]
+        : orderPaymentEntries(o).map((p, i) => ({
+            id: `o_${o.id}_${p.id || i}`, type: "income", orderType: o.type,
+            customerId: o.customerId, label: orderTypeLabels[o.type] || ORDER_TYPES[o.type]?.label || "ออเดอร์",
+            amount: p.amount, date: p.date, source: "order", order: o,
+          }))),
       ...data.investmentHistory.map(h => ({
         id: "i_" + h.id, type: "expense", label: INVEST_TYPES[h.type].label, amount: Number(h.amount) || 0, date: h.date, source: "investment", accountId: h.accountId, rawId: h.id,
       })),
@@ -56,7 +61,7 @@ export default function FinanceTab({ data, stats, custName, accName, openNew, ba
     <div>
       <SubHeader title="การเงิน" back={back} />
       <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 10, marginBottom: 12 }}>
-        <StatCard icon={TrendingUp} label="รายรับเดือนนี้" value={"฿" + fmtMoney(stats.incomeMonth)} color="var(--green)" />
+        <StatCard icon={TrendingUp} label="รายรับ / กำไรเติมเหรียญเดือนนี้" value={"฿" + fmtMoneyExact(stats.incomeMonth)} color="var(--green)" />
         <StatCard icon={TrendingDown} label="รายจ่ายเดือนนี้" value={"฿" + fmtMoney(stats.expenseMonth)} color="var(--red)" />
       </div>
       {stats.totalDue > 0 && (
@@ -119,9 +124,9 @@ export default function FinanceTab({ data, stats, custName, accName, openNew, ba
             <div className="pgs-row" style={{ alignItems: "flex-start", gap: 10 }}>
               <div style={{ minWidth: 0, flex: 1 }}>
                 <div style={{ fontWeight: 700, fontSize: 13 }}>{r.label}{r.customerId ? <span style={{ color: "var(--muted)", fontWeight: 400 }}> · {custName(r.customerId)}</span> : null}</div>
-                <div style={{ fontSize: 10, color: "var(--muted)", marginTop: 3 }}>วันที่รับเงินจริง: {fmtDate(r.date)}{r.accountId ? ` · ${accName(r.accountId)}` : ""}</div>
+                <div style={{ fontSize: 10, color: "var(--muted)", marginTop: 3 }}>{r.orderType === "topup_coin" ? "วันที่ทำรายการ" : "วันที่รับเงินจริง"}: {fmtDate(r.date)}{r.accountId ? ` · ${accName(r.accountId)}` : ""}</div>
               </div>
-              <span className="pgs-mono" style={{ whiteSpace: "nowrap", fontWeight: 700, color: r.type === "income" ? "var(--green)" : "var(--red)" }}>{r.type === "income" ? "+" : "-"}฿{fmtMoney(r.amount)}</span>
+              <span className="pgs-mono" style={{ whiteSpace: "nowrap", fontWeight: 700, color: r.type === "income" ? "var(--green)" : "var(--red)" }}>{r.type === "income" ? "+" : "-"}฿{r.orderType === "topup_coin" ? fmtMoneyExact(r.amount) : fmtMoney(r.amount)}</span>
             </div>
             <div style={{ marginTop: 9, display: "flex", justifyContent: "flex-end" }}>
               <button type="button" className="pgs-btn" onClick={() => setSelectedEntry(r)} style={{ padding: "7px 12px", fontSize: 11, background: "var(--panel, #1b2032)", color: "var(--text, #f4f6ff)", border: "1px solid var(--border, #30364d)", borderRadius: 9 }}>
@@ -156,14 +161,10 @@ export default function FinanceTab({ data, stats, custName, accName, openNew, ba
                 {r.customerId && <div><span style={{ color: "var(--muted)" }}>ลูกค้า:</span> {custName(r.customerId)}</div>}
                 <div><span style={{ color: "var(--muted)" }}>วันที่รับเงินจริง:</span> {fmtDate(r.date)}</div>
                 {r.accountId && <div><span style={{ color: "var(--muted)" }}>บัญชี:</span> {accName(r.accountId)}</div>}
-                <div><span style={{ color: "var(--muted)" }}>ยอดรายการนี้:</span> <b style={{ color: r.type === "income" ? "var(--green)" : "var(--red)" }}>{r.type === "income" ? "+" : "-"}฿{fmtMoney(r.amount)}</b></div>
+                <div><span style={{ color: "var(--muted)" }}>{r.orderType === "topup_coin" ? "กำไรจากออเดอร์นี้:" : "ยอดรายการนี้:"}</span> <b style={{ color: r.type === "income" ? "var(--green)" : "var(--red)" }}>{r.type === "income" ? "+" : "-"}฿{r.orderType === "topup_coin" ? fmtMoneyExact(r.amount) : fmtMoney(r.amount)}</b></div>
                 {o && <>
                   {o.code && <div><span style={{ color: "var(--muted)" }}>เลขออเดอร์:</span> {o.code}</div>}
-                  {o.type === "topup_coin" && <>
-                    <div><span style={{ color: "var(--muted)" }}>ไอดีเกมลูกค้า:</span> {o.customerGameId || "ไม่ระบุ"}</div>
-                    <div><span style={{ color: "var(--muted)" }}>ต้นทุนเติมเหรียญ:</span> ฿{fmtMoney(o.topupCost || 0)}</div>
-                    <div><span style={{ color: "var(--muted)" }}>กำไร:</span> <b style={{ color: "var(--green)" }}>฿{(Number(o.profit ?? ((Number(o.price) || 0) - (Number(o.topupCost) || 0))) || 0).toLocaleString("th-TH", { minimumFractionDigits: 0, maximumFractionDigits: 2 })}</b></div>
-                  </>}
+                  {o.type === "topup_coin" && <div><span style={{ color: "var(--muted)" }}>ไอดีเกมลูกค้า:</span> {o.customerGameId || "ไม่ระบุ"}</div>}
                   {o.type === "sell_pokemon" && <>
                     <div><span style={{ color: "var(--muted)" }}>Pokémon:</span> {o.pokemonName || "ไม่ระบุ"} {variantNames ? `· ${variantNames}` : ""}</div>
                     <div><span style={{ color: "var(--muted)" }}>จำนวน:</span> {Number(o.quantity) || 1} ตัว · <span style={{ color: "var(--muted)" }}>ราคาต่อหน่วย:</span> ฿{fmtMoney(o.unitPrice)}</div>
@@ -182,7 +183,7 @@ export default function FinanceTab({ data, stats, custName, accName, openNew, ba
                   </>}
                   {o.customerGameId && <div><span style={{ color: "var(--muted)" }}>ไอดีลูกค้า:</span> {o.customerGameId}</div>}
                   {o.sourceAccountId && <div><span style={{ color: "var(--muted)" }}>ไอดีต้นทาง:</span> {accName(o.sourceAccountId)}</div>}
-                  <div><span style={{ color: "var(--muted)" }}>ยอดออเดอร์:</span> ฿{fmtMoney(o.price)} · <span style={{ color: "var(--muted)" }}>สถานะชำระ:</span> {paymentStatus}</div>
+                  {o.type === "topup_coin" ? null : <div><span style={{ color: "var(--muted)" }}>ยอดออเดอร์:</span> ฿{fmtMoney(o.price)} · <span style={{ color: "var(--muted)" }}>สถานะชำระ:</span> {paymentStatus}</div>}
                   {o.note && <div><span style={{ color: "var(--muted)" }}>หมายเหตุ:</span> {o.note}</div>}
                 </>}
               </div>

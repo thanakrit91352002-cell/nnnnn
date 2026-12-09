@@ -14,7 +14,7 @@ import {
   ShoppingBag,
 } from "lucide-react";
 import { ORDER_TYPES } from "../constants.js";
-import { fmtMoney, daysBetween } from "../utils.js";
+import { fmtMoney, fmtMoneyExact, daysBetween } from "../utils.js";
 import StatusDot from "./StatusDot.jsx";
 import StatCard from "./StatCard.jsx";
 import EmptyState from "./EmptyState.jsx";
@@ -103,8 +103,8 @@ export default function Dashboard({ data, stats, custName, accName, goTab, openD
         </div>
       </div>
       <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 9 }}>
-        <StatCard icon={TrendingUp} label={`รายรับ${PERIODS[period].label}`} value={`฿${fmtMoney(income)}`} color="var(--green)" />
-        <StatCard icon={TrendingDown} label={`รายจ่าย${PERIODS[period].label}`} value={`฿${fmtMoney(expense)}`} color="var(--red)" />
+        <StatCard icon={TrendingUp} label={`รายรับ / กำไรเติมเหรียญ${PERIODS[period].label}`} value={`฿${fmtMoneyExact(income)}`} color="var(--green)" />
+        <StatCard icon={TrendingDown} label={`รายจ่าย${PERIODS[period].label}`} value={`฿${fmtMoneyExact(expense)}`} color="var(--red)" />
       </div>
 
       <div style={{ ...sectionStyle, marginTop: 18 }}>
@@ -117,7 +117,7 @@ export default function Dashboard({ data, stats, custName, accName, goTab, openD
         <div className="pgs-row">
           <div>
             <div style={{ display: "flex", alignItems: "center", gap: 6, color: "var(--muted)", fontSize: 11, fontWeight: 600 }}><Wallet size={14} /> กำไรสุทธิ · {PERIODS[period].label}</div>
-            <div className="pgs-mono pgs-display" style={{ fontSize: 27, fontWeight: 800, color: moneyColor, marginTop: 5, lineHeight: 1.2 }}>฿{fmtMoney(profit)}</div>
+            <div className="pgs-mono pgs-display" style={{ fontSize: 27, fontWeight: 800, color: moneyColor, marginTop: 5, lineHeight: 1.2 }}>฿{fmtMoneyExact(profit)}</div>
           </div>
           <div style={{ width: 42, height: 42, borderRadius: 14, display: "grid", placeItems: "center", background: profit >= 0 ? "rgba(51,196,129,.13)" : "rgba(255,84,112,.13)" }}>
             <ArrowUpRight size={21} color={moneyColor} />
@@ -127,7 +127,7 @@ export default function Dashboard({ data, stats, custName, accName, goTab, openD
           <div style={{ width: `${income > 0 ? Math.min(100, Math.max(0, (Math.max(profit, 0) / income) * 100)) : 0}%`, height: "100%", borderRadius: 9, background: "var(--green)", transition: "width .25s ease" }} />
         </div>
         <div style={{ display: "flex", justifyContent: "space-between", marginTop: 6, fontSize: 9, color: "var(--muted)" }}>
-          <span>รายรับ ฿{fmtMoney(income)}</span><span>รายจ่าย ฿{fmtMoney(expense)}</span>
+          <span>รายรับ ฿{fmtMoneyExact(income)}</span><span>รายจ่าย ฿{fmtMoneyExact(expense)}</span>
         </div>
       </div>
 
@@ -203,7 +203,7 @@ export default function Dashboard({ data, stats, custName, accName, goTab, openD
               </div>
             </div>
             <div style={{ textAlign: "right", flexShrink: 0 }}>
-              <div className="pgs-mono" style={{ fontWeight: 800, fontSize: 12 }}>฿{fmtMoney(o.price)}</div>
+              <div className="pgs-mono" style={{ fontWeight: 800, fontSize: 12, color: o.type === "topup_coin" ? "var(--green)" : undefined }}>฿{o.type === "topup_coin" ? fmtMoneyExact(o.profit ?? ((Number(o.price) || 0) - (Number(o.topupCost) || 0))) : fmtMoney(o.price)}</div>
               <div style={{ marginTop: 4 }}><StatusDot payment={o.paymentStatus} /></div>
             </div>
           </div>

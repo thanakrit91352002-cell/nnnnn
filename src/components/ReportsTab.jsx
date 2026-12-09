@@ -5,7 +5,7 @@ import {
 } from "recharts";
 import { CalendarDays, TrendingUp, TrendingDown, ShoppingBag, Users, Trophy } from "lucide-react";
 import { ORDER_TYPES } from "../constants.js";
-import { fmtMoney, orderPaymentEntries, orderPaidTotal } from "../utils.js";
+import { fmtMoney, fmtMoneyExact, orderPaymentEntries, orderPaidTotal } from "../utils.js";
 import EmptyState from "./EmptyState.jsx";
 import SubHeader from "./SubHeader.jsx";
 
@@ -15,7 +15,7 @@ const pad = n => String(n).padStart(2, "0");
 const currentMonth = `${currentDate.getFullYear()}-${pad(currentDate.getMonth() + 1)}`;
 const currentYear = String(currentDate.getFullYear());
 const MONTH_NAMES = ["มกราคม", "กุมภาพันธ์", "มีนาคม", "เมษายน", "พฤษภาคม", "มิถุนายน", "กรกฎาคม", "สิงหาคม", "กันยายน", "ตุลาคม", "พฤศจิกายน", "ธันวาคม"];
-const money = n => `฿${fmtMoney(n || 0)}`;
+const money = n => `฿${fmtMoneyExact(n || 0)}`;
 
 function monthBounds(month) {
   const [y, m] = month.split("-").map(Number);
@@ -42,14 +42,17 @@ export default function ReportsTab({ data, custName, accName, back }) {
 
   const report = useMemo(() => {
     const incomeRows = [
-      ...data.orders.filter(o => !o.cancelled).flatMap(o => orderPaymentEntries(o).map((p, i) => ({
-        id: `payment-${o.id}-${p.id || i}`, date: p.date, amount: Number(p.amount) || 0,
-        order: o, customerId: o.customerId, source: "order",
-      }))),
+      ...data.orders.filter(o => !o.cancelled).flatMap(o => o.type === "topup_coin"
+        ? [{ id: `topup-profit-${o.id}`, date: String(o.createdAt || "").slice(0, 10),
+            amount: Number(o.profit ?? ((Number(o.price) || 0) - (Number(o.topupCost) || 0))) || 0,
+            order: o, customerId: o.customerId, source: "order" }]
+        : orderPaymentEntries(o).map((p, i) => ({
+            id: `payment-${o.id}-${p.id || i}`, date: p.date, amount: Number(p.amount) || 0,
+            order: o, customerId: o.customerId, source: "order",
+          }))),
       ...data.manualTx.filter(t => t.type === "income").map(t => ({ id: t.id, date: t.date, amount: Number(t.amount) || 0, source: "manual" })),
     ].filter(r => inRange(r.date, range.start, range.end));
     const expenseRows = [
-      ...data.orders.filter(o => !o.cancelled && o.type === "topup_coin" && Number(o.topupCost) > 0).map(o => ({ id: `topup-cost-${o.id}`, date: String(o.createdAt || "").slice(0, 10), amount: Number(o.topupCost) || 0, source: "coin-topup" })),
       ...data.investmentHistory.map(t => ({ id: t.id, date: t.date, amount: Number(t.amount) || 0, source: "investment" })),
       ...data.manualTx.filter(t => t.type === "expense").map(t => ({ id: t.id, date: t.date, amount: Number(t.amount) || 0, source: "manual" })),
     ].filter(r => inRange(r.date, range.start, range.end));
@@ -111,7 +114,7 @@ export default function ReportsTab({ data, custName, accName, back }) {
     };
   }, [data, mode, month, year, range.start, range.end, custName, accName]);
 
-  const chartTitle = mode === "month" ? "รายรับ-รายจ่ายรายวัน" : "รายรับ-รายจ่ายรายเดือน";
+  const chartTitle = mode === "month" ? "รายรับ/กำไรเติมเหรียญ-รายจ่ายรายวัน" : "รายรับ/กำไรเติมเหรียญ-รายจ่ายรายเดือน";
   const periodLabel = mode === "month" ? month : year;
   const cardStyle = { marginBottom: 14, padding: 15 };
   const headingStyle = { fontSize: 12, fontWeight: 800, color: "var(--muted)", margin: "20px 2px 10px" };
@@ -147,7 +150,7 @@ export default function ReportsTab({ data, custName, accName, back }) {
       </div>
 
       <div style={{ display: "grid", gridTemplateColumns: "repeat(2,minmax(0,1fr))", gap: 9 }}>
-        <div className="pgs-statcard"><div style={{ display: "flex", gap: 7, alignItems: "center", color: "var(--muted)", fontSize: 11 }}><TrendingUp size={14} color="var(--green)"/> รายรับที่รับเงินจริง</div><div className="pgs-mono" style={{ fontSize: 20, fontWeight: 800, color: "var(--green)", marginTop: 8 }}>{money(report.income)}</div></div>
+        <div className="pgs-statcard"><div style={{ display: "flex", gap: 7, alignItems: "center", color: "var(--muted)", fontSize: 11 }}><TrendingUp size={14} color="var(--green)"/> รายรับ / กำไรเติมเหรียญ</div><div className="pgs-mono" style={{ fontSize: 20, fontWeight: 800, color: "var(--green)", marginTop: 8 }}>{money(report.income)}</div></div>
         <div className="pgs-statcard"><div style={{ display: "flex", gap: 7, alignItems: "center", color: "var(--muted)", fontSize: 11 }}><TrendingDown size={14} color="var(--red)"/> รายจ่าย</div><div className="pgs-mono" style={{ fontSize: 20, fontWeight: 800, color: "var(--red)", marginTop: 8 }}>{money(report.expense)}</div></div>
         <div className="pgs-statcard"><div style={{ color: "var(--muted)", fontSize: 11 }}>กำไรสุทธิจากกระแสเงินสด</div><div className="pgs-mono" style={{ fontSize: 20, fontWeight: 800, color: report.profit >= 0 ? "var(--green)" : "var(--red)", marginTop: 8 }}>{money(report.profit)}</div></div>
         <div className="pgs-statcard"><div style={{ display: "flex", gap: 7, alignItems: "center", color: "var(--muted)", fontSize: 11 }}><ShoppingBag size={14}/> ออเดอร์ที่เปิดในช่วงนี้</div><div className="pgs-mono" style={{ fontSize: 20, fontWeight: 800, marginTop: 8 }}>{report.orderCount.toLocaleString("th-TH")}</div></div>
@@ -162,7 +165,7 @@ export default function ReportsTab({ data, custName, accName, back }) {
             <YAxis tick={{ fill: "#a0a0a0", fontSize: 9 }} axisLine={false} tickLine={false} width={42}/>
             <Tooltip contentStyle={{ background: "#111", border: "1px solid #333", borderRadius: 10, fontSize: 11 }} formatter={v => money(v)}/>
             <Legend wrapperStyle={{ fontSize: 10 }}/>
-            <Bar dataKey="income" name="รายรับ" fill="#12a878" radius={[4,4,0,0]}/>
+            <Bar dataKey="income" name="รายรับ / กำไรเติมเหรียญ" fill="#12a878" radius={[4,4,0,0]}/>
             <Bar dataKey="expense" name="รายจ่าย" fill="#e65c72" radius={[4,4,0,0]}/>
           </BarChart>
         </ResponsiveContainer>}
@@ -176,7 +179,7 @@ export default function ReportsTab({ data, custName, accName, back }) {
         </>}
       </div>
 
-      <div style={headingStyle}>รายได้แยกตามประเภทบริการ</div>
+      <div style={headingStyle}>รายรับ / กำไรแยกตามประเภทบริการ</div>
       <div className="pgs-card" style={cardStyle}>
         {report.byType.length === 0 ? <EmptyState text="ยังไม่มีข้อมูล"/> : report.byType.sort((a,b)=>b.value-a.value).map((t,i)=><div className="pgs-row" key={t.name} style={{ padding: "7px 0" }}><span style={{ display: "flex", alignItems: "center", gap: 8, fontSize: 12 }}><i style={{ width: 8, height: 8, borderRadius: 8, background: PIE_COLORS[i % PIE_COLORS.length] }}/>{t.name}</span><strong className="pgs-mono" style={{ fontSize: 12 }}>{money(t.value)}</strong></div>)}
       </div>
@@ -186,7 +189,7 @@ export default function ReportsTab({ data, custName, accName, back }) {
         {report.topPokemon.length === 0 ? <EmptyState text="ไม่มีออเดอร์ขาย Pokémon ในช่วงนี้"/> : report.topPokemon.map((p,i)=><div className="pgs-row" key={p.name} style={{ padding: "8px 0", borderBottom: i === report.topPokemon.length - 1 ? 0 : "1px solid var(--border)" }}><span style={{ fontSize: 12 }}>#{i+1} {p.name}<small style={{ display: "block", color: "var(--muted)", marginTop: 3 }}>{p.count} ตัว</small></span><strong className="pgs-mono" style={{ fontSize: 12 }}>{money(p.amount)}</strong></div>)}
       </div>
 
-      <div style={headingStyle}><Users size={14} style={{ verticalAlign: "-3px", marginRight: 5 }}/> ลูกค้าที่ชำระเงินสูงสุด</div>
+      <div style={headingStyle}><Users size={14} style={{ verticalAlign: "-3px", marginRight: 5 }}/> ลูกค้าที่มียอดรายรับ / กำไรสูงสุด</div>
       <div className="pgs-card" style={cardStyle}>
         {report.topCustomers.length === 0 ? <EmptyState text="ยังไม่มีรายการรับชำระจากลูกค้า"/> : report.topCustomers.map((c,i)=><div className="pgs-row" key={c.id} style={{ padding: "8px 0", borderBottom: i === report.topCustomers.length - 1 ? 0 : "1px solid var(--border)" }}><span style={{ fontSize: 12 }}>#{i+1} {c.name}</span><strong className="pgs-mono" style={{ color: "var(--green)", fontSize: 12 }}>{money(c.amount)}</strong></div>)}
       </div>
