@@ -14,7 +14,7 @@ import {
   ShoppingBag,
 } from "lucide-react";
 import { ORDER_TYPES } from "../constants.js";
-import { fmtMoney, fmtMoneyExact, daysBetween } from "../utils.js";
+import { fmtMoney, fmtMoneyExact, daysBetween, orderIncomeValue } from "../utils.js";
 import StatusDot from "./StatusDot.jsx";
 import StatCard from "./StatCard.jsx";
 import EmptyState from "./EmptyState.jsx";
@@ -203,7 +203,7 @@ export default function Dashboard({ data, stats, custName, accName, goTab, openD
               </div>
             </div>
             <div style={{ textAlign: "right", flexShrink: 0 }}>
-              <div className="pgs-mono" style={{ fontWeight: 800, fontSize: 12, color: o.type === "topup_coin" ? "var(--green)" : undefined }}>฿{o.type === "topup_coin" ? fmtMoneyExact(o.profit ?? ((Number(o.price) || 0) - (Number(o.topupCost) || 0))) : fmtMoney(o.price)}</div>
+              <div className="pgs-mono" style={{ fontWeight: 800, fontSize: 12, color: o.type === "topup_coin" ? "var(--green)" : undefined }}>฿{o.type === "topup_coin" ? fmtMoneyExact(orderIncomeValue(o)) : fmtMoney(o.price)}</div>
               <div style={{ marginTop: 4 }}><StatusDot payment={o.paymentStatus} /></div>
             </div>
           </div>

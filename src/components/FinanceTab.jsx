@@ -6,7 +6,7 @@ import {
   Trash2,
 } from "lucide-react";
 import { ORDER_TYPES, INVEST_TYPES } from "../constants.js";
-import { fmtMoney, fmtMoneyExact, fmtDate, orderPaymentEntries } from "../utils.js";
+import { fmtMoney, fmtMoneyExact, fmtDate, orderPaymentEntries, orderIncomeValue } from "../utils.js";
 import StatCard from "./StatCard.jsx";
 import EmptyState from "./EmptyState.jsx";
 import SubHeader from "./SubHeader.jsx";
@@ -30,7 +30,7 @@ export default function FinanceTab({ data, stats, custName, accName, openNew, ba
       ...data.orders.filter(o => !o.cancelled).flatMap(o => o.type === "topup_coin"
         ? [{ id: `o_${o.id}_profit`, type: "income", orderType: o.type, customerId: o.customerId,
             label: orderTypeLabels[o.type] || ORDER_TYPES[o.type]?.label || "เติมเหรียญ",
-            amount: Number(o.profit ?? ((Number(o.price) || 0) - (Number(o.topupCost) || 0))) || 0,
+            amount: orderIncomeValue(o),
             date: String(o.createdAt || "").slice(0, 10), source: "order", order: o }]
         : orderPaymentEntries(o).map((p, i) => ({
             id: `o_${o.id}_${p.id || i}`, type: "income", orderType: o.type,

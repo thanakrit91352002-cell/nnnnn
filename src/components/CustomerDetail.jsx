@@ -5,7 +5,7 @@ import {
   AlertTriangle,
 } from "lucide-react";
 import { ORDER_TYPES } from "../constants.js";
-import { todayStr, fmtMoney, fmtMoneyExact, orderPaidTotal, orderPaymentEntries, orderBalance, fmtDate } from "../utils.js";
+import { todayStr, fmtMoney, fmtMoneyExact, orderPaidTotal, orderPaymentEntries, orderBalance, fmtDate, orderIncomeValue } from "../utils.js";
 import Modal from "./Modal.jsx";
 import EmptyState from "./EmptyState.jsx";
 
@@ -37,7 +37,7 @@ export default function CustomerDetail({ item, data, onClose, onEdit, onDelete }
   const activeRelevant = relevant.filter(o => !o.cancelled);
   const paidAmountOf = (o) => orderPaidTotal(o);
   const byType = (t) => activeRelevant.filter(o => o.type === t);
-  const orderValue = (o) => o.type === "topup_coin" ? (Number(o.profit ?? ((Number(o.price) || 0) - (Number(o.topupCost) || 0))) || 0) : paidAmountOf(o);
+  const orderValue = (o) => o.type === "topup_coin" ? orderIncomeValue(o) : paidAmountOf(o);
   const sumType = (t) => byType(t).reduce((s, o) => s + orderValue(o), 0);
   const total = Object.keys(ORDER_TYPES).reduce((s, t) => s + sumType(t), 0);
   return (

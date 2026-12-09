@@ -3,7 +3,7 @@ import {
   Plus,
   Search,
 } from "lucide-react";
-import { fmtMoney, fmtMoneyExact } from "../utils.js";
+import { fmtMoney, fmtMoneyExact, orderIncomeValue } from "../utils.js";
 import EmptyState from "./EmptyState.jsx";
 import SubHeader from "./SubHeader.jsx";
 
@@ -14,7 +14,7 @@ function spentOf(customerId, orders) {
     .filter(o => o.customerId === customerId && !o.cancelled)
     .filter(o => ["sell_pokemon", "topup_coin", "hire_boss", "hire_invite", "hire_farm"].includes(o.type))
     .reduce((sum, o) => {
-      if (o.paymentStatus === "paid" || o.paymentStatus === "partial") return sum + (o.type === "topup_coin" ? (Number(o.profit ?? ((Number(o.price) || 0) - (Number(o.topupCost) || 0))) || 0) : (Number(o.price) || 0));
+      if (o.paymentStatus === "paid" || o.paymentStatus === "partial") return sum + (o.type === "topup_coin" ? orderIncomeValue(o) : (Number(o.price) || 0));
       return sum;
     }, 0);
 }

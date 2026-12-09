@@ -5,7 +5,7 @@ import {
 } from "recharts";
 import { CalendarDays, TrendingUp, TrendingDown, ShoppingBag, Users, Trophy } from "lucide-react";
 import { ORDER_TYPES } from "../constants.js";
-import { fmtMoney, fmtMoneyExact, orderPaymentEntries, orderPaidTotal } from "../utils.js";
+import { fmtMoney, fmtMoneyExact, orderPaymentEntries, orderPaidTotal, orderIncomeValue } from "../utils.js";
 import EmptyState from "./EmptyState.jsx";
 import SubHeader from "./SubHeader.jsx";
 
@@ -44,7 +44,7 @@ export default function ReportsTab({ data, custName, accName, back }) {
     const incomeRows = [
       ...data.orders.filter(o => !o.cancelled).flatMap(o => o.type === "topup_coin"
         ? [{ id: `topup-profit-${o.id}`, date: String(o.createdAt || "").slice(0, 10),
-            amount: Number(o.profit ?? ((Number(o.price) || 0) - (Number(o.topupCost) || 0))) || 0,
+            amount: orderIncomeValue(o),
             order: o, customerId: o.customerId, source: "order" }]
         : orderPaymentEntries(o).map((p, i) => ({
             id: `payment-${o.id}-${p.id || i}`, date: p.date, amount: Number(p.amount) || 0,

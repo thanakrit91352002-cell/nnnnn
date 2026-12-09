@@ -8,7 +8,7 @@ import {
   ChevronUp,
   ChevronDown,
 } from "lucide-react";
-import { fmtMoneyExact, clamp0, orderIncomeValue } from "../utils.js";
+import { fmtMoney, fmtMoneyExact, clamp0, orderIncomeValue } from "../utils.js";
 import EmptyState from "./EmptyState.jsx";
 import SubHeader from "./SubHeader.jsx";
 
@@ -81,7 +81,7 @@ export default function AccountsTab({ data, stats, openNew, openDetail, onMoveAc
               </div>
               <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr 1fr", gap: 6, fontSize: 10, color: "var(--muted)" }}>
                 <div>ลงทุน<br /><span className="pgs-mono" style={{ color: "var(--text)", fontSize: 12 }}>฿{fmtMoney(invested)}</span></div>
-                <div>รายรับ<br /><span className="pgs-mono" style={{ color: "var(--text)", fontSize: 12 }}>฿{fmtMoney(income)}</span></div>
+                <div>รายรับ<br /><span className="pgs-mono" style={{ color: "var(--text)", fontSize: 12 }}>฿{fmtMoneyExact(income)}</span></div>
                 <div>Pokémon<br /><span className="pgs-mono" style={{ color: "var(--text)", fontSize: 12 }}>{pokemonCount}</span></div>
               </div>
               {lowStock.length > 0 && (

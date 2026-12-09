@@ -12,7 +12,7 @@ import {
   X,
 } from "lucide-react";
 import { ORDER_TYPES, PAYMENT_STATUS, TRADE_STATUS, HIRE_STATUS, HIRE_MODES } from "../constants.js";
-import { fmtMoney, fmtMoneyExact, fmtDate, orderBalance, clamp0, variantLabel, orderPaidTotal } from "../utils.js";
+import { fmtMoney, fmtMoneyExact, fmtDate, orderBalance, clamp0, variantLabel, orderPaidTotal, orderIncomeValue } from "../utils.js";
 import StatusDot from "./StatusDot.jsx";
 import EmptyState from "./EmptyState.jsx";
 
@@ -35,7 +35,7 @@ export default function OrdersTab({
   const activeOrders = data.orders.filter(o => !o.cancelled);
   const pendingPaymentCount = activeOrders.filter(o => o.paymentStatus !== "paid").length;
   const receivedTotal = activeOrders.reduce((sum, o) => sum + (o.type === "topup_coin"
-    ? (Number(o.profit ?? ((Number(o.price) || 0) - (Number(o.topupCost) || 0))) || 0)
+    ? orderIncomeValue(o)
     : orderPaidTotal(o)), 0);
   const hasActiveFilters = filter !== "all" || paymentFilter !== "all" || tradeFilter !== "all" || hireFilter !== "all" || cancelFilter !== "active" || q.trim() !== "";
   const resetFilters = () => {
@@ -76,7 +76,7 @@ export default function OrdersTab({
     return true;
   }).sort((a, b) => {
     if (sortBy === "date_asc") return (a.createdAt || "").localeCompare(b.createdAt || "");
-    const amountOf = o => o.type === "topup_coin" ? (Number(o.profit ?? ((Number(o.price) || 0) - (Number(o.topupCost) || 0))) || 0) : (Number(o.price) || 0);
+    const amountOf = o => o.type === "topup_coin" ? orderIncomeValue(o) : (Number(o.price) || 0);
     if (sortBy === "amount_desc") return amountOf(b) - amountOf(a);
     if (sortBy === "amount_asc") return amountOf(a) - amountOf(b);
     return (b.createdAt || "").localeCompare(a.createdAt || ""); // date_desc (default)
@@ -225,7 +225,7 @@ export default function OrdersTab({
               </div>
               <div style={{ textAlign: "right" }}>
                 {isCoinTopup && <div style={{ fontSize: 10, color: "var(--muted)", marginBottom: 2 }}>กำไร</div>}
-                <div className="pgs-mono" style={{ fontWeight: 800, fontSize: 15, marginBottom: 4, letterSpacing: "-.2px", color: isCoinTopup ? (Number(o.profit ?? ((Number(o.price) || 0) - (Number(o.topupCost) || 0))) >= 0 ? "var(--green)" : "var(--red)") : "var(--text)" }}>฿{(isCoinTopup ? fmtMoneyExact(o.profit ?? ((Number(o.price) || 0) - (Number(o.topupCost) || 0))) : fmtMoney(o.price))}</div>
+                <div className="pgs-mono" style={{ fontWeight: 800, fontSize: 15, marginBottom: 4, letterSpacing: "-.2px", color: isCoinTopup ? (orderIncomeValue(o) >= 0 ? "var(--green)" : "var(--red)") : "var(--text)" }}>฿{(isCoinTopup ? fmtMoneyExact(orderIncomeValue(o)) : fmtMoney(o.price))}</div>
                 <StatusDot payment={o.paymentStatus} trade={o.type === "sell_pokemon" ? o.tradeStatus : null} cancelled={o.cancelled} />
               </div>
             </div>
