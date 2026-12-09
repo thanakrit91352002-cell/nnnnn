@@ -28,7 +28,7 @@ export default function FinanceTab({ data, stats, custName, accName, openNew, ba
       ...data.orders.filter(o => !o.cancelled).flatMap(o => orderPaymentEntries(o).map((p, i) => ({
         id: `o_${o.id}_${p.id || i}`, type: "income", orderType: o.type,
         customerId: o.customerId, label: orderTypeLabels[o.type] || ORDER_TYPES[o.type]?.label || "ออเดอร์",
-        amount: p.amount, date: p.date, source: "order",
+        amount: p.amount, date: p.date, source: "order", order: o,
       }))),
       ...data.investmentHistory.map(h => ({
         id: "i_" + h.id, type: "expense", label: INVEST_TYPES[h.type].label, amount: Number(h.amount) || 0, date: h.date, source: "investment", accountId: h.accountId, rawId: h.id,
@@ -100,27 +100,56 @@ export default function FinanceTab({ data, stats, custName, accName, openNew, ba
           </label>
         </div>
         {(typeFilter !== "all" || dateFrom || dateTo || customerFilter !== "all") && (
-          <button onClick={() => { setTypeFilter("all"); setDateFrom(""); setDateTo(""); setCustomerFilter("all"); }} className="pgs-btn" style={{ marginTop: 9, fontSize: 11, padding: "6px 10px" }}>ล้างตัวกรอง</button>
+          <button onClick={() => { setTypeFilter("all"); setDateFrom(""); setDateTo(""); setCustomerFilter("all"); }} className="pgs-btn" style={{ marginTop: 9, fontSize: 11, padding: "7px 12px", background: "var(--panel, #1b2032)", color: "var(--text, #f4f6ff)", border: "1px solid var(--border, #30364d)", borderRadius: 9 }}>ล้างตัวกรอง</button>
         )}
       </div>
-      {ledger.length === 0 ? <EmptyState text="ยังไม่มีรายการ" /> : ledger.map(r => (
-        <div key={r.id} className="pgs-row" style={{ padding: "10px 0", borderBottom: "1px solid var(--border)" }}>
-          <div>
-            <div style={{ fontWeight: 600, fontSize: 13 }}>{r.label}{r.customerId ? <span style={{ color: "var(--muted)", fontWeight: 400 }}> · {custName(r.customerId)}</span> : null}</div>
-            <div style={{ fontSize: 10, color: "var(--muted)" }}>{fmtDate(r.date)}{r.accountId ? ` · ${accName(r.accountId)}` : ""}</div>
-          </div>
-          <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
-            <span className="pgs-mono" style={{ fontWeight: 700, color: r.type === "income" ? "var(--green)" : "var(--red)" }}>{r.type === "income" ? "+" : "-"}฿{fmtMoney(r.amount)}</span>
-            {(r.source === "manual" || r.source === "investment") && (
-              confirmTxId === r.rawId ? (
+      {ledger.length === 0 ? <EmptyState text="ยังไม่มีรายการ" /> : ledger.map(r => {
+        const o = r.order;
+        const variantNames = (o?.pokemonVariants || []).map(key => data.pokemonVariants?.find(v => v.key === key)?.label || key).join(", ");
+        const paymentStatus = o?.paymentStatus === "paid" ? "ชำระครบ" : o?.paymentStatus === "partial" ? "ชำระบางส่วน" : "ค้างชำระ";
+        const tradeStatus = o?.tradeStatus === "traded" ? "เทรดแล้ว" : o?.tradeStatus === "three_hearts" ? "ทำ 3 ใจ" : "รอเทรด";
+        return (
+          <div key={r.id} className="pgs-card" style={{ padding: 12, marginBottom: 9 }}>
+            <div className="pgs-row" style={{ alignItems: "flex-start", gap: 10 }}>
+              <div style={{ minWidth: 0, flex: 1 }}>
+                <div style={{ fontWeight: 700, fontSize: 13 }}>{r.label}{r.customerId ? <span style={{ color: "var(--muted)", fontWeight: 400 }}> · {custName(r.customerId)}</span> : null}</div>
+                <div style={{ fontSize: 10, color: "var(--muted)", marginTop: 3 }}>วันที่รับเงินจริง: {fmtDate(r.date)}{r.accountId ? ` · ${accName(r.accountId)}` : ""}</div>
+              </div>
+              <span className="pgs-mono" style={{ whiteSpace: "nowrap", fontWeight: 700, color: r.type === "income" ? "var(--green)" : "var(--red)" }}>{r.type === "income" ? "+" : "-"}฿{fmtMoney(r.amount)}</span>
+            </div>
+            {o && <div style={{ marginTop: 9, paddingTop: 8, borderTop: "1px solid var(--border)", display: "grid", gap: 5, fontSize: 11 }}>
+              {o.code && <div><span style={{ color: "var(--muted)" }}>เลขออเดอร์:</span> {o.code}</div>}
+              {o.type === "sell_pokemon" && <>
+                <div><span style={{ color: "var(--muted)" }}>Pokémon:</span> {o.pokemonName || "ไม่ระบุ"} {variantNames ? `· ${variantNames}` : ""}</div>
+                <div><span style={{ color: "var(--muted)" }}>จำนวน:</span> {Number(o.quantity) || 1} ตัว · <span style={{ color: "var(--muted)" }}>ราคาต่อหน่วย:</span> ฿{fmtMoney(o.unitPrice)}</div>
+                <div><span style={{ color: "var(--muted)" }}>สถานะเทรด:</span> {tradeStatus}</div>
+              </>}
+              {(o.type === "hire_boss" || o.type === "hire_invite") && <>
+                <div><span style={{ color: "var(--muted)" }}>รูปแบบงาน:</span> {o.hireMode === "scheduled" ? "ตั้งรอบ" : "ไม่ระบุรอบ"}</div>
+                <div><span style={{ color: "var(--muted)" }}>จำนวนงาน:</span> {Number(o.hireUsed) || 0}/{Number(o.hireTotal) || 1} รายการ</div>
+                <div><span style={{ color: "var(--muted)" }}>สถานะงาน:</span> {o.hireStatus === "done" ? "เสร็จสิ้น" : "ค้างอยู่"}</div>
+                {(o.rounds || []).length > 0 && <div><span style={{ color: "var(--muted)" }}>รายละเอียดรอบ:</span> {(o.rounds || []).map((round, idx) => `รอบ ${idx + 1}: ${round.count || 0}`).join(" · ")}</div>}
+              </>}
+              {o.type === "hire_farm" && <>
+                <div><span style={{ color: "var(--muted)" }}>รายการฟาร์ม:</span> {o.farmItems || "ไม่ระบุ"}</div>
+                {o.farmDate && <div><span style={{ color: "var(--muted)" }}>วันที่ฟาร์ม:</span> {fmtDate(o.farmDate)}</div>}
+                <div><span style={{ color: "var(--muted)" }}>สถานะงาน:</span> {o.hireStatus === "done" ? "เสร็จสิ้น" : "ค้างอยู่"}</div>
+              </>}
+              {o.customerGameId && <div><span style={{ color: "var(--muted)" }}>ไอดีลูกค้า:</span> {o.customerGameId}</div>}
+              {o.sourceAccountId && <div><span style={{ color: "var(--muted)" }}>ไอดีต้นทาง:</span> {accName(o.sourceAccountId)}</div>}
+              <div><span style={{ color: "var(--muted)" }}>ยอดออเดอร์:</span> ฿{fmtMoney(o.price)} · <span style={{ color: "var(--muted)" }}>สถานะชำระ:</span> {paymentStatus}</div>
+              {o.note && <div><span style={{ color: "var(--muted)" }}>หมายเหตุ:</span> {o.note}</div>}
+            </div>}
+            {(r.source === "manual" || r.source === "investment") && <div style={{ marginTop: 8, display: "flex", justifyContent: "flex-end" }}>
+              {confirmTxId === r.rawId ? (
                 <button onClick={() => { (r.source === "manual" ? onDeleteManual : onDeleteInvestment)(r.rawId); setConfirmTxId(null); }} className="pgs-btn pgs-btn-danger" style={{ padding: "4px 8px", fontSize: 10 }}>ยืนยัน?</button>
               ) : (
                 <button onClick={() => setConfirmTxId(r.rawId)} style={{ background: "none", border: "none", cursor: "pointer" }}><Trash2 size={13} color="var(--muted)" /></button>
-              )
-            )}
+              )}
+            </div>}
           </div>
-        </div>
-      ))}
+        );
+      })}
     </div>
   );
 }
