@@ -8,6 +8,8 @@ import {
   Receipt,
   Heart,
   Minus,
+  SlidersHorizontal,
+  X,
 } from "lucide-react";
 import { ORDER_TYPES, PAYMENT_STATUS, TRADE_STATUS, HIRE_STATUS, HIRE_MODES } from "../constants.js";
 import { fmtMoney, fmtDate, orderBalance, clamp0, variantLabel } from "../utils.js";
@@ -29,6 +31,19 @@ export default function OrdersTab({
   const [hireFilter, setHireFilter] = useState("all");
   const [cancelFilter, setCancelFilter] = useState("active");
   const [sortBy, setSortBy] = useState("date_desc");
+
+  const activeOrders = data.orders.filter(o => !o.cancelled);
+  const pendingPaymentCount = activeOrders.filter(o => o.paymentStatus !== "paid").length;
+  const hasActiveFilters = filter !== "all" || paymentFilter !== "all" || tradeFilter !== "all" || hireFilter !== "all" || cancelFilter !== "active" || q.trim() !== "";
+  const resetFilters = () => {
+    setFilter("all");
+    setPaymentFilter("all");
+    setTradeFilter("all");
+    setHireFilter("all");
+    setCancelFilter("active");
+    setQ("");
+    setSortBy("date_desc");
+  };
 
   // เปลี่ยนตัวกรอง "ประเภทออเดอร์" ให้ล้างตัวกรองย่อย (ระบบเทรด / ตีบอส-เชิญตี-ฟาม) ทิ้งไปด้วยเสมอ
   // แก้บั๊กเดิม: ตัวกรองย่อยที่เลือกไว้ค้างอยู่ (เช่น "รอเทรด") จะยังกรองข้อมูลต่อแม้สลับไปแท็บอื่นที่ไม่ได้
@@ -65,26 +80,51 @@ export default function OrdersTab({
 
   return (
     <div>
-      <div className="pgs-row" style={{ marginBottom: 12 }}>
-        <h2 className="pgs-display" style={{ fontSize: 20, fontWeight: 700, margin: 0 }}>ออเดอร์</h2>
-        <button className="pgs-btn pgs-btn-primary" onClick={openNew}><Plus size={15} /> เพิ่ม</button>
+      <div style={{ marginBottom: 16 }}>
+        <div className="pgs-row" style={{ alignItems: "center", marginBottom: 12 }}>
+          <div>
+            <div className="pgs-display" style={{ fontSize: 22, fontWeight: 800, letterSpacing: "-.4px" }}>ออเดอร์</div>
+            <div style={{ color: "var(--muted)", fontSize: 11, marginTop: 2 }}>จัดการรายการขายและบริการทั้งหมด</div>
+          </div>
+          <button className="pgs-btn pgs-btn-primary" onClick={openNew} style={{ borderRadius: 12, padding: "9px 14px", boxShadow: "0 5px 14px rgba(0,0,0,.12)" }}><Plus size={15} /> เพิ่มออเดอร์</button>
+        </div>
+        <div style={{ display: "grid", gridTemplateColumns: "repeat(3,minmax(0,1fr))", gap: 8, marginBottom: 12 }}>
+          <div className="pgs-card" style={{ margin: 0, padding: "11px 12px", background: "linear-gradient(135deg,var(--surface),var(--surface2))" }}>
+            <div style={{ color: "var(--muted)", fontSize: 10, marginBottom: 4 }}>ออเดอร์ทั้งหมด</div>
+            <div className="pgs-mono" style={{ fontSize: 19, fontWeight: 800 }}>{data.orders.length}</div>
+          </div>
+          <div className="pgs-card" style={{ margin: 0, padding: "11px 12px", background: "linear-gradient(135deg,var(--surface),var(--surface2))" }}>
+            <div style={{ color: "var(--muted)", fontSize: 10, marginBottom: 4 }}>กำลังดำเนินการ</div>
+            <div className="pgs-mono" style={{ fontSize: 19, fontWeight: 800, color: "var(--accent)" }}>{activeOrders.length}</div>
+          </div>
+          <div className="pgs-card" style={{ margin: 0, padding: "11px 12px", background: "linear-gradient(135deg,var(--surface),var(--surface2))" }}>
+            <div style={{ color: "var(--muted)", fontSize: 10, marginBottom: 4 }}>รอชำระ</div>
+            <div className="pgs-mono" style={{ fontSize: 19, fontWeight: 800, color: "var(--red)" }}>{pendingPaymentCount}</div>
+          </div>
+        </div>
+        <div style={{ position: "relative", marginBottom: 9 }}>
+          <Search size={15} color="var(--muted)" style={{ position: "absolute", left: 13, top: 13 }} />
+          <input className="pgs-input" style={{ paddingLeft: 38, paddingRight: q ? 38 : 12, height: 42, borderRadius: 12 }} placeholder="ค้นหาชื่อลูกค้า, Pokémon หรือรหัสออเดอร์..." value={q} onChange={e => setQ(e.target.value)} />
+          {q && <button className="pgs-iconbtn" onClick={() => setQ("")} aria-label="ล้างคำค้น" style={{ position: "absolute", right: 6, top: 6, width: 30, height: 30 }}><X size={14}/></button>}
+        </div>
+        <div style={{ display: "flex", gap: 8, alignItems: "center" }}>
+          <div style={{ flex: 1, minWidth: 0 }}>
+            <select className="pgs-select" style={{ fontSize: 12, height: 38, borderRadius: 10 }} value={sortBy} onChange={e => setSortBy(e.target.value)}>
+              <option value="date_desc">เรียง: ใหม่สุดก่อน</option>
+              <option value="date_asc">เรียง: เก่าสุดก่อน</option>
+              <option value="amount_desc">เรียง: ราคามากไปน้อย</option>
+              <option value="amount_asc">เรียง: ราคาน้อยไปมาก</option>
+            </select>
+          </div>
+          <button className={"pgs-btn " + (showAdv ? "pgs-btn-primary" : "pgs-btn-outline")} onClick={() => setShowAdv(s => !s)} style={{ height: 38, borderRadius: 10, padding: "0 12px", whiteSpace: "nowrap" }}><SlidersHorizontal size={14}/> ตัวกรอง</button>
+        </div>
       </div>
-      <div style={{ position: "relative", marginBottom: 10 }}>
-        <Search size={14} color="var(--muted)" style={{ position: "absolute", left: 12, top: 12 }} />
-        <input className="pgs-input" style={{ paddingLeft: 32 }} placeholder="ค้นหาลูกค้า, Pokémon, รหัส..." value={q} onChange={e => setQ(e.target.value)} />
-      </div>
-      <select className="pgs-select" style={{ marginBottom: 8, fontSize: 12 }} value={sortBy} onChange={e => setSortBy(e.target.value)}>
-        <option value="date_desc">เรียง: ใหม่สุดก่อน</option>
-        <option value="date_asc">เรียง: เก่าสุดก่อน</option>
-        <option value="amount_desc">เรียง: ราคามาก-น้อย</option>
-        <option value="amount_asc">เรียง: ราคาน้อย-มาก</option>
-      </select>
-      <div style={{ display: "flex", gap: 6, overflowX: "auto", marginBottom: 8, paddingBottom: 2 }}>
-        <button className={"pgs-chip" + (filter === "sell_pokemon" ? " active" : "")} onClick={() => changeTypeFilter("sell_pokemon")}>{ORDER_TYPES.sell_pokemon?.emoji} ขาย Pokemon</button>
-        <button className={"pgs-chip" + (filter === "hire_boss" ? " active" : "")} onClick={() => changeTypeFilter("hire_boss")}>{ORDER_TYPES.hire_boss?.emoji} จ้างตี</button>
-        <button className={"pgs-chip" + (filter === "hire_invite" ? " active" : "")} onClick={() => changeTypeFilter("hire_invite")}>{ORDER_TYPES.hire_invite?.emoji} เชิญตี</button>
-        <button className={"pgs-chip" + (filter === "hire_farm" ? " active" : "")} onClick={() => changeTypeFilter("hire_farm")}>{ORDER_TYPES.hire_farm?.emoji} ฟาร์ม</button>
-        <button className={"pgs-chip" + (showAdv ? " active" : "")} onClick={() => setShowAdv(s => !s)}><ListFilter size={12} style={{ verticalAlign: -2 }} /> ตัวกรอง</button>
+      <div style={{ display: "flex", gap: 7, overflowX: "auto", marginBottom: 10, paddingBottom: 4, scrollbarWidth: "none" }}>
+        <button className={"pgs-chip" + (filter === "all" ? " active" : "")} onClick={() => { setFilter("all"); setTradeFilter("all"); setHireFilter("all"); }} style={{ whiteSpace: "nowrap" }}>ทั้งหมด</button>
+        <button className={"pgs-chip" + (filter === "sell_pokemon" ? " active" : "")} onClick={() => changeTypeFilter("sell_pokemon")} style={{ whiteSpace: "nowrap" }}>{ORDER_TYPES.sell_pokemon?.emoji} ขาย Pokémon</button>
+        <button className={"pgs-chip" + (filter === "hire_boss" ? " active" : "")} onClick={() => changeTypeFilter("hire_boss")} style={{ whiteSpace: "nowrap" }}>{ORDER_TYPES.hire_boss?.emoji} จ้างตี</button>
+        <button className={"pgs-chip" + (filter === "hire_invite" ? " active" : "")} onClick={() => changeTypeFilter("hire_invite")} style={{ whiteSpace: "nowrap" }}>{ORDER_TYPES.hire_invite?.emoji} เชิญตี</button>
+        <button className={"pgs-chip" + (filter === "hire_farm" ? " active" : "")} onClick={() => changeTypeFilter("hire_farm")} style={{ whiteSpace: "nowrap" }}>{ORDER_TYPES.hire_farm?.emoji} ฟาร์ม</button>
       </div>
       {filter === "sell_pokemon" && (
         <div style={{ marginBottom: 8 }}>
@@ -117,7 +157,7 @@ export default function OrdersTab({
         </div>
       )}
       {showAdv && (
-        <div className="pgs-card" style={{ marginBottom: 12 }}>
+        <div className="pgs-card" style={{ marginBottom: 12, padding: 14, borderRadius: 14, border: "1px solid var(--border)" }}>
           <div className="pgs-field" style={{ marginBottom: 10 }}>
             <label className="pgs-label">สถานะชำระ</label>
             <select className="pgs-select" value={paymentFilter} onChange={e => setPaymentFilter(e.target.value)}>
@@ -135,7 +175,11 @@ export default function OrdersTab({
           </div>
         </div>
       )}
-      {filtered.length === 0 ? <EmptyState text="ไม่พบออเดอร์" /> : filtered.map(o => {
+      <div className="pgs-row" style={{ margin: "10px 2px 8px", alignItems: "center" }}>
+        <div style={{ fontSize: 11, color: "var(--muted)" }}>แสดง <b style={{ color: "var(--text)" }}>{filtered.length}</b> จาก {data.orders.length} รายการ</div>
+        {hasActiveFilters && <button onClick={resetFilters} style={{ border: 0, background: "transparent", color: "var(--accent)", fontSize: 11, display: "flex", alignItems: "center", gap: 4, cursor: "pointer" }}><X size={12}/> ล้างตัวกรอง</button>}
+      </div>
+      {filtered.length === 0 ? <EmptyState text="ไม่พบออเดอร์ที่ตรงกับการค้นหา" /> : filtered.map(o => {
         const balance = orderBalance(o);
         const isHire = o.type !== "sell_pokemon";
         const isRoundsHire = o.type === "hire_boss" || o.type === "hire_invite";
@@ -145,10 +189,10 @@ export default function OrdersTab({
         const hireFull = hireTotal > 0 && hireUsed >= hireTotal;
         const isCompleted = isHire ? o.hireStatus === "done" : o.paymentStatus === "paid";
         return (
-          <div key={o.id} className="pgs-card" style={{ marginBottom: 8, opacity: o.cancelled ? 0.7 : 1 }} onClick={() => openEdit(o)}>
+          <div key={o.id} className="pgs-card" role="button" tabIndex={0} style={{ marginBottom: 10, opacity: o.cancelled ? 0.68 : 1, borderRadius: 15, padding: 13, cursor: "pointer", transition: "transform .15s ease, box-shadow .15s ease" }} onClick={() => openEdit(o)} onKeyDown={e => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); openEdit(o); } }}>
             <div className="pgs-row" style={{ alignItems: "flex-start" }}>
               <div style={{ display: "flex", gap: 8 }}>
-                <span style={{ fontSize: 18 }}>{ORDER_TYPES[o.type].emoji}</span>
+                <span style={{ fontSize: 18, width: 36, height: 36, borderRadius: 11, display: "grid", placeItems: "center", background: "var(--surface2)", flexShrink: 0 }}>{ORDER_TYPES[o.type].emoji}</span>
                 <div>
                   <div className={"pgs-row" + (o.cancelled ? " pgs-strike" : "")} style={{ gap: 6, justifyContent: "flex-start" }}>
                     <span style={{ fontWeight: 700, fontSize: 13 }}>{custName(o.customerId)}</span>
@@ -168,7 +212,7 @@ export default function OrdersTab({
                 </div>
               </div>
               <div style={{ textAlign: "right" }}>
-                <div className="pgs-mono" style={{ fontWeight: 700, fontSize: 14, marginBottom: 4 }}>฿{fmtMoney(o.price)}</div>
+                <div className="pgs-mono" style={{ fontWeight: 800, fontSize: 15, marginBottom: 4, letterSpacing: "-.2px" }}>฿{fmtMoney(o.price)}</div>
                 <StatusDot payment={o.paymentStatus} trade={o.type === "sell_pokemon" ? o.tradeStatus : null} cancelled={o.cancelled} />
               </div>
             </div>
