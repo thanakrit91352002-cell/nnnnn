@@ -11,7 +11,7 @@ import {
   Image as ImageIcon,
 } from "lucide-react";
 import { INVEST_TYPES, POKEMON_VARIANTS } from "../constants.js";
-import { fmtMoney, fmtDate, clamp0, orderPaidTotal } from "../utils.js";
+import { fmtMoney, fmtMoneyExact, fmtDate, clamp0, orderIncomeValue } from "../utils.js";
 import StatCard from "./StatCard.jsx";
 import Modal from "./Modal.jsx";
 import EmptyState from "./EmptyState.jsx";
@@ -20,7 +20,7 @@ export default function AccountDetail({ item, data, stats, onClose, onEdit, onDe
   const invested = stats.investByAccount[item.id] || 0;
   // นับยอดที่ "ชำระเข้ามาแล้วจริง" ทันทีที่มีออเดอร์ ไม่ต้องรอกดเสร็จสิ้น/เทรดแล้วก่อน — ชำระเต็มนับเต็มราคา,
   // ชำระบางส่วนนับเฉพาะยอดที่ชำระมาแล้ว (paidAmount) แก้บั๊กเดิมที่นับเฉพาะ paymentStatus === "paid" เท่านั้น
-  const income = data.orders.filter(o => o.sourceAccountId === item.id && !o.cancelled).reduce((s, o) => s + orderPaidTotal(o), 0);
+  const income = data.orders.filter(o => o.sourceAccountId === item.id && !o.cancelled).reduce((s, o) => s + orderIncomeValue(o), 0);
   // ประวัติการลงทุน = รายการ "เติม Coin / ซื้อ Pokémon" (investmentHistory) รวมกับรายการ "อื่นๆ" ที่เป็นรายจ่าย
   // และผูกกับไอดีนี้ (manualTx) — ทั้งสองแบบนับเป็นเงินลงทุนของไอดีนี้อยู่แล้วใน stats.investByAccount
   // ดังนั้นให้แสดงรวมกันในประวัติด้วย ไม่ใช่แค่รวมในยอดสรุป
@@ -38,7 +38,7 @@ export default function AccountDetail({ item, data, stats, onClose, onEdit, onDe
     <Modal title={item.name} onClose={onClose}>
       <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 8, marginBottom: 12 }}>
         <StatCard icon={Coins} label="ลงทุนสะสม" value={"฿" + fmtMoney(invested)} color="var(--yellow)" />
-        <StatCard icon={TrendingUp} label="กำไร" value={"฿" + fmtMoney(income - invested)} color={income - invested >= 0 ? "var(--green)" : "var(--red)"} />
+        <StatCard icon={TrendingUp} label="กำไร" value={"฿" + fmtMoneyExact(income - invested)} color={income - invested >= 0 ? "var(--green)" : "var(--red)"} />
         <StatCard icon={Clock} label="ลูกค้ารอเทรด" value={waitingTrade} />
         <StatCard icon={Heart} label="ทำ 3 ใจ" value={threeHearts} color="var(--yellow)" />
       </div>
@@ -83,7 +83,7 @@ export default function AccountDetail({ item, data, stats, onClose, onEdit, onDe
             <div style={{ fontWeight: 600 }}>{o.code || (o.type === "sell_pokemon" ? `ขาย ${o.pokemonName || "Pokémon"}` : o.type === "hire_boss" ? "จ้างตี" : o.type === "hire_invite" ? "เชิญตี" : o.type === "hire_farm" ? "ฟาร์ม" : o.type || "ออเดอร์")}</div>
             <div style={{ color: "var(--muted)", fontSize: 10 }}>{fmtDate(o.date || o.createdAt)}{data.customers.find(c => c.id === o.customerId)?.name ? " · " + data.customers.find(c => c.id === o.customerId).name : ""}{o.tradeStatus ? " · " + o.tradeStatus : ""}</div>
           </div>
-          <span className="pgs-mono" style={{ color: "var(--green)", fontWeight: 700 }}>+฿{fmtMoney(orderPaidTotal(o))}</span>
+          <span className="pgs-mono" style={{ color: "var(--green)", fontWeight: 700 }}>+฿{fmtMoneyExact(orderIncomeValue(o))}</span>
         </div>
       ))}
 

@@ -8,7 +8,7 @@ import {
   Minus,
 } from "lucide-react";
 import { ORDER_TYPES, PAYMENT_STATUS, TRADE_STATUS, HIRE_MODES, HIRE_STATUS } from "../constants.js";
-import { genId, fmtMoney, fmtMoneyExact, fmtDate, clamp0, variantLabel, getOrderPayments, orderPaidTotal } from "../utils.js";
+import { genId, fmtMoney, fmtMoneyExact, fmtDate, clamp0, variantLabel, getOrderPayments, orderPaidTotal, roundMoney } from "../utils.js";
 import Modal from "./Modal.jsx";
 import EmptyState from "./EmptyState.jsx";
 import VariantChips from "./VariantChips.jsx";
@@ -181,7 +181,7 @@ export default function OrderModal({ data, mode, item, onClose, onSave, onCancel
     if (isCoinTopup) {
       payload.customerGameId = String(form.customerGameId || "").trim();
       payload.topupCost = Number(form.topupCost) || 0;
-      payload.profit = price - payload.topupCost;
+      payload.profit = roundMoney(price - payload.topupCost);
     }
     if (isSell) payload.unitPrice = Number(form.unitPrice) || 0;
     if (paymentHistory.length > 0 && !payload.paidDate) payload.paidDate = paymentHistory[0].date;
@@ -456,7 +456,7 @@ export default function OrderModal({ data, mode, item, onClose, onSave, onCancel
             <input className="pgs-input pgs-mono" type="number" min="0" step="0.01" value={form.topupCost ?? ""} onChange={e => set("topupCost", e.target.value)} placeholder="เช่น 1052.50" />
           </div>
           <div className="pgs-card" style={{ marginBottom: 12, padding: 12, background: "var(--surface2)" }}>
-            <div className="pgs-row" style={{ fontSize: 12 }}><span>กำไรจากออเดอร์นี้</span><strong className="pgs-mono" style={{ color: Number(form.price || 0) - Number(form.topupCost || 0) >= 0 ? "var(--green)" : "var(--red)", fontSize: 16 }}>฿{fmtMoneyExact(Number(form.price || 0) - Number(form.topupCost || 0))}</strong></div>
+            <div className="pgs-row" style={{ fontSize: 12 }}><span>กำไรจากออเดอร์นี้</span><strong className="pgs-mono" style={{ color: Number(form.price || 0) - Number(form.topupCost || 0) >= 0 ? "var(--green)" : "var(--red)", fontSize: 16 }}>฿{fmtMoneyExact(roundMoney(Number(form.price || 0) - Number(form.topupCost || 0)))}</strong></div>
             <div style={{ fontSize: 10, color: "var(--muted)", marginTop: 5 }}>คำนวณจากเงินที่ลูกค้าจ่าย − ต้นทุนเติมเหรียญ</div>
           </div>
         </>
@@ -466,6 +466,7 @@ export default function OrderModal({ data, mode, item, onClose, onSave, onCancel
         <input
           className="pgs-input pgs-mono"
           type="number"
+          step={isCoinTopup ? "0.01" : "1"}
           value={form.price}
           onChange={e => set("price", e.target.value)}
           placeholder="0"
