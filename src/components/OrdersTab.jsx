@@ -30,25 +30,18 @@ export default function OrdersTab({
   const [tradeFilter, setTradeFilter] = useState("all");
   const [hireFilter, setHireFilter] = useState("all");
   const [cancelFilter, setCancelFilter] = useState("active");
-  // หน้าออเดอร์แสดงเฉพาะงานที่ยังไม่เสร็จเป็นค่าเริ่มต้น
-  // ออเดอร์ที่เสร็จแล้วสามารถเลือกดูได้จากตัวกรองขั้นสูง
-  const [completionFilter, setCompletionFilter] = useState("ongoing");
   const [sortBy, setSortBy] = useState("date_desc");
 
-  const isOrderCompleted = (o) => o.type === "sell_pokemon"
-    ? o.paymentStatus === "paid"
-    : o.hireStatus === "done";
-  const activeOrders = data.orders.filter(o => !o.cancelled && !isOrderCompleted(o));
+  const activeOrders = data.orders.filter(o => !o.cancelled);
   const pendingPaymentCount = activeOrders.filter(o => o.paymentStatus !== "paid").length;
   const receivedTotal = activeOrders.reduce((sum, o) => sum + orderPaidTotal(o), 0);
-  const hasActiveFilters = filter !== "all" || paymentFilter !== "all" || tradeFilter !== "all" || hireFilter !== "all" || cancelFilter !== "active" || completionFilter !== "ongoing" || q.trim() !== "";
+  const hasActiveFilters = filter !== "all" || paymentFilter !== "all" || tradeFilter !== "all" || hireFilter !== "all" || cancelFilter !== "active" || q.trim() !== "";
   const resetFilters = () => {
     setFilter("all");
     setPaymentFilter("all");
     setTradeFilter("all");
     setHireFilter("all");
     setCancelFilter("active");
-    setCompletionFilter("ongoing");
     setQ("");
     setSortBy("date_desc");
   };
@@ -65,8 +58,6 @@ export default function OrdersTab({
   const filtered = data.orders.filter(o => {
     if (cancelFilter === "active" && o.cancelled) return false;
     if (cancelFilter === "cancelled" && !o.cancelled) return false;
-    if (completionFilter === "ongoing" && isOrderCompleted(o)) return false;
-    if (completionFilter === "completed" && !isOrderCompleted(o)) return false;
     if (filter !== "all" && o.type !== filter) return false;
     if (paymentFilter !== "all" && o.paymentStatus !== paymentFilter) return false;
     // ผูกตัวกรองย่อยไว้กับตัวกรองประเภทหลักเสมอ (กันไว้อีกชั้น เผื่อ state ค้าง) — ใช้ได้เฉพาะตอนแท็บ
@@ -178,14 +169,6 @@ export default function OrdersTab({
               <option value="all">ทั้งหมด</option>
               {Object.entries(PAYMENT_STATUS).map(([k, v]) => <option key={k} value={k}>{v.label}</option>)}
             </select>
-          </div>
-          <div className="pgs-field" style={{ marginBottom: 10 }}>
-            <label className="pgs-label">สถานะการดำเนินงาน</label>
-            <div style={{ display: "flex", gap: 6 }}>
-              <button className={"pgs-chip" + (completionFilter === "ongoing" ? " active" : "")} style={{ flex: 1, textAlign: "center" }} onClick={() => setCompletionFilter("ongoing")}>ยังไม่เสร็จ</button>
-              <button className={"pgs-chip" + (completionFilter === "completed" ? " active" : "")} style={{ flex: 1, textAlign: "center" }} onClick={() => setCompletionFilter("completed")}>เสร็จแล้ว</button>
-              <button className={"pgs-chip" + (completionFilter === "all" ? " active" : "")} style={{ flex: 1, textAlign: "center" }} onClick={() => setCompletionFilter("all")}>ทั้งหมด</button>
-            </div>
           </div>
           <div className="pgs-field" style={{ marginBottom: 0 }}>
             <label className="pgs-label">สถานะออเดอร์</label>
