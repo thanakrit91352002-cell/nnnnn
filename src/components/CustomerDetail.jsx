@@ -3,9 +3,10 @@ import {
   Trash2,
   Edit2,
   AlertTriangle,
+  ExternalLink,
 } from "lucide-react";
 import { ORDER_TYPES } from "../constants.js";
-import { todayStr, fmtMoney, fmtMoneyExact, orderPaidTotal, orderPaymentEntries, orderBalance, fmtDate, orderIncomeValue } from "../utils.js";
+import { todayStr, fmtMoney, fmtMoneyExact, orderPaidTotal, orderPaymentEntries, orderBalance, fmtDate, orderIncomeValue, facebookHref } from "../utils.js";
 import Modal from "./Modal.jsx";
 import EmptyState from "./EmptyState.jsx";
 
@@ -43,6 +44,11 @@ export default function CustomerDetail({ item, data, onClose, onEdit, onDelete }
   return (
     <Modal title={item.name} onClose={onClose}>
       <div style={{ fontSize: 12, color: "var(--muted)", marginBottom: 6 }}>{item.facebook || "ไม่มี Facebook"}{item.note ? " · " + item.note : ""}</div>
+      {item.facebook && (
+        <a className="pgs-btn pgs-btn-outline" style={{ width: "100%", marginBottom: 10, textDecoration: "none" }} href={facebookHref(item.facebook)} target="_blank" rel="noreferrer">
+          <ExternalLink size={15} /> เปิดหน้า Facebook
+        </a>
+      )}
       {(item.gameIds || []).some(g => g.value) && (
         <div style={{ fontSize: 12, color: "var(--muted)", marginBottom: 12 }}>
           ไอดีในเกม: {item.gameIds.filter(g => g.value).map(g => g.value).join(", ")}

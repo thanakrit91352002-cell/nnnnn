@@ -2,8 +2,9 @@ import { useState } from "react";
 import {
   Plus,
   Search,
+  ExternalLink,
 } from "lucide-react";
-import { fmtMoney, fmtMoneyExact, orderIncomeValue } from "../utils.js";
+import { fmtMoney, fmtMoneyExact, orderIncomeValue, facebookHref } from "../utils.js";
 import EmptyState from "./EmptyState.jsx";
 import SubHeader from "./SubHeader.jsx";
 
@@ -57,9 +58,17 @@ export default function CustomersTab({ data, openNew, openEdit, openDetail, back
                 <div style={{ fontSize: 11, color: "var(--muted)" }}>{c.facebook || "ไม่มี Facebook"} · {(c.gameIds || []).filter(g => g.value).length} ไอดีเกม</div>
               </div>
             </div>
+            <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
+            {c.facebook && (
+              <a href={facebookHref(c.facebook)} target="_blank" rel="noreferrer" title="เปิด Facebook" aria-label="เปิด Facebook" onClick={e => e.stopPropagation()}
+                style={{ display: "inline-flex", alignItems: "center", justifyContent: "center", width: 34, height: 34, borderRadius: 10, background: "rgba(24,119,242,.15)", color: "#4c9aff", flexShrink: 0 }}>
+                <ExternalLink size={16} />
+              </a>
+            )}
             <div style={{ textAlign: "right" }}>
               <div className="pgs-mono" style={{ fontWeight: 700, fontSize: 13, color: "var(--green)" }}>฿{fmtMoneyExact(c._spent)}</div>
               <div style={{ fontSize: 10, color: "var(--muted)" }}>ยอดซื้อสะสม</div>
+            </div>
             </div>
           </div>
         </div>
