@@ -109,22 +109,6 @@ export default function SettingsTab({ data, setData, onBackup, onRestore, onExpo
     showToast?.("ลบประเภทแล้ว");
   }
 
-  // ---- แท็ก BG (ประเทศ/ปี) และเลขอัพเวล ใช้ในฟอร์มเลือกประเภทของหน้าสต๊อก ----
-  const [newBgTag, setNewBgTag] = useState("");
-  const [newLevelNo, setNewLevelNo] = useState("");
-  const tagLists = data.variantTags || { bg: [], level: [] };
-  function addVariantTag(list, raw, reset) {
-    const value = String(raw || "").trim();
-    if (!value) { showToast?.("กรุณากรอกก่อน"); return; }
-    if (list === "level" && !/^\d+$/.test(value)) { showToast?.("เลขอัพเวลต้องเป็นตัวเลข"); return; }
-    if ((tagLists[list] || []).some(x => x.toLowerCase() === value.toLowerCase())) { showToast?.("มีรายการนี้อยู่แล้ว"); return; }
-    setData(d => ({ ...d, variantTags: { ...(d.variantTags || { bg: [], level: [] }), [list]: [...((d.variantTags || {})[list] || []), value] } }));
-    reset("");
-  }
-  function removeVariantTag(list, value) {
-    setData(d => ({ ...d, variantTags: { ...(d.variantTags || { bg: [], level: [] }), [list]: ((d.variantTags || {})[list] || []).filter(x => x !== value) } }));
-  }
-
   function pickFile(e, target) {
     const file = e.target.files[0];
     e.target.value = "";
@@ -342,7 +326,7 @@ export default function SettingsTab({ data, setData, onBackup, onRestore, onExpo
       <div className="pgs-sectiontitle">ประเภท Pokémon</div>
       <div className="pgs-card" style={{ marginBottom: 8 }}>
         <div style={{ fontSize: 11, color: "var(--muted)", marginBottom: 10 }}>
-          ใช้ตอนเลือกชนิด Pokémon ในออเดอร์และสต๊อก — ประเภทใหม่จะถูกสร้างให้อัตโนมัติจากฟอร์มเลือกประเภทตอนเพิ่มสต๊อก ส่วนที่นี่ใช้แก้ชื่อหรือลบ (ลบไม่ได้ถ้ายังมี Pokémon ที่ใช้ประเภทนั้นอยู่)
+          ใช้ตอนเลือกชนิด Pokémon ในออเดอร์และสต๊อก (ปกติ, Shiny, Shadow ฯลฯ) — ลบไม่ได้ถ้ายังมี Pokémon ที่ใช้ประเภทนั้นอยู่
         </div>
         {(data.pokemonVariants || []).map(v => (
           <div key={v.key} style={{ display: "flex", alignItems: "center", gap: 8, marginBottom: 8 }}>
@@ -369,39 +353,6 @@ export default function SettingsTab({ data, setData, onBackup, onRestore, onExpo
           <input className="pgs-input" style={{ width: 48, textAlign: "center", padding: "8px 4px" }} placeholder="🐾" value={newVariantEmoji} onChange={e => setNewVariantEmoji(e.target.value)} />
           <input className="pgs-input" style={{ flex: 1 }} placeholder="เพิ่มประเภทใหม่ เช่น Costume" value={newVariantLabel} onChange={e => setNewVariantLabel(e.target.value)} />
           <button className="pgs-btn pgs-btn-primary" style={{ padding: "8px 12px" }} onClick={addVariant}><Plus size={14} /></button>
-        </div>
-      </div>
-
-      <div className="pgs-sectiontitle">แท็ก BG และเลขอัพเวล</div>
-      <div className="pgs-card" style={{ marginBottom: 8 }}>
-        <div style={{ fontSize: 11, color: "var(--muted)", marginBottom: 10 }}>
-          ตัวเลือกที่โผล่ในฟอร์มเลือกประเภทของหน้าสต๊อก เมื่อเลือก BG หรืออัพเวล — เพิ่มประเทศ/ปีหรือเลขใหม่ได้เอง การลบแท็กไม่กระทบประเภทที่สร้างไปแล้ว
-        </div>
-        <div className="pgs-label" style={{ marginBottom: 6 }}>แท็ก BG (ประเทศ/ปี)</div>
-        <div style={{ display: "flex", flexWrap: "wrap", gap: 6, marginBottom: 8 }}>
-          {(tagLists.bg || []).map(t => (
-            <span key={t} className="pgs-chip" style={{ display: "inline-flex", alignItems: "center", gap: 6 }}>
-              {t}
-              <button type="button" aria-label={"ลบแท็ก " + t} style={{ background: "none", border: "none", color: "inherit", cursor: "pointer", padding: 0, display: "inline-flex" }} onClick={() => removeVariantTag("bg", t)}><X size={12} /></button>
-            </span>
-          ))}
-        </div>
-        <div style={{ display: "flex", gap: 8, marginBottom: 14 }}>
-          <input className="pgs-input" style={{ flex: 1 }} placeholder="เพิ่มแท็ก BG เช่น ญี่ปุ่น" value={newBgTag} onChange={e => setNewBgTag(e.target.value)} />
-          <button className="pgs-btn pgs-btn-primary" style={{ padding: "8px 12px" }} onClick={() => addVariantTag("bg", newBgTag, setNewBgTag)}><Plus size={14} /></button>
-        </div>
-        <div className="pgs-label" style={{ marginBottom: 6 }}>เลขอัพเวล</div>
-        <div style={{ display: "flex", flexWrap: "wrap", gap: 6, marginBottom: 8 }}>
-          {(tagLists.level || []).map(t => (
-            <span key={t} className="pgs-chip" style={{ display: "inline-flex", alignItems: "center", gap: 6 }}>
-              {t}
-              <button type="button" aria-label={"ลบเลข " + t} style={{ background: "none", border: "none", color: "inherit", cursor: "pointer", padding: 0, display: "inline-flex" }} onClick={() => removeVariantTag("level", t)}><X size={12} /></button>
-            </span>
-          ))}
-        </div>
-        <div style={{ display: "flex", gap: 8 }}>
-          <input className="pgs-input pgs-mono" style={{ flex: 1 }} inputMode="numeric" placeholder="เพิ่มเลขอัพเวล เช่น 30" value={newLevelNo} onChange={e => setNewLevelNo(e.target.value)} />
-          <button className="pgs-btn pgs-btn-primary" style={{ padding: "8px 12px" }} onClick={() => addVariantTag("level", newLevelNo, setNewLevelNo)}><Plus size={14} /></button>
         </div>
       </div>
 
