@@ -353,14 +353,14 @@ function accountSummaryRow(a, data) {
 //   MEGUMINLUCK   Mewtwo     ปกติ    5   2
 // Kept separate from Accounts so an account with hundreds of products doesn't bury the
 // account-level totals; filter/sort by "ชื่อไอดี" in this tab to find one account's products.
-function stockRows(a, featuredByCode, data) {
+function stockRows(a, featuredByCode) {
   const stock = a.stock || [];
   return stock.map((s) => {
     const fo = s.productCode ? featuredByCode?.[s.productCode] : null;
     return [
       a.name,
       s.name,
-      (s.variants || []).map((v) => (data?.pokemonVariants || []).find((x) => x.key === v)?.label || VARIANT_LABELS[v] || v).filter(Boolean).join(", ") || "-",
+      (s.variants || []).map((v) => VARIANT_LABELS[v] || v).filter(Boolean).join(", ") || "-",
       Number(s.quantity) || 0,
       s.lowStockThreshold ?? "",
       s.photoDriveFileId ? driveImageFormula(s.photoDriveFileId) : "",
@@ -508,7 +508,7 @@ export async function syncAll({ token, spreadsheetId, folderId, data, onStatus }
   // sorted by Pokémon name (then account name) so every account holding the same product is
   // grouped together — answers "which account(s) have Rayquaza?" at a glance, no filter needed.
   const stockSheetRows = gameAccounts
-    .flatMap((a) => stockRows(a, featuredByCode, data))
+    .flatMap((a) => stockRows(a, featuredByCode))
     .sort((x, y) => (x[1] || "").localeCompare(y[1] || "", "th") || (x[0] || "").localeCompare(y[0] || "", "th"));
   const financeRows = [
     ...data.investmentHistory.map((h) => [h.date, "ลงทุน", -(Number(h.amount) || 0), h.note || ""]),

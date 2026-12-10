@@ -29,8 +29,6 @@ export function emptyData() {
     // ทะเบียนรหัสสินค้า (เช่น A014) — รหัสผูกกับ "ชนิดสินค้า" (ชื่อ+ประเภท) ไม่ใช่ไอดีใดไอดีหนึ่ง
     // สินค้าชื่อ+ประเภทเดียวกันจากคนละไอดีจะได้รหัสเดียวกันเสมอ ดู ensureProductCode()/findStockByProductCode()
     productCodes: [],
-    // แท็กที่เลือกได้ใต้ BG (ประเทศ/ปี) และเลขอัพเวล — เพิ่ม/ลบเองได้จากหน้าตั้งค่า
-    variantTags: defaultVariantTags(),
   };
 }
 
@@ -398,7 +396,6 @@ export function migrateData(parsed) {
   if (!Array.isArray(d.trash)) d.trash = [];
   if (!Array.isArray(d.stockMovements)) d.stockMovements = [];
   if (!Array.isArray(d.pokemonVariants) || d.pokemonVariants.length === 0) d.pokemonVariants = defaultPokemonVariants();
-  d.variantTags = normalizeVariantTags(d.variantTags);
   if (!Array.isArray(d.productCodes)) d.productCodes = [];
   // ของเก่าก่อนมีระบบสินค้าแนะนำจะไม่มี featuredOrder ในแต่ละ entry — เติมเป็น null (ไม่แนะนำ) ให้
   d.productCodes = d.productCodes.map(p => ({ featuredOrder: null, ...p }));
@@ -418,92 +415,6 @@ export function variantKeysForPokemonName(data, name) {
     }
   }));
   return Array.from(keys);
-}
-
-// ---------- ประเภท Pokémon แบบ "ประกอบจากช่อง" ----------
-// ฟอร์มเลือกประเภทในหน้าสต๊อกประกอบชื่อจากช่อง: Shiny / ชนิดหลัก / BG (+แท็ก) / อัพเวล (+เลข) / ลูกแก้ว
-// ชื่อที่ได้เรียงตามกติกาเดียวกันเสมอ: [Shiny] [ชนิด] [BG] [แท็ก BG] [LV เลข] [ลูกแก้ว]
-// ผลลัพธ์ยังถูกเก็บเป็นรายการใน data.pokemonVariants (key + label) เหมือนเดิมทุกอย่าง — ข้อมูลเก่า/รหัสสินค้า
-// ไม่ถูกแตะ และตัวอ่านชื่อ (parseVariantLabel) ทนต่อชื่อเก่าที่สะกด Shinny หรือสลับลำดับคำ
-export const VARIANT_KINDS = [
-  { key: "normal", label: "ปกติ" },
-  { key: "giga", label: "กิกะแมกซ์" },
-  { key: "dyna", label: "ไดแม็ก" },
-];
-const KIND_BY_WORD = { "ปกติ": "normal", "กิกะแมกซ์": "giga", "ไดแม็ก": "dyna" };
-
-export function defaultVariantFields() {
-  return { shiny: false, kind: "normal", bg: false, bgTag: "", level: false, levelNo: "", orb: false };
-}
-
-export function defaultVariantTags() {
-  return { bg: ["เดนมาร์ก", "10 ปี", "โลก", "สะพาน", "wild area 2026"], level: ["40", "50"] };
-}
-
-export function normalizeVariantTags(t) {
-  const def = defaultVariantTags();
-  const clean = (arr, fallback) => Array.isArray(arr)
-    ? Array.from(new Set(arr.map(x => String(x == null ? "" : x).trim()).filter(Boolean)))
-    : fallback;
-  return { bg: clean(t && t.bg, def.bg), level: clean(t && t.level, def.level) };
-}
-
-// แยกชื่อประเภทเป็นช่อง — คืน null ถ้าอ่านไม่ออก (เช่น "Mega", "Lucky" ที่ไม่ตรงกติกา)
-export function parseVariantLabel(label) {
-  const tokens = String(label || "").trim().split(/\s+/).filter(Boolean);
-  if (tokens.length === 0) return null;
-  const f = defaultVariantFields();
-  let inBg = false;
-  for (let i = 0; i < tokens.length; i++) {
-    const t = tokens[i];
-    let m;
-    if (/^shinn?y$/i.test(t)) { f.shiny = true; inBg = false; }
-    else if (KIND_BY_WORD[t]) { f.kind = KIND_BY_WORD[t]; inBg = false; }
-    else if (t === "ลูกแก้ว") { f.orb = true; inBg = false; }
-    else if ((m = /^lv(\d+)$/i.exec(t))) { f.level = true; f.levelNo = m[1]; inBg = false; }
-    else if (/^lv$/i.test(t) && /^\d+$/.test(tokens[i + 1] || "")) { f.level = true; f.levelNo = tokens[i + 1]; i++; inBg = false; }
-    else if (/^bg$/i.test(t)) { f.bg = true; inBg = true; }
-    else if (inBg) { f.bgTag = f.bgTag ? f.bgTag + " " + t : t; }
-    else return null;
-  }
-  return f;
-}
-
-export function composeVariantLabel(f) {
-  const parts = [];
-  if (f.shiny) parts.push("Shiny");
-  if (f.kind === "giga") parts.push("กิกะแมกซ์");
-  else if (f.kind === "dyna") parts.push("ไดแม็ก");
-  else if (!f.shiny) parts.push("ปกติ");
-  if (f.bg) { parts.push("BG"); if (f.bgTag) parts.push(f.bgTag); }
-  if (f.level && f.levelNo) parts.push("LV " + f.levelNo);
-  if (f.orb) parts.push("ลูกแก้ว");
-  return parts.join(" ");
-}
-
-export function variantEmojiFor(f) {
-  if (f.shiny && f.kind !== "normal") return "✨💢";
-  if (f.shiny) return "✨";
-  if (f.kind !== "normal") return "💢";
-  return "⭐";
-}
-
-function variantNorm(s) {
-  return String(s || "").toLowerCase().replace(/shinny/g, "shiny").replace(/\s+/g, "");
-}
-function variantSig(f) {
-  return [f.shiny, f.kind, f.bg, variantNorm(f.bgTag), f.level ? f.levelNo : "", f.orb].join("|");
-}
-
-// หาประเภทที่มีอยู่แล้วซึ่งเป็น "ของเดียวกัน" กับชื่อนี้ (ไม่สนช่องว่าง/ตัวพิมพ์/Shinny-Shiny/ลำดับคำของชื่อเก่า)
-// เพื่อไม่สร้างประเภทซ้ำ — คืน entry ของ data.pokemonVariants หรือ undefined
-export function findVariantByLabel(variants, label) {
-  const target = parseVariantLabel(label);
-  return (variants || []).find(v => {
-    const p = parseVariantLabel(v.label);
-    if (target && p) return variantSig(target) === variantSig(p);
-    return variantNorm(v.label) === variantNorm(label);
-  });
 }
 
 // หา label ของประเภท Pokémon จาก key (เผื่อกรณีหาไม่เจอ เช่นถูกลบไปแล้ว จะโชว์ key แทน)
