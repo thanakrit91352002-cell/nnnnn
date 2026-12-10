@@ -11,7 +11,7 @@ import {
   Image as ImageIcon,
 } from "lucide-react";
 import { INVEST_TYPES, POKEMON_VARIANTS } from "../constants.js";
-import { fmtMoney, fmtMoneyExact, fmtDate, clamp0, orderIncomeValue } from "../utils.js";
+import { fmtMoney, fmtMoneyExact, fmtDate, clamp0, orderIncomeValue, variantLabel, variantEmoji } from "../utils.js";
 import StatCard from "./StatCard.jsx";
 import Modal from "./Modal.jsx";
 import EmptyState from "./EmptyState.jsx";
@@ -61,9 +61,9 @@ export default function AccountDetail({ item, data, stats, onClose, onEdit, onDe
                 </div>
               )}
               <div>
-                <div style={{ fontWeight: 600 }}>{s.name} {(s.variants || []).filter(v => v !== "normal").map(v => POKEMON_VARIANTS[v]?.emoji).join("")}</div>
+                <div style={{ fontWeight: 600 }}>{s.name} {(s.variants || []).filter(v => v !== "normal").map(v => variantEmoji(data, v)).join("")}</div>
                 <div style={{ color: "var(--muted)", fontSize: 10 }}>
-                  {(s.variants || []).map(v => POKEMON_VARIANTS[v]?.label).join(", ")}
+                  {(s.variants || []).map(v => variantLabel(data, v)).join(", ")}
                   {s.productCode ? <span className="pgs-mono" style={{ color: "var(--yellow)", marginLeft: 6 }}>#{s.productCode}</span> : null}
                 </div>
               </div>
