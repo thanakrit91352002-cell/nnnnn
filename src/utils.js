@@ -102,6 +102,17 @@ export function todayStr() {
   return new Date().toISOString().slice(0, 10);
 }
 
+// แปลงค่าช่อง Facebook เป็นลิงก์ที่กดได้
+// - ถ้าเป็นลิงก์อยู่แล้ว (http/https หรือขึ้นต้น facebook.com / fb.com) ใช้ตามนั้น
+// - ถ้าเป็นแค่ชื่อ/ข้อความ จะเปิดหน้าค้นหาของ Facebook ให้แทน
+export function facebookHref(v) {
+  const t = String(v || "").trim();
+  if (!t) return "";
+  if (/^https?:\/\//i.test(t)) return t;
+  if (/^(www\.|m\.|web\.)?(facebook|fb)\.com\//i.test(t) || /^fb\.me\//i.test(t)) return "https://" + t;
+  return "https://www.facebook.com/search/top?q=" + encodeURIComponent(t);
+}
+
 export function fmtMoney(n) {
   const v = Number(n) || 0;
   return v.toLocaleString("th-TH", { minimumFractionDigits: 0, maximumFractionDigits: 0 });
