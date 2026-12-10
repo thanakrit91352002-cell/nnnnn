@@ -13,7 +13,7 @@ import { idbStorage, migrateFromLocalStorage } from "./idb.js";
 const storage = idbStorage;
 import { requestAccessToken, disconnectGoogle, fetchGoogleProfile, ensureSpreadsheet, ensureDriveFolder, syncAll } from "./googleSync.js";
 import { STORAGE_KEY, ORDER_TYPES, PAYMENT_STATUS, TRADE_STATUS, HIRE_STATUS, INVEST_TYPES, POKEMON_VARIANTS, HIRE_MODES } from "./constants.js";
-import { emptyData, genId, orderCodeFromCounter, todayStr, daysBetween, clamp0, applyAppIcon, orderBalance, migrateData, adjustStock, updateStockPrice, pushTrash, pushStockMovement, ensureProductCode, toggleFeatured, applyFeaturedOrder, orderPaymentEntries, orderIncomeValue } from "./utils.js";
+import { emptyData, genId, orderCodeFromCounter, todayStr, daysBetween, clamp0, applyAppIcon, orderBalance, migrateData, adjustStock, updateStockPrice, pushTrash, pushStockMovement, ensureProductCode, toggleFeatured, applyFeaturedOrder, orderPaymentEntries, orderIncomeValue, variantLabel, findVariantByLabel, genVariantKey } from "./utils.js";
 import GlobalStyle from "./GlobalStyle.jsx";
 import Modal from "./components/Modal.jsx";
 import LockScreen from "./components/LockScreen.jsx";
@@ -464,6 +464,18 @@ export default function App() {
     });
     showToast("ย้ายออเดอร์ไปถังขยะแล้ว (กู้คืนได้ในตั้งค่า)");
   }
+  // สร้างประเภท Pokémon ใหม่ (จากฟอร์มเลือกประเภทในหน้าสต๊อก) แล้วคืน key — ถ้ามีประเภทเดียวกันอยู่แล้วใช้ตัวเดิม
+  // ไม่แตะรหัสสินค้าหรือข้อมูลเดิมใดๆ ลำดับการ setData เรียงก่อน saveStock ที่เรียกต่อทันที จึงปลอดภัย
+  function ensureVariant(label, emoji) {
+    const existing = findVariantByLabel(data.pokemonVariants, label);
+    if (existing) return existing.key;
+    const key = genVariantKey(label, (data.pokemonVariants || []).map(v => v.key));
+    setData(d => (d.pokemonVariants || []).some(v => v.key === key)
+      ? d
+      : { ...d, pokemonVariants: [...(d.pokemonVariants || []), { key, label, emoji: emoji || "⭐" }] });
+    return key;
+  }
+
   function saveStock(accountId, item) {
     setData(d => {
       const acc = d.gameAccounts.find(a => a.id === accountId);
@@ -701,7 +713,7 @@ export default function App() {
     const wb = XLSX.utils.book_new();
     const ordersSheet = data.orders.map(o => ({
       รหัสออเดอร์: o.code, ลูกค้า: custName(o.customerId), ไอดีที่ใช้: o.customerGameId || "", ประเภท: ORDER_TYPES[o.type]?.label,
-      Pokemon: o.pokemonName || "", ประเภทพิเศษ: (o.pokemonVariants || []).map(v => POKEMON_VARIANTS[v]?.label).filter(Boolean).join(", "),
+      Pokemon: o.pokemonName || "", ประเภทพิเศษ: (o.pokemonVariants || []).map(v => variantLabel(data, v)).filter(Boolean).join(", "),
       จำนวน: o.quantity || "", "ราคา / กำไรเติมเหรียญ": o.type === "topup_coin" ? orderIncomeValue(o) : o.price,
       ชำระแล้ว: o.type === "topup_coin" ? "" : (o.paymentStatus === "paid" ? o.price : (o.paidAmount || 0)),
       คงค้าง: o.type === "topup_coin" ? "" : orderBalance(o),
@@ -720,7 +732,7 @@ export default function App() {
     XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(accSheet), "GameAccounts");
     const stockRows = [];
     data.gameAccounts.forEach(a => (a.stock || []).forEach(s => stockRows.push({
-      ไอดี: a.name, Pokemon: s.name, ประเภทพิเศษ: (s.variants || []).map(v => POKEMON_VARIANTS[v]?.label).filter(Boolean).join(", "),
+      ไอดี: a.name, Pokemon: s.name, ประเภทพิเศษ: (s.variants || []).map(v => variantLabel(data, v)).filter(Boolean).join(", "),
       คงเหลือ: s.quantity, แจ้งเตือนเมื่อเหลือ: s.lowStockThreshold ?? 2, ราคาต่อตัว: s.price || 0, รหัสสินค้า: s.productCode || "",
     })));
     XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(stockRows), "Stock");
@@ -879,6 +891,7 @@ export default function App() {
           onDelete={modal.mode === "edit" ? () => { deleteStock(modal.accountId, modal.item.id); setModal(null); } : null}
           isFeatured={stockModalIsFeatured}
           onToggleFeatured={stockModalProductCode ? () => toggleFeaturedStock(stockModalProductCode) : null}
+          onEnsureVariant={ensureVariant}
         />
       )}
       {modal?.type === "codesearch" && (

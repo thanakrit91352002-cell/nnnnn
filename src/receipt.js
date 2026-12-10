@@ -1,7 +1,7 @@
 // ฟังก์ชันสร้าง/วาดใบเสร็จ (ทั้งข้อความสำหรับแชร์ และรูปภาพผ่าน canvas)
 
 import { HIRE_MODES, ORDER_TYPES, PAYMENT_STATUS, POKEMON_VARIANTS, TRADE_STATUS } from "./constants.js";
-import { clamp0, fmtDate, fmtMoney, fmtMoneyExact, orderBalance, orderIncomeValue } from "./utils.js";
+import { clamp0, fmtDate, fmtMoney, fmtMoneyExact, orderBalance, orderIncomeValue, variantLabel } from "./utils.js";
 
 export function buildReceiptLines(order, data, custName, accName) {
   const lines = [];
@@ -13,7 +13,7 @@ export function buildReceiptLines(order, data, custName, accName) {
   if (order.customerGameId) lines.push(`ไอดีเกม: ${order.customerGameId}`);
   lines.push(`บริการ: ${ORDER_TYPES[order.type]?.label || "-"}`);
   if (order.type === "sell_pokemon") {
-    const variants = (order.pokemonVariants || []).filter(v => v !== "normal").map(v => POKEMON_VARIANTS[v]?.label).filter(Boolean).join(", ");
+    const variants = (order.pokemonVariants || []).filter(v => v !== "normal").map(v => variantLabel(data, v)).filter(Boolean).join(", ");
     lines.push(`Pokémon: ${order.pokemonName || "-"}${variants ? " (" + variants + ")" : ""} x${order.quantity || 1}`);
     if (order.sourceAccountId) lines.push(`ไอดีต้นทาง: ${accName(order.sourceAccountId)}`);
   } else if (order.type === "topup_coin") {
@@ -50,7 +50,7 @@ export function buildReceiptData(order, data, custName, accName) {
 
   const items = [];
   if (order.type === "sell_pokemon") {
-    const variants = (order.pokemonVariants || []).filter(v => v !== "normal").map(v => POKEMON_VARIANTS[v]?.label).filter(Boolean).join(", ");
+    const variants = (order.pokemonVariants || []).filter(v => v !== "normal").map(v => variantLabel(data, v)).filter(Boolean).join(", ");
     items.push({
       label: `${order.pokemonName || "Pokémon"}${variants ? " (" + variants + ")" : ""}`,
       sub: `x${order.quantity || 1}${order.sourceAccountId ? " · " + accName(order.sourceAccountId) : ""}`,
