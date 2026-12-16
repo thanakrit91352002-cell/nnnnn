@@ -19,6 +19,8 @@ export default function BottomNav({ tab, setTab, onFeatured, onTrash }) {
     { id: "accounts", label: "ไอดีเกม", icon: Gamepad2 },
     { id: "reports", label: "รายงาน", icon: BarChart3 },
     { id: "settings", label: "ตั้งค่า", icon: Settings },
+    { id: "featured", label: "สินค้าแนะนำ", icon: Star },
+    { id: "trash", label: "ถังขยะ", icon: Trash2 },
   ];
 
   return (
@@ -35,14 +37,6 @@ export default function BottomNav({ tab, setTab, onFeatured, onTrash }) {
           <span>{label}</span>
         </button>
       ))}
-      <button type="button" className="pgs-navitem" onClick={(event) => { event.preventDefault(); onFeatured?.(); }}>
-        <Star size={18} />
-        <span>สินค้าแนะนำ</span>
-      </button>
-      <button type="button" className="pgs-navitem" onClick={(event) => { event.preventDefault(); onTrash?.(); }}>
-        <Trash2 size={18} />
-        <span>ถังขยะ</span>
-      </button>
     </aside>
   );
 }

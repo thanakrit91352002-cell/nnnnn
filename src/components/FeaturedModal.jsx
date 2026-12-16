@@ -1,6 +1,5 @@
 import { useState, useRef, useEffect } from "react";
 import { GripVertical, Star, X, Search } from "lucide-react";
-import Modal from "./Modal.jsx";
 import { featuredProductCodes, variantLabel } from "../utils.js";
 
 // เมนู "สินค้าแนะนำ" — เลือก "สินค้า" (ผูกกับรหัสสินค้า เช่น A014 ไม่ใช่หน่วยสต๊อกในไอดีใดไอดีหนึ่ง)
@@ -25,7 +24,7 @@ function aggregateByCode(data, code) {
   return { qty, photoDataUrl, variantKey, name, accountNames };
 }
 
-export default function FeaturedModal({ data, onClose, onToggleFeatured, onReorder }) {
+export default function FeaturedModal({ data, onToggleFeatured, onReorder }) {
   const featuredCodes = featuredProductCodes(data); // [{key,code,name,variant,featuredOrder}] เรียงแล้ว
 
   // ลำดับที่กำลังลากอยู่ในเครื่อง (sync จาก props ทุกครั้งที่ productCodes เปลี่ยนจากภายนอก เช่น toggle ปิดจาก modal นี้เอง)
@@ -93,7 +92,12 @@ export default function FeaturedModal({ data, onClose, onToggleFeatured, onReord
   const showCandidates = q ? candidates : candidates.slice(0, 20);
 
   return (
-    <Modal title="สินค้าแนะนำ" onClose={onClose}>
+    <section className="pgs-page" style={{ maxWidth: 1180, margin: "0 auto" }}>
+      <header style={{ marginBottom: 22 }}>
+        <div style={{ color: "var(--yellow)", fontSize: 11, fontWeight: 800, letterSpacing: 1.5, marginBottom: 6 }}>จัดการหน้าร้าน</div>
+        <h1 className="pgs-display" style={{ fontSize: 28, margin: 0 }}>สินค้าแนะนำ</h1>
+        <p style={{ color: "var(--muted)", fontSize: 13, margin: "8px 0 0" }}>เลือกสินค้าและจัดลำดับสินค้าที่ต้องการแสดงก่อนในหน้าร้านของลูกค้า</p>
+      </header>
       <div style={{ fontSize: 12, color: "var(--muted)", lineHeight: 1.5, marginBottom: 14 }}>
         สินค้าที่ปักไว้ด้านล่างจะถูกดันขึ้นแสดงก่อนในหน้าร้านของลูกค้า (เฉพาะชิ้นที่ยังมีของ) ตามลำดับที่จัดไว้ —
         ผูกกับรหัสสินค้า ไม่ใช่ไอดีใดไอดีหนึ่ง ถ้ามีของชนิดนี้หลายไอดีจะนับรวมกันเป็นรายการเดียว ลาก ⠿ เพื่อสลับลำดับ
@@ -193,6 +197,6 @@ export default function FeaturedModal({ data, onClose, onToggleFeatured, onReord
           )}
         </div>
       )}
-    </Modal>
+    </section>
   );
 }
