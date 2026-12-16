@@ -444,6 +444,10 @@ export default function GlobalStyle() {
       .finance-filter-grid { grid-template-columns:repeat(2,minmax(0,1fr)); }
       .finance-heading h1 { font-size:20px!important; }
     }
+    /* Keep dialogs above the fixed left navigation so menu actions remain usable. */
+    .pgs-overlay { z-index: 1000!important; }
+    .pgs-modal-overlay { z-index: 1000!important; }
+    .pgs-leftnav { z-index: 100!important; }
     @media (prefers-reduced-motion:reduce) {
       .pgs-root *, .pgs-root *::before, .pgs-root *::after {
         animation-duration:.01ms!important; transition-duration:.01ms!important;
@@ -578,6 +582,10 @@ export default function GlobalStyle() {
       .finance-filter-grid { grid-template-columns:repeat(2,minmax(0,1fr)); }
       .finance-heading h1 { font-size:20px!important; }
     }
+    /* Keep dialogs above the fixed left navigation so menu actions remain usable. */
+    .pgs-overlay { z-index: 1000!important; }
+    .pgs-modal-overlay { z-index: 1000!important; }
+    .pgs-leftnav { z-index: 100!important; }
     @media (prefers-reduced-motion:reduce) {
       .pgs-root *, .pgs-root *::before, .pgs-root *::after { animation-duration:.01ms!important; transition-duration:.01ms!important; scroll-behavior:auto!important; }
     }
