@@ -20,7 +20,7 @@
 html,body{background:#f6f4fc;color:var(--ink)}
 .top{background:#211b49;padding:28px max(24px,calc((100vw - 1320px)/2)) 32px;min-height:270px;overflow:visible}
 .top:before{content:"";position:absolute;width:460px;height:460px;border:1px solid #ffffff18;border-radius:50%;right:7%;top:-260px;box-shadow:0 0 0 55px #ffffff08,0 0 0 110px #ffffff05}
-.top:after{content:'THE TRAINER'S COLLECTION ’EM ALL';right:5%;top:36px;font-size:clamp(30px,6vw,78px);letter-spacing:-3px;color:#ffffff0b;max-width:600px;line-height:1.05;text-align:right}
+.top:after{content:"THE TRAINER'S COLLECTION";right:5%;top:36px;font-size:clamp(30px,6vw,78px);letter-spacing:-3px;color:#ffffff0b;max-width:600px;line-height:1.05;text-align:right}
 .brand-row{max-width:1320px}.ball{width:48px;height:48px;border:3px solid #fff;box-shadow:0 0 0 7px #ffffff15}.shop-name{font-size:27px!important;letter-spacing:-.7px!important}.shop-sub{font-size:10px;letter-spacing:2.7px;color:#c4bee9}
 .controls{max-width:1320px;margin:34px auto 0;padding:13px;background:#fff;border-radius:18px;box-shadow:0 18px 45px #100a332b;grid-template-columns:minmax(240px,1fr) 175px 175px 155px;gap:9px}
 .search-box:before{content:'⌕';top:2px;left:17px;color:#8c83ad}.search-box input,.sort-select,.toggle-stock{height:48px;background:#f7f6fb;color:#282341;border:1px solid #ebe7f4;border-radius:11px}.search-box input{font-size:14px;padding-left:46px}.search-box input::placeholder{color:#9994aa}.search-box input:focus,.sort-select:focus{border-color:#8b77e7;box-shadow:0 0 0 3px #8b77e71a}.toggle-stock{justify-content:center;font-weight:500}.toggle-stock input{accent-color:#6651c8}.sort-select{font-size:13px}.sort-select option{background:#fff;color:#211b49}
@@ -110,7 +110,7 @@ body.dark-mode .suggestion-meta{color:#aaa8c2}
 <body>
 
 <header class="top">
-  <div class="brand-row"><div class="ball" aria-hidden="true"></div><div><h1 class="shop-name" id="shopName">Pokémon GO Shop</h1><p class="shop-sub">TRAINER'S MARKET · รายการสินค้า</p></div><button class="theme-toggle" id="themeToggle" type="button" aria-label="เปลี่ยนธีม"><span class="theme-icon">☾</span><span class="theme-label">โหมดมืด</span></button></div>
+  <div class="brand-row"><div class="ball" aria-hidden="true"></div><div><h1 class="shop-name" id="shopName">Pokémon GO Shop</h1><p class="shop-sub">THE TRAINER'S COLLECTION · รายการสินค้า</p></div><button class="theme-toggle" id="themeToggle" type="button" aria-label="เปลี่ยนธีม"><span class="theme-icon">☾</span><span class="theme-label">โหมดมืด</span></button></div>
   <div class="controls">
     <div class="search-box"><input type="text" id="searchInput" placeholder="ค้นหาชื่อ Pokémon หรือรหัสสินค้า..." autocomplete="off" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="searchSuggestions"><div class="search-suggestions" id="searchSuggestions" role="listbox"></div></div>
     <label class="toggle-stock"><input type="checkbox" id="onlyInStock"> เฉพาะที่มีของ</label>
