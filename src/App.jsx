@@ -33,10 +33,10 @@ import AccountModal from "./components/AccountModal.jsx";
 import AccountDetail from "./components/AccountDetail.jsx";
 import StockModal from "./components/StockModal.jsx";
 import CodeSearchModal from "./components/CodeSearchModal.jsx";
-import FeaturedModal from "./components/FeaturedModal.jsx";
+import FeaturedPage from "./components/FeaturedPage.jsx";
 import FinanceTab from "./components/FinanceTab.jsx";
 import TxModal from "./components/TxModal.jsx";
-import TrashModal from "./components/TrashModal.jsx";
+import TrashPage from "./components/TrashPage.jsx";
 import ReportsTab from "./components/ReportsTab.jsx";
 import SettingsTab from "./components/SettingsTab.jsx";
 
@@ -790,10 +790,10 @@ export default function App() {
           />
         )}
         {tab === "featured" && (
-          <FeaturedModal data={data} onToggleFeatured={toggleFeaturedStock} onReorder={reorderFeatured} />
+          <FeaturedPage data={data} onToggleFeatured={toggleFeaturedStock} onReorder={reorderFeatured} />
         )}
         {tab === "trash" && (
-          <TrashModal data={data} onRestore={restoreFromTrash} onPurge={purgeTrash} />
+          <TrashPage data={data} onRestore={restoreFromTrash} onPurge={purgeTrash} />
         )}
       </div>
       {tab === "customers" && (
@@ -840,6 +840,7 @@ export default function App() {
           />
         </div>
       )}
+
 
       <BottomNav
         tab={tab}
