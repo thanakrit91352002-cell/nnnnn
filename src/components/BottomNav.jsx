@@ -35,11 +35,11 @@ export default function BottomNav({ tab, setTab, onFeatured, onTrash }) {
           <span>{label}</span>
         </button>
       ))}
-      <button type="button" className="pgs-navitem" onClick={onFeatured}>
+      <button type="button" className="pgs-navitem" onClick={(event) => { event.preventDefault(); onFeatured?.(); }}>
         <Star size={18} />
         <span>สินค้าแนะนำ</span>
       </button>
-      <button type="button" className="pgs-navitem" onClick={onTrash}>
+      <button type="button" className="pgs-navitem" onClick={(event) => { event.preventDefault(); onTrash?.(); }}>
         <Trash2 size={18} />
         <span>ถังขยะ</span>
       </button>
