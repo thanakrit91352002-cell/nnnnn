@@ -86,7 +86,9 @@ body.dark-mode .error-state code{background:#1d1b2b;border-color:#343147;color:#
 /* Google-like live search suggestions */
 .top{overflow:visible;z-index:10}
 .top:after{z-index:0}
-.brand-row,.controls,.status-line{position:relative;z-index:2}
+.brand-row{position:relative;z-index:2}
+.controls{position:relative;z-index:3}
+.status-line{position:relative;z-index:1;pointer-events:none}
 .search-box{z-index:20}
 .search-suggestions{display:none;position:absolute;left:0;right:0;top:calc(100% + 7px);padding:7px;background:#fff;color:#252238;border:1px solid #e7e2f1;border-radius:14px;box-shadow:0 16px 38px rgba(24,18,55,.2);z-index:100;max-height:340px;overflow:auto}
 .search-suggestions.open{display:block}
@@ -501,20 +503,15 @@ body.dark-mode .suggestion-meta{color:#aaa8c2}
     return Number(n).toLocaleString('th-TH', { maximumFractionDigits: 0 });
   }
 
-  // ไม่มีไอดีไหนตั้งราคาไว้เลย -> คืนค่าว่าง (ไม่โชว์ราคา)
-  // ทุกไอดีตั้งราคาเท่ากัน -> โชว์ตัวเลขเดียว เช่น "60 บาท"
-  // ไอดีตั้งราคาไม่เท่ากัน -> โชว์เป็นช่วง เช่น "50-70 บาท"
-  // ใช้ค่าเฉลี่ยของช่วงราคา (min/max) เป็นตัวแทนราคาไว้เรียง — สินค้าที่ไม่มีราคาเลย
-  // จะถูกจัดไว้ท้ายสุดเสมอไม่ว่าจะเรียงทิศทางไหน (จัดการใน draw())
+  // แสดงราคาสูงสุดของสินค้านั้น เพื่อให้ลูกค้าเห็นราคาสูงสุดทันที
   function avgPrice(it) {
     if (it.minPrice === null) return null;
     return (it.minPrice + it.maxPrice) / 2;
   }
 
   function priceLabel(it) {
-    if (it.minPrice === null) return '';
-    if (it.minPrice === it.maxPrice) return fmtNumber(it.minPrice) + ' บาท';
-    return fmtNumber(it.minPrice) + '-' + fmtNumber(it.maxPrice) + ' บาท';
+    if (it.maxPrice === null) return '';
+    return fmtNumber(it.maxPrice) + ' บาท';
   }
 
   function cardHtml(it, key) {
