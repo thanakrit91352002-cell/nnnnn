@@ -789,6 +789,12 @@ export default function App() {
             onQuickTrade={quickSetTradeStatus} onQuickUse={quickUseHire} onQuickHireStatus={quickSetHireStatus}
           />
         )}
+        {tab === "featured" && (
+          <FeaturedModal data={data} onToggleFeatured={toggleFeaturedStock} onReorder={reorderFeatured} />
+        )}
+        {tab === "trash" && (
+          <TrashModal data={data} onRestore={restoreFromTrash} onPurge={purgeTrash} />
+        )}
       </div>
       {tab === "customers" && (
         <div className="pgs-scroll" style={{ position: "fixed", inset: "60px 0 74px 0", maxWidth: 430, margin: "0 auto", background: "var(--bg)", zIndex: 10 }}>
@@ -832,13 +838,6 @@ export default function App() {
             onConnectGoogle={connectGoogle} onSyncNow={() => runSync()} onDisconnectGoogle={disconnectGoogleAccount}
             openTrash={() => setTab("trash")}
           />
-        </div>
-      )}
-
-      {(tab === "featured" || tab === "trash") && (
-        <div className="pgs-scroll" style={{ position: "fixed", inset: "60px 0 74px 0", maxWidth: "none", margin: 0, background: "var(--bg)", zIndex: 10 }}>
-          {tab === "featured" && <FeaturedModal data={data} onToggleFeatured={toggleFeaturedStock} onReorder={reorderFeatured} />}
-          {tab === "trash" && <TrashModal data={data} onRestore={restoreFromTrash} onPurge={purgeTrash} />}
         </div>
       )}
 
