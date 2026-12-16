@@ -6,12 +6,13 @@ import {
   Wallet,
   BarChart3,
   Settings,
-  MoreHorizontal,
+  Star,
+  Trash2,
 } from "lucide-react";
 
-export default function BottomNav({ tab, setTab, onMore }) {
+export default function BottomNav({ tab, setTab, onFeatured, onTrash }) {
   const items = [
-    { id: "dashboard", label: "หน้าแรก", icon: Home },
+    { id: "dashboard", label: "หน้าหลัก", icon: Home },
     { id: "orders", label: "ออเดอร์", icon: Package },
     { id: "finance", label: "รายการ", icon: Wallet },
     { id: "customers", label: "ลูกค้า", icon: Users },
@@ -34,9 +35,13 @@ export default function BottomNav({ tab, setTab, onMore }) {
           <span>{label}</span>
         </button>
       ))}
-      <button type="button" className="pgs-navitem" onClick={onMore}>
-        <MoreHorizontal size={18} />
-        <span>เพิ่มเติม</span>
+      <button type="button" className="pgs-navitem" onClick={onFeatured}>
+        <Star size={18} />
+        <span>สินค้าแนะนำ</span>
+      </button>
+      <button type="button" className="pgs-navitem" onClick={onTrash}>
+        <Trash2 size={18} />
+        <span>ถังขยะ</span>
       </button>
     </aside>
   );
