@@ -19,7 +19,6 @@ import Modal from "./components/Modal.jsx";
 import LockScreen from "./components/LockScreen.jsx";
 import Header from "./components/Header.jsx";
 import BottomNav from "./components/BottomNav.jsx";
-import MoreSheet from "./components/MoreSheet.jsx";
 import Dashboard from "./components/Dashboard.jsx";
 import OrdersTab from "./components/OrdersTab.jsx";
 import OrderModal from "./components/OrderModal.jsx";
@@ -45,7 +44,6 @@ export default function App() {
   const [data, setData] = useState(emptyData());
   const [loaded, setLoaded] = useState(false);
   const [tab, setTab] = useState("dashboard");
-  const [moreOpen, setMoreOpen] = useState(false);
   const [modal, setModal] = useState(null);
   const [toast, setToast] = useState(null);
   const [detail, setDetail] = useState(null);
@@ -771,7 +769,7 @@ export default function App() {
   return (
     <div className="pgs-root">
       <GlobalStyle />
-      <Header data={data} onMore={() => setMoreOpen(true)} />
+      <Header data={data} />
       <div className="pgs-scroll">
         {tab === "dashboard" && (
           <Dashboard
@@ -792,20 +790,6 @@ export default function App() {
           />
         )}
       </div>
-      {moreOpen && (
-        <MoreSheet
-          onClose={() => setMoreOpen(false)}
-          go={(t) => {
-            setMoreOpen(false);
-            // "ถังขยะ" ไม่ใช่แท็บ (ไม่มี tab === "trash" ใน render ด้านบน) แต่เป็น modal เดียวกับที่
-            // SettingsTab เปิดผ่าน openTrash — เลยจัดการเป็นกรณีพิเศษตรงนี้แทนการ setTab
-            if (t === "trash") { setModal({ type: "trash" }); return; }
-            // "สินค้าแนะนำ" ก็ไม่ใช่แท็บเหมือนกัน (จัดการข้ามทุกไอดี) เลยเปิดเป็น modal แบบเดียวกับถังขยะ
-            if (t === "featured") { setModal({ type: "featured" }); return; }
-            navigateTab(t);
-          }}
-        />
-      )}
       {tab === "customers" && (
         <div className="pgs-scroll" style={{ position: "fixed", inset: "60px 0 74px 0", maxWidth: 430, margin: "0 auto", background: "var(--bg)", zIndex: 10 }}>
           <CustomersTab
@@ -851,7 +835,12 @@ export default function App() {
         </div>
       )}
 
-      <BottomNav tab={tab} setTab={navigateTab} onMore={() => setMoreOpen(true)} />
+      <BottomNav
+        tab={tab}
+        setTab={navigateTab}
+        onFeatured={() => setModal({ type: "featured" })}
+        onTrash={() => setModal({ type: "trash" })}
+      />
 
       {modal?.type === "order" && (
         <OrderModal
