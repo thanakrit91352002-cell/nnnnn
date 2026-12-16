@@ -51,6 +51,10 @@ export default function App() {
   // ไปหน้าแท็บทั่วไป — ถ้าปลายทางคือ "orders" ให้รีเซ็ต filter เป็น "ทั้งหมด" เสมอ
   // (ยกเว้นตอนมาจาก DueSoonModal ที่ตั้งใจส่ง filter เฉพาะเจาะจงมาเอง จะไม่ผ่านฟังก์ชันนี้)
   const navigateTab = (t) => {
+    // การเปลี่ยนเมนูหลักต้องปิดหน้าต่าง/รายละเอียดที่เปิดค้างอยู่ก่อนเสมอ
+    // ไม่เช่นนั้น Modal เดิมจะลอยทับหน้าใหม่ ทำให้ดูเหมือนเมนูยังเปิดเป็น Popup
+    setModal(null);
+    setDetail(null);
     if (t === "orders") setOrdersInitialFilter("all");
     setTab(t);
   };
@@ -836,7 +840,7 @@ export default function App() {
             showToast={showToast} back={() => setTab("dashboard")}
             googleSyncing={googleSyncing} googleStatus={googleStatus}
             onConnectGoogle={connectGoogle} onSyncNow={() => runSync()} onDisconnectGoogle={disconnectGoogleAccount}
-            openTrash={() => setTab("trash")}
+            openTrash={() => navigateTab("trash")}
           />
         </div>
       )}
@@ -845,8 +849,8 @@ export default function App() {
       <BottomNav
         tab={tab}
         setTab={navigateTab}
-        onFeatured={() => setTab("featured")}
-        onTrash={() => setTab("trash")}
+        onFeatured={() => navigateTab("featured")}
+        onTrash={() => navigateTab("trash")}
       />
 
       {modal?.type === "order" && (
