@@ -830,16 +830,23 @@ export default function App() {
             showToast={showToast} back={() => setTab("dashboard")}
             googleSyncing={googleSyncing} googleStatus={googleStatus}
             onConnectGoogle={connectGoogle} onSyncNow={() => runSync()} onDisconnectGoogle={disconnectGoogleAccount}
-            openTrash={() => setModal({ type: "trash" })}
+            openTrash={() => setTab("trash")}
           />
+        </div>
+      )}
+
+      {(tab === "featured" || tab === "trash") && (
+        <div className="pgs-scroll" style={{ position: "fixed", inset: "60px 0 74px 0", maxWidth: "none", margin: 0, background: "var(--bg)", zIndex: 10 }}>
+          {tab === "featured" && <FeaturedModal data={data} onToggleFeatured={toggleFeaturedStock} onReorder={reorderFeatured} />}
+          {tab === "trash" && <TrashModal data={data} onRestore={restoreFromTrash} onPurge={purgeTrash} />}
         </div>
       )}
 
       <BottomNav
         tab={tab}
         setTab={navigateTab}
-        onFeatured={() => setModal({ type: "featured" })}
-        onTrash={() => setModal({ type: "trash" })}
+        onFeatured={() => setTab("featured")}
+        onTrash={() => setTab("trash")}
       />
 
       {modal?.type === "order" && (
@@ -877,14 +884,6 @@ export default function App() {
           onOpenStock={(account, item) => setModal({ type: "stock", mode: "edit", item, accountId: account.id })}
         />
       )}
-      {modal?.type === "featured" && (
-        <FeaturedModal
-          data={data}
-          onClose={() => setModal(null)}
-          onToggleFeatured={toggleFeaturedStock}
-          onReorder={reorderFeatured}
-        />
-      )}
       {modal?.type === "customer" && (
         <CustomerModal
           mode={modal.mode} item={modal.item}
@@ -907,14 +906,6 @@ export default function App() {
           editInvestment={modal.editInvestment}
           onSaveInvestment={(item) => { if (modal.editInvestment) updateInvestment(item); else saveInvestment(item); setModal(null); }}
           onSaveManual={(item) => { saveManualTx(item); setModal(null); }}
-        />
-      )}
-      {modal?.type === "trash" && (
-        <TrashModal
-          data={data}
-          onClose={() => setModal(null)}
-          onRestore={restoreFromTrash}
-          onPurge={purgeTrash}
         />
       )}
 
