@@ -32,14 +32,85 @@ html,body{background:#f6f4fc;color:var(--ink)}
 @media(max-width:620px){.top{padding:20px 15px 24px;min-height:0}.top:after{right:3%;top:15px;font-size:37px;max-width:230px;letter-spacing:-2px}.top:before{width:250px;height:250px;right:-100px;top:-130px}.ball{width:40px;height:40px}.shop-name{font-size:21px!important}.controls{margin-top:26px;padding:9px;border-radius:15px;grid-template-columns:1fr 1fr;gap:7px}.search-box{grid-column:1/-1}.search-box input,.sort-select,.toggle-stock{height:43px}.toggle-stock{font-size:11px;padding:0 7px}.sort-select{font-size:11px;padding:0 7px}.status-line{margin-top:13px;font-size:10px}.wrap{padding:0 14px 55px}.catalog-intro{padding:32px 1px 19px;display:block}.catalog-intro h2{font-size:28px}.catalog-intro p{display:inline-block;margin-top:12px;padding:8px 12px;font-size:11px}.grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}.thumb{aspect-ratio:.94/1}.card{border-radius:16px}.card-body{padding:13px 13px 14px;gap:6px}.card-name{font-size:14px}.card-price{font-size:17px}.card-code{font-size:9px}.qty-row{padding-top:9px;margin-top:4px}.featured-pill,.variant-pill{top:9px;font-size:8px;padding:5px 8px}.stamp-out.small{font-size:18px}.modal-sheet{border-radius:22px}.modal-body{padding:19px 20px 24px}}
 @media(max-width:360px){.grid{gap:9px}.card-body{padding:10px}.card-price{font-size:15px}}
 
+
+/* Compact product density: 6 cards per row on desktop */
+.wrap{max-width:1600px;padding-left:24px;padding-right:24px}
+.brand-row,.controls,.status-line{max-width:1600px}
+.grid{grid-template-columns:repeat(6,minmax(0,1fr));gap:14px}
+.thumb{aspect-ratio:1.12/1}
+.card{border-radius:15px}
+.card-body{padding:12px 13px 13px;gap:6px}
+.card-name{font-size:14px;line-height:1.3}
+.card-code{font-size:9px}
+.card-price{font-size:17px}
+.qty-row{padding-top:9px;margin-top:5px}
+.variant-pill,.featured-pill{top:10px;padding:5px 9px;font-size:9px}
+.stamp-out,.stamp-out.small{font-size:19px;padding:3px 12px;border-width:2px}
+.catalog-intro{padding:34px 0 18px}
+.catalog-intro h2{font-size:30px}
+@media(max-width:1150px){.grid{grid-template-columns:repeat(5,minmax(0,1fr));gap:13px}}
+@media(max-width:900px){.grid{grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}}
+@media(max-width:700px){.grid{grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}.wrap{padding-left:16px;padding-right:16px}.card-body{padding:10px}.card-name{font-size:13px}.card-price{font-size:15px}.thumb{aspect-ratio:1/1}}
+@media(max-width:520px){.grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}}
+
+
+/* Theme switch: light / dark */
+.theme-toggle{margin-left:auto;display:inline-flex;align-items:center;gap:9px;padding:10px 15px;border:1px solid rgba(255,255,255,.24);border-radius:999px;background:rgba(255,255,255,.12);color:#fff;font:500 12px 'Kanit',sans-serif;cursor:pointer;white-space:nowrap;transition:.2s}
+.theme-toggle:hover{background:rgba(255,255,255,.22);transform:translateY(-1px)}
+.theme-icon{font-size:17px;line-height:1}
+body.dark-mode{--ink:#f0efff;--muted:#aaa8c2;--paper:#11101b;--white:#1d1b2b;--line:#343147;--green:#b7a8ff;--soft:#29263d;background:#11101b;color:#f0efff}
+body.dark-mode .top{background:#100e20}
+body.dark-mode .wrap{color:#f0efff}
+body.dark-mode .eyebrow{color:#b7a8ff}
+body.dark-mode .catalog-intro p,body.dark-mode .sold-label,body.dark-mode .qty-label{color:#aaa8c2}
+body.dark-mode .card{background:#1d1b2b;border-color:#343147;box-shadow:0 5px 18px #0005}
+body.dark-mode .card:hover{border-color:#7163b4;box-shadow:0 14px 28px #0008}
+body.dark-mode .thumb{background:#29263d}
+body.dark-mode .card-code{color:#aaa8c2}
+body.dark-mode .qty-row{border-top-color:#343147}
+body.dark-mode .dot{background:#454258}
+body.dark-mode .dot.on{background:#65c98d}
+body.dark-mode .stamp-out{background:rgba(20,18,30,.82)}
+body.dark-mode .setup-panel,body.dark-mode .modal-sheet{background:#1d1b2b;color:#f0efff;border-color:#343147}
+body.dark-mode .setup-panel p,body.dark-mode .modal-stat-label{color:#aaa8c2}
+body.dark-mode .setup-panel input{background:#11101b;color:#f0efff;border-color:#454258}
+body.dark-mode .setup-panel button{background:#7765d5}
+body.dark-mode .setup-link{background:#29263d;color:#c8bdff}
+body.dark-mode .modal-stat-row{border-top-color:#343147}
+body.dark-mode .modal-variant-pill{background:#29263d;color:#c8bdff}
+body.dark-mode .modal-photo-wrap{background:#29263d}
+body.dark-mode .error-state code{background:#1d1b2b;border-color:#343147;color:#f0efff}
+@media(max-width:520px){.theme-toggle{padding:8px 11px;gap:6px;font-size:11px}.theme-label{display:none}.theme-icon{font-size:19px}}
+
+
+/* Google-like live search suggestions */
+.top{overflow:visible;z-index:10}
+.top:after{z-index:0}
+.brand-row,.controls,.status-line{position:relative;z-index:2}
+.search-box{z-index:20}
+.search-suggestions{display:none;position:absolute;left:0;right:0;top:calc(100% + 7px);padding:7px;background:#fff;color:#252238;border:1px solid #e7e2f1;border-radius:14px;box-shadow:0 16px 38px rgba(24,18,55,.2);z-index:100;max-height:340px;overflow:auto}
+.search-suggestions.open{display:block}
+.suggestion-item{display:flex;align-items:center;gap:12px;width:100%;padding:10px 12px;border:0;border-radius:9px;background:transparent;color:inherit;text-align:left;font:400 13px 'Kanit',sans-serif;cursor:pointer}
+.suggestion-item:hover,.suggestion-item.active{background:#f1eff9}
+.suggestion-icon{width:28px;height:28px;flex:none;border-radius:9px;background:#f0edff;color:#6651c8;display:grid;place-items:center;font-size:15px}
+.suggestion-copy{min-width:0;display:flex;flex-direction:column;line-height:1.35}
+.suggestion-name{font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.suggestion-meta{font-size:10px;color:#918ca3;margin-top:2px}
+.suggestion-empty{padding:13px;color:#888398;font-size:12px}
+body.dark-mode .search-suggestions{background:#211f31;color:#f0efff;border-color:#454158;box-shadow:0 16px 38px #0009}
+body.dark-mode .suggestion-item:hover,body.dark-mode .suggestion-item.active{background:#302c47}
+body.dark-mode .suggestion-icon{background:#393251;color:#c8bdff}
+body.dark-mode .suggestion-meta{color:#aaa8c2}
+@media(max-width:620px){.search-suggestions{max-height:280px}.suggestion-item{padding:9px 10px}}
+
 </style>
 </head>
 <body>
 
 <header class="top">
-  <div class="brand-row"><div class="ball" aria-hidden="true"></div><div><h1 class="shop-name" id="shopName">Pokémon GO Shop</h1><p class="shop-sub">TRAINER'S MARKET · รายการสินค้า</p></div></div>
+  <div class="brand-row"><div class="ball" aria-hidden="true"></div><div><h1 class="shop-name" id="shopName">Pokémon GO Shop</h1><p class="shop-sub">TRAINER'S MARKET · รายการสินค้า</p></div><button class="theme-toggle" id="themeToggle" type="button" aria-label="เปลี่ยนธีม"><span class="theme-icon">☾</span><span class="theme-label">โหมดมืด</span></button></div>
   <div class="controls">
-    <div class="search-box"><input type="text" id="searchInput" placeholder="ค้นหาชื่อ Pokémon หรือรหัสสินค้า..." autocomplete="off"></div>
+    <div class="search-box"><input type="text" id="searchInput" placeholder="ค้นหาชื่อ Pokémon หรือรหัสสินค้า..." autocomplete="off" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="searchSuggestions"><div class="search-suggestions" id="searchSuggestions" role="listbox"></div></div>
     <label class="toggle-stock"><input type="checkbox" id="onlyInStock"> เฉพาะที่มีของ</label>
     <select class="sort-select" id="typeSelect"><option value="">ทุกประเภท</option></select>
     <select class="sort-select" id="sortSelect"><option value="trending">สินค้าขายดี</option><option value="price_asc">ราคาน้อยไปมาก</option><option value="price_desc">ราคามากไปน้อย</option></select>
@@ -55,6 +126,24 @@ html,body{background:#f6f4fc;color:var(--ink)}
 
 <script>
 (function () {
+  var themeButton = document.getElementById('themeToggle');
+  function applyTheme(mode) {
+    var dark = mode === 'dark';
+    document.body.classList.toggle('dark-mode', dark);
+    if (themeButton) {
+      themeButton.querySelector('.theme-icon').textContent = dark ? '☀' : '☾';
+      themeButton.querySelector('.theme-label').textContent = dark ? 'โหมดสว่าง' : 'โหมดมืด';
+      themeButton.setAttribute('aria-label', dark ? 'เปลี่ยนเป็นโหมดสว่าง' : 'เปลี่ยนเป็นโหมดมืด');
+    }
+  }
+  var savedTheme = localStorage.getItem('pgs_catalog_theme') || 'light';
+  applyTheme(savedTheme);
+  if (themeButton) themeButton.addEventListener('click', function () {
+    var next = document.body.classList.contains('dark-mode') ? 'light' : 'dark';
+    localStorage.setItem('pgs_catalog_theme', next);
+    applyTheme(next);
+  });
+
   var params = new URLSearchParams(window.location.search);
   var sheetId = params.get('sheet') || localStorage.getItem('pgs_catalog_sheet_id') || '';
 
@@ -262,10 +351,92 @@ html,body{background:#f6f4fc;color:var(--ink)}
     var onlyInStock = document.getElementById('onlyInStock');
     var typeSelect = document.getElementById('typeSelect');
     var sortSelect = document.getElementById('sortSelect');
-    searchInput.addEventListener('input', draw);
+    var suggestionBox = document.getElementById('searchSuggestions');
+    var suggestionItems = [];
+    var activeSuggestion = -1;
+    searchInput.addEventListener('input', function () { draw(); updateSuggestions(); });
+    searchInput.addEventListener('focus', updateSuggestions);
+    searchInput.addEventListener('keydown', function (e) {
+      if (!suggestionBox.classList.contains('open')) return;
+      if (e.key === 'ArrowDown') { e.preventDefault(); activeSuggestion = Math.min(activeSuggestion + 1, suggestionItems.length - 1); paintActiveSuggestion(); }
+      else if (e.key === 'ArrowUp') { e.preventDefault(); activeSuggestion = Math.max(activeSuggestion - 1, 0); paintActiveSuggestion(); }
+      else if (e.key === 'Escape') { closeSuggestions(); }
+      else if (e.key === 'Enter' && activeSuggestion >= 0 && suggestionItems[activeSuggestion]) {
+        e.preventDefault(); chooseSuggestion(suggestionItems[activeSuggestion]);
+      }
+    });
+    document.addEventListener('click', function (e) { if (!e.target.closest('.search-box')) closeSuggestions(); });
     onlyInStock.addEventListener('change', draw);
     typeSelect.addEventListener('change', draw);
     sortSelect.addEventListener('change', draw);
+    draw();
+  }
+
+  function closeSuggestions() {
+    var box = document.getElementById('searchSuggestions');
+    var input = document.getElementById('searchInput');
+    if (box) { box.classList.remove('open'); box.innerHTML = ''; }
+    if (input) input.setAttribute('aria-expanded', 'false');
+    activeSuggestion = -1;
+  }
+
+  function updateSuggestions() {
+    var input = document.getElementById('searchInput');
+    var box = document.getElementById('searchSuggestions');
+    if (!input || !box || !allItems.length) return;
+    var q = input.value.trim().toLocaleLowerCase();
+    if (!q) { closeSuggestions(); return; }
+    var seen = {};
+    suggestionItems = [];
+    allItems.forEach(function (it) {
+      var name = String(it.name || '').trim();
+      var code = String(it.code || '').trim();
+      var nameMatch = name.toLocaleLowerCase().indexOf(q) !== -1;
+      var codeMatch = code.toLocaleLowerCase().indexOf(q) !== -1;
+      if (!nameMatch && !codeMatch) return;
+      var key = name.toLocaleLowerCase();
+      if (!key || seen[key]) return;
+      seen[key] = true;
+      suggestionItems.push({name:name, code:code, variant:it.variant || '', count:allItems.filter(function(x){return String(x.name||'').trim().toLocaleLowerCase()===key;}).length});
+    });
+    suggestionItems.sort(function(a,b){
+      var aq=a.name.toLocaleLowerCase().indexOf(q), bq=b.name.toLocaleLowerCase().indexOf(q);
+      if (aq===0 && bq!==0) return -1;
+      if (bq===0 && aq!==0) return 1;
+      return a.name.localeCompare(b.name,'th');
+    });
+    suggestionItems = suggestionItems.slice(0,8);
+    activeSuggestion = -1;
+    if (!suggestionItems.length) {
+      box.innerHTML = '<div class="suggestion-empty">ไม่พบชื่อ Pokémon ที่ตรงกัน</div>';
+    } else {
+      box.innerHTML = suggestionItems.map(function(item,i){
+        return '<button type="button" class="suggestion-item" role="option" aria-selected="false" data-suggestion="'+i+'">'+
+          '<span class="suggestion-icon">⌕</span><span class="suggestion-copy"><span class="suggestion-name">'+escapeHtml(item.name)+'</span><span class="suggestion-meta">'+escapeHtml(item.variant)+(item.code?' · รหัส '+escapeHtml(item.code):'')+'</span></span></button>';
+      }).join('');
+      box.querySelectorAll('.suggestion-item').forEach(function(btn){
+        btn.addEventListener('mousedown',function(e){e.preventDefault();});
+        btn.addEventListener('click',function(){chooseSuggestion(suggestionItems[Number(btn.getAttribute('data-suggestion'))]);});
+      });
+    }
+    box.classList.add('open');
+    input.setAttribute('aria-expanded','true');
+  }
+
+  function paintActiveSuggestion() {
+    var box = document.getElementById('searchSuggestions');
+    if (!box) return;
+    box.querySelectorAll('.suggestion-item').forEach(function(btn,i){
+      btn.classList.toggle('active',i===activeSuggestion);
+      btn.setAttribute('aria-selected',i===activeSuggestion?'true':'false');
+      if(i===activeSuggestion) btn.scrollIntoView({block:'nearest'});
+    });
+  }
+
+  function chooseSuggestion(item) {
+    if (!item) return;
+    document.getElementById('searchInput').value = item.name;
+    closeSuggestions();
     draw();
   }
 
