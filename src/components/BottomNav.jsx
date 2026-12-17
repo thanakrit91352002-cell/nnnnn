@@ -6,26 +6,25 @@ import {
   Wallet,
   BarChart3,
   Settings,
-  MoreHorizontal,
   Star,
   Trash2,
   Tag,
   Tags,
 } from "lucide-react";
 
-export default function BottomNav({ tab, setTab, onMore }) {
+export default function BottomNav({ tab, setTab }) {
   const items = [
     { id: "dashboard", label: "หน้าแรก", icon: Home },
     { id: "orders", label: "ออเดอร์", icon: Package },
     { id: "finance", label: "รายการ", icon: Wallet },
-    { id: "customers", label: "ลูกค้า", icon: Users },
     { id: "accounts", label: "ไอดีเกม", icon: Gamepad2 },
-    { id: "reports", label: "รายงาน", icon: BarChart3 },
-    { id: "settings", label: "ตั้งค่า", icon: Settings },
+    { id: "customers", label: "ลูกค้า", icon: Users },
     { id: "featured", label: "สินค้าแนะนำ", icon: Star },
-    { id: "trash", label: "ถังขยะ", icon: Trash2 },
     { id: "bulkprice", label: "ปรับราคาสินค้า", icon: Tag },
     { id: "pokemonvariants", label: "ประเภท Pokémon", icon: Tags },
+    { id: "reports", label: "รายงาน", icon: BarChart3 },
+    { id: "trash", label: "ถังขยะ", icon: Trash2 },
+    { id: "settings", label: "ตั้งค่า", icon: Settings },
   ];
 
   return (
@@ -42,10 +41,6 @@ export default function BottomNav({ tab, setTab, onMore }) {
           <span>{label}</span>
         </button>
       ))}
-      <button type="button" className="pgs-navitem" onClick={onMore}>
-        <MoreHorizontal size={18} />
-        <span>เพิ่มเติม</span>
-      </button>
     </aside>
   );
 }
