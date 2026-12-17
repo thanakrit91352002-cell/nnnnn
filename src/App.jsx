@@ -19,6 +19,7 @@ import Modal from "./components/Modal.jsx";
 import LockScreen from "./components/LockScreen.jsx";
 import Header from "./components/Header.jsx";
 import BottomNav from "./components/BottomNav.jsx";
+import MoreSheet from "./components/MoreSheet.jsx";
 import Dashboard from "./components/Dashboard.jsx";
 import OrdersTab from "./components/OrdersTab.jsx";
 import OrderModal from "./components/OrderModal.jsx";
@@ -33,10 +34,10 @@ import AccountModal from "./components/AccountModal.jsx";
 import AccountDetail from "./components/AccountDetail.jsx";
 import StockModal from "./components/StockModal.jsx";
 import CodeSearchModal from "./components/CodeSearchModal.jsx";
-import FeaturedPage from "./components/FeaturedPage.jsx";
+import FeaturedModal from "./components/FeaturedModal.jsx";
 import FinanceTab from "./components/FinanceTab.jsx";
 import TxModal from "./components/TxModal.jsx";
-import TrashPage from "./components/TrashPage.jsx";
+import TrashModal from "./components/TrashModal.jsx";
 import ReportsTab from "./components/ReportsTab.jsx";
 import SettingsTab from "./components/SettingsTab.jsx";
 
@@ -44,6 +45,7 @@ export default function App() {
   const [data, setData] = useState(emptyData());
   const [loaded, setLoaded] = useState(false);
   const [tab, setTab] = useState("dashboard");
+  const [moreOpen, setMoreOpen] = useState(false);
   const [modal, setModal] = useState(null);
   const [toast, setToast] = useState(null);
   const [detail, setDetail] = useState(null);
@@ -51,10 +53,6 @@ export default function App() {
   // ไปหน้าแท็บทั่วไป — ถ้าปลายทางคือ "orders" ให้รีเซ็ต filter เป็น "ทั้งหมด" เสมอ
   // (ยกเว้นตอนมาจาก DueSoonModal ที่ตั้งใจส่ง filter เฉพาะเจาะจงมาเอง จะไม่ผ่านฟังก์ชันนี้)
   const navigateTab = (t) => {
-    // การเปลี่ยนเมนูหลักต้องปิดหน้าต่าง/รายละเอียดที่เปิดค้างอยู่ก่อนเสมอ
-    // ไม่เช่นนั้น Modal เดิมจะลอยทับหน้าใหม่ ทำให้ดูเหมือนเมนูยังเปิดเป็น Popup
-    setModal(null);
-    setDetail(null);
     if (t === "orders") setOrdersInitialFilter("all");
     setTab(t);
   };
@@ -773,7 +771,7 @@ export default function App() {
   return (
     <div className="pgs-root">
       <GlobalStyle />
-      <Header data={data} />
+      <Header data={data} onMore={() => setMoreOpen(true)} />
       <div className="pgs-scroll">
         {tab === "dashboard" && (
           <Dashboard
@@ -793,13 +791,21 @@ export default function App() {
             onQuickTrade={quickSetTradeStatus} onQuickUse={quickUseHire} onQuickHireStatus={quickSetHireStatus}
           />
         )}
-        {tab === "featured" && (
-          <FeaturedPage data={data} onToggleFeatured={toggleFeaturedStock} onReorder={reorderFeatured} />
-        )}
-        {tab === "trash" && (
-          <TrashPage data={data} onRestore={restoreFromTrash} onPurge={purgeTrash} />
-        )}
       </div>
+      {moreOpen && (
+        <MoreSheet
+          onClose={() => setMoreOpen(false)}
+          go={(t) => {
+            setMoreOpen(false);
+            // "ถังขยะ" ไม่ใช่แท็บ (ไม่มี tab === "trash" ใน render ด้านบน) แต่เป็น modal เดียวกับที่
+            // SettingsTab เปิดผ่าน openTrash — เลยจัดการเป็นกรณีพิเศษตรงนี้แทนการ setTab
+            if (t === "trash") { setModal({ type: "trash" }); return; }
+            // "สินค้าแนะนำ" ก็ไม่ใช่แท็บเหมือนกัน (จัดการข้ามทุกไอดี) เลยเปิดเป็น modal แบบเดียวกับถังขยะ
+            if (t === "featured") { setModal({ type: "featured" }); return; }
+            navigateTab(t);
+          }}
+        />
+      )}
       {tab === "customers" && (
         <div className="pgs-scroll" style={{ position: "fixed", inset: "60px 0 74px 0", maxWidth: 430, margin: "0 auto", background: "var(--bg)", zIndex: 10 }}>
           <CustomersTab
@@ -840,18 +846,12 @@ export default function App() {
             showToast={showToast} back={() => setTab("dashboard")}
             googleSyncing={googleSyncing} googleStatus={googleStatus}
             onConnectGoogle={connectGoogle} onSyncNow={() => runSync()} onDisconnectGoogle={disconnectGoogleAccount}
-            openTrash={() => navigateTab("trash")}
+            openTrash={() => setModal({ type: "trash" })}
           />
         </div>
       )}
 
-
-      <BottomNav
-        tab={tab}
-        setTab={navigateTab}
-        onFeatured={() => navigateTab("featured")}
-        onTrash={() => navigateTab("trash")}
-      />
+      <BottomNav tab={tab} setTab={navigateTab} onMore={() => setMoreOpen(true)} />
 
       {modal?.type === "order" && (
         <OrderModal
@@ -888,6 +888,14 @@ export default function App() {
           onOpenStock={(account, item) => setModal({ type: "stock", mode: "edit", item, accountId: account.id })}
         />
       )}
+      {modal?.type === "featured" && (
+        <FeaturedModal
+          data={data}
+          onClose={() => setModal(null)}
+          onToggleFeatured={toggleFeaturedStock}
+          onReorder={reorderFeatured}
+        />
+      )}
       {modal?.type === "customer" && (
         <CustomerModal
           mode={modal.mode} item={modal.item}
@@ -910,6 +918,14 @@ export default function App() {
           editInvestment={modal.editInvestment}
           onSaveInvestment={(item) => { if (modal.editInvestment) updateInvestment(item); else saveInvestment(item); setModal(null); }}
           onSaveManual={(item) => { saveManualTx(item); setModal(null); }}
+        />
+      )}
+      {modal?.type === "trash" && (
+        <TrashModal
+          data={data}
+          onClose={() => setModal(null)}
+          onRestore={restoreFromTrash}
+          onPurge={purgeTrash}
         />
       )}
 
