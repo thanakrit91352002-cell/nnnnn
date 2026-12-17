@@ -38,6 +38,8 @@ import FeaturedModal from "./components/FeaturedModal.jsx";
 import FinanceTab from "./components/FinanceTab.jsx";
 import TxModal from "./components/TxModal.jsx";
 import TrashModal from "./components/TrashModal.jsx";
+import BulkPriceModal from "./components/BulkPriceModal.jsx";
+import PokemonVariantsTab from "./components/PokemonVariantsTab.jsx";
 import ReportsTab from "./components/ReportsTab.jsx";
 import SettingsTab from "./components/SettingsTab.jsx";
 
@@ -806,6 +808,29 @@ export default function App() {
             onRestore={restoreFromTrash}
             onPurge={purgeTrash}
           />
+        )}
+        {tab === "bulkprice" && (
+          <BulkPriceModal
+            data={data}
+            onClose={() => setTab("dashboard")}
+            onApply={(updates) => {
+              setData(d => ({
+                ...d,
+                gameAccounts: d.gameAccounts.map(a => {
+                  const forThisAccount = updates.filter(u => u.accountId === a.id);
+                  if (forThisAccount.length === 0) return a;
+                  const priceMap = new Map(forThisAccount.map(u => [u.stockItemId, u.newPrice]));
+                  return { ...a, stock: (a.stock || []).map(item => priceMap.has(item.id) ? { ...item, price: priceMap.get(item.id) } : item) };
+                }),
+              }));
+            }}
+            showToast={showToast}
+          />
+        )}
+        {tab === "pokemonvariants" && (
+          <div className="pgs-scroll" style={{ position: "fixed", inset: "60px 0 74px 0", maxWidth: 430, margin: "0 auto", background: "var(--bg)", zIndex: 10 }}>
+            <PokemonVariantsTab data={data} setData={setData} showToast={showToast} back={() => setTab("dashboard")} />
+          </div>
         )}
       </div>
       {moreOpen && (
