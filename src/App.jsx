@@ -19,7 +19,6 @@ import Modal from "./components/Modal.jsx";
 import LockScreen from "./components/LockScreen.jsx";
 import Header from "./components/Header.jsx";
 import BottomNav from "./components/BottomNav.jsx";
-import MoreSheet from "./components/MoreSheet.jsx";
 import Dashboard from "./components/Dashboard.jsx";
 import OrdersTab from "./components/OrdersTab.jsx";
 import OrderModal from "./components/OrderModal.jsx";
@@ -47,7 +46,6 @@ export default function App() {
   const [data, setData] = useState(emptyData());
   const [loaded, setLoaded] = useState(false);
   const [tab, setTab] = useState("dashboard");
-  const [moreOpen, setMoreOpen] = useState(false);
   const [modal, setModal] = useState(null);
   const [toast, setToast] = useState(null);
   const [detail, setDetail] = useState(null);
@@ -773,7 +771,7 @@ export default function App() {
   return (
     <div className="pgs-root">
       <GlobalStyle />
-      <Header data={data} onMore={() => setMoreOpen(true)} />
+      <Header data={data} />
       <div className="pgs-scroll">
         {tab === "dashboard" && (
           <Dashboard
@@ -833,15 +831,7 @@ export default function App() {
           </div>
         )}
       </div>
-      {moreOpen && (
-        <MoreSheet
-          onClose={() => setMoreOpen(false)}
-          go={(t) => {
-            setMoreOpen(false);
-            navigateTab(t);
-          }}
-        />
-      )}
+
       {tab === "customers" && (
         <div className="pgs-scroll" style={{ position: "fixed", inset: "60px 0 74px 0", maxWidth: 430, margin: "0 auto", background: "var(--bg)", zIndex: 10 }}>
           <CustomersTab
@@ -887,7 +877,7 @@ export default function App() {
         </div>
       )}
 
-      <BottomNav tab={tab} setTab={navigateTab} onMore={() => setMoreOpen(true)} />
+      <BottomNav tab={tab} setTab={navigateTab} />
 
       {modal?.type === "order" && (
         <OrderModal
