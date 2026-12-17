@@ -7,6 +7,8 @@ import {
   BarChart3,
   Settings,
   MoreHorizontal,
+  Star,
+  Trash2,
 } from "lucide-react";
 
 export default function BottomNav({ tab, setTab, onMore }) {
@@ -18,6 +20,8 @@ export default function BottomNav({ tab, setTab, onMore }) {
     { id: "accounts", label: "ไอดีเกม", icon: Gamepad2 },
     { id: "reports", label: "รายงาน", icon: BarChart3 },
     { id: "settings", label: "ตั้งค่า", icon: Settings },
+    { id: "featured", label: "สินค้าแนะนำ", icon: Star },
+    { id: "trash", label: "ถังขยะ", icon: Trash2 },
   ];
 
   return (

@@ -1,6 +1,5 @@
 import { useState, useRef, useEffect } from "react";
-import { GripVertical, Star, X, Search } from "lucide-react";
-import Modal from "./Modal.jsx";
+import { GripVertical, Star, X, Search, ArrowLeft } from "lucide-react";
 import { featuredProductCodes, variantLabel } from "../utils.js";
 
 // เมนู "สินค้าแนะนำ" — เลือก "สินค้า" (ผูกกับรหัสสินค้า เช่น A014 ไม่ใช่หน่วยสต๊อกในไอดีใดไอดีหนึ่ง)
@@ -93,7 +92,11 @@ export default function FeaturedModal({ data, onClose, onToggleFeatured, onReord
   const showCandidates = q ? candidates : candidates.slice(0, 20);
 
   return (
-    <Modal title="สินค้าแนะนำ" onClose={onClose}>
+    <div className="pgs-scroll">
+      <div className="pgs-row" style={{ justifyContent: "flex-start", gap: 12, marginBottom: 20 }}>
+        <button type="button" className="pgs-btn pgs-btn-outline" onClick={onClose} style={{ padding: 9 }}><ArrowLeft size={16} /></button>
+        <h2 className="pgs-display" style={{ margin: 0, fontSize: 22 }}>สินค้าแนะนำ</h2>
+      </div>
       <div style={{ fontSize: 12, color: "var(--muted)", lineHeight: 1.5, marginBottom: 14 }}>
         สินค้าที่ปักไว้ด้านล่างจะถูกดันขึ้นแสดงก่อนในหน้าร้านของลูกค้า (เฉพาะชิ้นที่ยังมีของ) ตามลำดับที่จัดไว้ —
         ผูกกับรหัสสินค้า ไม่ใช่ไอดีใดไอดีหนึ่ง ถ้ามีของชนิดนี้หลายไอดีจะนับรวมกันเป็นรายการเดียว ลาก ⠿ เพื่อสลับลำดับ
@@ -193,6 +196,6 @@ export default function FeaturedModal({ data, onClose, onToggleFeatured, onReord
           )}
         </div>
       )}
-    </Modal>
+    </div>
   );
 }

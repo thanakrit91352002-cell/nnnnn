@@ -2,10 +2,10 @@ import { useState } from "react";
 import {
   Trash2,
   RotateCcw,
+  ArrowLeft,
 } from "lucide-react";
 import { fmtDate } from "../utils.js";
 import { trashItemTitle, trashItemSub } from "../receipt.js";
-import Modal from "./Modal.jsx";
 import EmptyState from "./EmptyState.jsx";
 
 const TRASH_TYPE_LABEL = { customer: "ลูกค้า", account: "ไอดีเกม", stock: "สต๊อก", order: "ออเดอร์" };
@@ -15,7 +15,11 @@ export default function TrashModal({ data, onClose, onRestore, onPurge }) {
   const trash = data.trash || [];
   const accountExists = (id) => data.gameAccounts.some(a => a.id === id);
   return (
-    <Modal title="ถังขยะ" onClose={onClose}>
+    <div className="pgs-scroll">
+      <div className="pgs-row" style={{ justifyContent: "flex-start", gap: 12, marginBottom: 20 }}>
+        <button type="button" className="pgs-btn pgs-btn-outline" onClick={onClose} style={{ padding: 9 }}><ArrowLeft size={16} /></button>
+        <h2 className="pgs-display" style={{ margin: 0, fontSize: 22 }}>ถังขยะ</h2>
+      </div>
       {trash.length === 0 ? (
         <EmptyState text="ถังขยะว่างเปล่า" />
       ) : (
@@ -53,6 +57,6 @@ export default function TrashModal({ data, onClose, onRestore, onPurge }) {
           })}
         </>
       )}
-    </Modal>
+    </div>
   );
 }
