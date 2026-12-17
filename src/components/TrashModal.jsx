@@ -5,21 +5,17 @@ import {
 } from "lucide-react";
 import { fmtDate } from "../utils.js";
 import { trashItemTitle, trashItemSub } from "../receipt.js";
+import Modal from "./Modal.jsx";
 import EmptyState from "./EmptyState.jsx";
 
 const TRASH_TYPE_LABEL = { customer: "ลูกค้า", account: "ไอดีเกม", stock: "สต๊อก", order: "ออเดอร์" };
 
-export default function TrashModal({ data, onRestore, onPurge }) {
+export default function TrashModal({ data, onClose, onRestore, onPurge }) {
   const [confirmPurgeId, setConfirmPurgeId] = useState(null);
   const trash = data.trash || [];
   const accountExists = (id) => data.gameAccounts.some(a => a.id === id);
   return (
-    <section className="pgs-page" style={{ maxWidth: 1180, margin: "0 auto" }}>
-      <header style={{ marginBottom: 22 }}>
-        <div style={{ color: "var(--yellow)", fontSize: 11, fontWeight: 800, letterSpacing: 1.5, marginBottom: 6 }}>จัดการข้อมูล</div>
-        <h1 className="pgs-display" style={{ fontSize: 28, margin: 0 }}>ถังขยะ</h1>
-        <p style={{ color: "var(--muted)", fontSize: 13, margin: "8px 0 0" }}>รายการที่ลบจะถูกเก็บไว้ 30 วัน และสามารถกู้คืนหรือลบถาวรได้</p>
-      </header>
+    <Modal title="ถังขยะ" onClose={onClose}>
       {trash.length === 0 ? (
         <EmptyState text="ถังขยะว่างเปล่า" />
       ) : (
@@ -57,6 +53,6 @@ export default function TrashModal({ data, onRestore, onPurge }) {
           })}
         </>
       )}
-    </section>
+    </Modal>
   );
 }
