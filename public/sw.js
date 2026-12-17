@@ -4,7 +4,7 @@
 // app (and its data, which already lives in localStorage) keeps working with
 // no network at all after the first successful visit.
 
-const CACHE_NAME = "pgs-cache-v4";
+const CACHE_NAME = "pgs-cache-v1";
 // Add any extra static assets you want guaranteed to be pre-cached on install.
 // Hashed build files (e.g. Vite's /assets/*.js) don't need to be listed here —
 // they get cached automatically the first time they're fetched.

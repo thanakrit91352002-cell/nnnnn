@@ -8,114 +8,265 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Chonburi&family=Kanit:wght@300;400;500;600&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet">
 <style>
-@import url('https://fonts.googleapis.com/css2?family=Kanit:wght@300;400;500;600;700;800&family=IBM+Plex+Mono:wght@500;600;700&display=swap');
-:root{--ink:#18231f;--muted:#75817b;--paper:#f4f3ee;--white:#fff;--line:#e5e7df;--lime:#d7f36a;--green:#285d47;--red:#d94b3d;--soft:#eef1e9}
-*{box-sizing:border-box}html,body{margin:0;background:var(--paper);color:var(--ink);font-family:'Kanit',sans-serif;-webkit-font-smoothing:antialiased}body{min-height:100vh}.top{background:var(--ink);color:white;padding:24px max(22px,calc((100vw - 1240px)/2)) 25px;position:relative;overflow:hidden}.top:after{content:'POKÉMON GO';position:absolute;right:4%;top:-35px;font-size:clamp(70px,13vw,170px);font-weight:800;letter-spacing:-8px;color:rgba(255,255,255,.035);pointer-events:none}.brand-row{max-width:1240px;margin:auto;display:flex;align-items:center;gap:13px;position:relative;z-index:1}.ball{width:42px;height:42px;border-radius:50%;flex:none;background:linear-gradient(#ed5549 0 46%,#18231f 46% 54%,#fff 54%);border:3px solid white;position:relative;box-shadow:0 0 0 5px rgba(255,255,255,.08)}.ball:after{content:'';position:absolute;width:12px;height:12px;border-radius:50%;background:white;border:3px solid var(--ink);left:50%;top:50%;transform:translate(-50%,-50%)}h1.shop-name{font-size:24px;line-height:1.1;font-weight:800;letter-spacing:-.5px;margin:0;color:#fff}.shop-sub{font-size:11px;color:#aab5ac;margin:5px 0 0;letter-spacing:2px;text-transform:uppercase}.controls{max-width:1240px;margin:25px auto 0;display:grid;grid-template-columns:minmax(220px,1fr) auto auto auto;gap:10px;position:relative;z-index:2}.search-box{position:relative}.search-box:before{content:'⌕';position:absolute;left:15px;top:4px;color:#75817b;font-size:25px}.search-box input,.sort-select,.toggle-stock{height:48px;border:1px solid rgba(255,255,255,.15);background:#26332d;color:white;border-radius:12px;font:400 13px 'Kanit';outline:none}.search-box input{width:100%;padding:0 16px 0 44px}.search-box input::placeholder{color:#a3ada5}.search-box input:focus,.sort-select:focus{border-color:var(--lime)}.toggle-stock{display:flex;align-items:center;gap:9px;padding:0 15px;white-space:nowrap;cursor:pointer}.toggle-stock input{accent-color:var(--lime);width:16px;height:16px}.sort-select{padding:0 14px;cursor:pointer}.sort-select option{background:#26332d}.status-line{max-width:1240px;margin:16px auto 0;color:#b3beb5;font-size:12px;position:relative;z-index:1;display:flex;justify-content:space-between}.wrap{max-width:1240px;margin:0 auto;padding:0 22px 70px}.catalog-intro{display:flex;justify-content:space-between;align-items:end;padding:35px 0 20px;gap:20px}.eyebrow{font-size:10px;letter-spacing:2.5px;color:var(--green);font-weight:700;text-transform:uppercase}.catalog-intro h2{font-size:30px;line-height:1.15;margin:5px 0 0;font-weight:700;letter-spacing:-.7px}.catalog-intro p{margin:0;color:var(--muted);font-size:13px}.grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:18px}.card{background:var(--white);border:1px solid var(--line);border-radius:17px;overflow:hidden;display:flex;flex-direction:column;cursor:pointer;transition:transform .2s,box-shadow .2s,border-color .2s;box-shadow:0 3px 12px rgba(25,39,30,.035)}.card:hover{transform:translateY(-5px);box-shadow:0 14px 28px rgba(25,39,30,.11);border-color:#cbd6c7}.thumb{width:100%;aspect-ratio:1.2/1;background:#e9ede5;position:relative;overflow:hidden}.thumb img{width:100%;height:100%;object-fit:cover;display:block;transition:transform .35s}.card:hover .thumb img{transform:scale(1.045)}.thumb.empty{display:flex;align-items:center;justify-content:center}.thumb.empty:before{content:'✦';font-size:50px;color:#b6c2b5}.variant-pill{position:absolute;top:12px;left:12px;font-size:10px;padding:5px 10px;border-radius:7px;background:rgba(24,35,31,.86);color:white;letter-spacing:.3px;z-index:1}.featured-pill{position:absolute;top:12px;right:12px;z-index:1;font-size:10px;font-weight:700;padding:5px 10px;border-radius:7px;background:var(--lime);color:var(--ink);display:flex;align-items:center;gap:4px}.stamp-out{position:absolute;top:50%;left:50%;z-index:2;transform:translate(-50%,-50%) rotate(-10deg);border:3px solid var(--red);border-radius:8px;padding:4px 18px;color:var(--red);font-size:25px;font-weight:800;letter-spacing:3px;background:rgba(255,255,255,.78);pointer-events:none;white-space:nowrap}.stamp-out.small{font-size:26px;padding:4px 16px;border-width:3px}.card-body{padding:15px 16px 16px;display:flex;flex-direction:column;gap:7px;flex:1}.card-name{font-size:16px;font-weight:600;line-height:1.3;min-height:25px}.card-code{font:600 10px 'IBM Plex Mono',monospace;color:#8b958d;letter-spacing:.5px}.card-price{font:700 19px 'IBM Plex Mono',monospace;color:var(--green);letter-spacing:-.5px;margin-top:3px}.sold-label{font-size:10px;color:#929b93}.sold-label b{font:600 11px 'IBM Plex Mono';color:#69766d}.qty-row{display:flex;align-items:center;justify-content:space-between;margin-top:8px;padding-top:11px;border-top:1px solid #edf0e9}.qty-readout{font-size:12px;font-weight:700}.qty-in{color:#31835b}.qty-out{color:#a4aaa4}.qty-low{color:#b08020}.qty-label{font-size:10px;color:#929b93}.dots{display:flex;gap:4px}.dot{width:6px;height:6px;border-radius:50%;background:#e2e6df}.dot.on{background:#5bb77b}.dot.on.low{background:#e0b64c}.empty-state,.error-state,.loading-state{text-align:center;padding:80px 20px;color:var(--muted);font-size:14px}.loading-state .scan{width:42px;height:42px;margin:0 auto 16px;border-radius:50%;border:3px solid #dfe5da;border-top-color:var(--green);animation:spin .9s linear infinite}@keyframes spin{to{transform:rotate(360deg)}}.error-state code{display:block;background:white;border:1px solid var(--line);border-radius:10px;padding:12px;margin-top:12px;font-size:11px;text-align:left;overflow-wrap:break-word}.setup-panel{max-width:500px;margin:70px auto;background:white;border:1px solid var(--line);border-radius:18px;padding:28px;box-shadow:0 15px 40px #18231f12}.setup-panel h2{font-size:21px;margin:0 0 8px}.setup-panel p{font-size:13px;color:var(--muted);line-height:1.7}.setup-panel input{width:100%;padding:13px;border:1px solid var(--line);border-radius:10px;font:13px 'Kanit';margin-bottom:12px}.setup-panel button{width:100%;background:var(--ink);color:white;border:0;padding:13px;border-radius:10px;font:600 14px 'Kanit';cursor:pointer}.setup-link{margin-top:16px;padding:12px;background:var(--soft);border-radius:8px;font-size:11px;word-break:break-all;color:var(--green)}.setup-link-label{font-size:11px;color:var(--muted);margin:12px 0 6px}.modal-backdrop{position:fixed;inset:0;background:rgba(12,20,16,.68);z-index:50;display:flex;align-items:center;justify-content:center;padding:18px;backdrop-filter:blur(5px)}.modal-sheet{width:100%;max-width:510px;max-height:90vh;overflow-y:auto;background:white;border-radius:22px;position:relative;box-shadow:0 25px 80px #0004}.modal-close{position:absolute;top:13px;right:13px;z-index:4;width:36px;height:36px;border-radius:50%;background:rgba(24,35,31,.8);border:0;color:white;font-size:17px;cursor:pointer}.modal-photo-wrap{position:relative;width:100%;aspect-ratio:1.35/1;background:#e9ede5}.modal-photo-wrap img{width:100%;height:100%;object-fit:cover;display:block}.modal-photo-wrap.empty{display:flex;align-items:center;justify-content:center}.modal-photo-wrap.empty:before{content:'✦';font-size:60px;color:#b6c2b5}.modal-body{padding:23px 26px 28px}.modal-variant-pill{display:inline-block;font-size:11px;padding:5px 10px;border-radius:7px;background:var(--soft);color:var(--green);margin-bottom:10px}.modal-name{font-size:25px;margin:0 0 14px;font-weight:700}.modal-stat-row{display:flex;align-items:baseline;justify-content:space-between;padding:14px 0;border-top:1px solid var(--line)}.modal-stat-label{font-size:13px;color:var(--muted)}.modal-stat-value{font:700 18px 'IBM Plex Mono',monospace}.modal-stat-value.price{color:var(--green)}.modal-stat-value.modal-code{color:var(--ink)}
-@media(max-width:900px){.grid{grid-template-columns:repeat(3,minmax(0,1fr))}.controls{grid-template-columns:1fr 1fr}.search-box{grid-column:1/-1}.status-line{padding:0 2px}}
-@media(max-width:620px){.top{padding:19px 16px 20px}.brand-row{gap:11px}.ball{width:36px;height:36px}.shop-name{font-size:20px!important}.controls{margin-top:20px;grid-template-columns:1fr 1fr;gap:8px}.search-box{grid-column:1/-1}.search-box input,.sort-select,.toggle-stock{height:44px}.toggle-stock{font-size:12px;padding:0 10px}.sort-select{font-size:12px;padding:0 9px}.status-line{font-size:11px;margin-top:12px}.wrap{padding:0 13px 50px}.catalog-intro{padding:26px 2px 16px;display:block}.catalog-intro h2{font-size:25px}.catalog-intro p{margin-top:5px}.grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.thumb{aspect-ratio:1/1}.card{border-radius:13px}.card-body{padding:11px 11px 12px;gap:5px}.card-name{font-size:14px}.card-price{font-size:15px}.card-code{font-size:9px}.qty-row{margin-top:5px;padding-top:8px}.featured-pill,.variant-pill{top:8px;font-size:9px;padding:4px 7px}.stamp-out.small{font-size:20px}.modal-sheet{max-width:440px}.modal-body{padding:18px 20px 24px}}
-@media(max-width:360px){.grid{gap:8px}.card-body{padding:9px}.card-name{font-size:13px}.card-price{font-size:13px}}
+  :root {
+    --bg: #0b1220;
+    --bg-scan: #0e1626;
+    --surface: #121b2e;
+    --surface-2: #17233a;
+    --border: #253352;
+    --red: #e3350d;
+    --red-dim: #7a2413;
+    --yellow: #ffcb05;
+    --yellow-dim: #8a6c07;
+    --green: #4cd97b;
+    --green-dim: #1e5c3a;
+    --text: #f2efe2;
+    --text-dim: #8a93a6;
+    --text-faint: #5a6478;
+  }
+  * { box-sizing: border-box; }
+  html, body {
+    margin: 0;
+    background: var(--bg);
+    color: var(--text);
+    font-family: 'Kanit', sans-serif;
+    -webkit-font-smoothing: antialiased;
+  }
+  body {
+    min-height: 100vh;
+    background-image:
+      radial-gradient(circle at 12% 8%, rgba(255,203,5,0.06), transparent 40%),
+      radial-gradient(circle at 88% 92%, rgba(227,53,13,0.07), transparent 45%);
+  }
+  .wrap { max-width: 1080px; margin: 0 auto; padding: 0 16px 64px; }
 
-/* NEW EDITORIAL CATALOG LAYOUT */
-:root{--ink:#17152b;--muted:#77758b;--paper:#f5f3ff;--white:#fff;--line:#e9e5f4;--lime:#ffe36e;--green:#5944b8;--red:#e34f65;--soft:#f0edff}
-html,body{background:#f6f4fc;color:var(--ink)}
-.top{background:#211b49;padding:28px max(24px,calc((100vw - 1320px)/2)) 32px;min-height:270px;overflow:visible}
-.top:before{content:"";position:absolute;width:460px;height:460px;border:1px solid #ffffff18;border-radius:50%;right:7%;top:-260px;box-shadow:0 0 0 55px #ffffff08,0 0 0 110px #ffffff05}
-.top:after{content:"THE TRAINER'S COLLECTION";right:5%;top:36px;font-size:clamp(30px,6vw,78px);letter-spacing:-3px;color:#ffffff0b;max-width:600px;line-height:1.05;text-align:right}
-.brand-row{max-width:1320px}.ball{width:48px;height:48px;border:3px solid #fff;box-shadow:0 0 0 7px #ffffff15}.shop-name{font-size:27px!important;letter-spacing:-.7px!important}.shop-sub{font-size:10px;letter-spacing:2.7px;color:#c4bee9}
-.controls{max-width:1320px;margin:34px auto 0;padding:13px;background:#fff;border-radius:18px;box-shadow:0 18px 45px #100a332b;grid-template-columns:minmax(240px,1fr) 175px 175px 155px;gap:9px}
-.search-box:before{content:'⌕';top:2px;left:17px;color:#8c83ad}.search-box input,.sort-select,.toggle-stock{height:48px;background:#f7f6fb;color:#282341;border:1px solid #ebe7f4;border-radius:11px}.search-box input{font-size:14px;padding-left:46px}.search-box input::placeholder{color:#9994aa}.search-box input:focus,.sort-select:focus{border-color:#8b77e7;box-shadow:0 0 0 3px #8b77e71a}.toggle-stock{justify-content:center;font-weight:500}.toggle-stock input{accent-color:#6651c8}.sort-select{font-size:13px}.sort-select option{background:#fff;color:#211b49}
-.status-line{max-width:1320px;color:#d2cdef;margin-top:18px;font-size:12px}.wrap{max-width:1320px;padding:0 24px 80px}.catalog-intro{padding:46px 0 24px;align-items:center}.eyebrow{display:inline-flex;align-items:center;gap:8px;color:#705bd0;font-size:10px;letter-spacing:2px}.eyebrow:before{content:'';width:22px;height:2px;background:#f2c84b}.catalog-intro h2{font-size:36px;letter-spacing:-1.2px;margin-top:8px}.catalog-intro p{background:#fff;border:1px solid var(--line);padding:11px 16px;border-radius:99px;font-size:12px;box-shadow:0 5px 18px #30205d09}
-.grid{grid-template-columns:repeat(4,minmax(0,1fr));gap:22px}.card{border:0;border-radius:20px;box-shadow:0 8px 26px #30205d0c;position:relative}.card:hover{transform:translateY(-7px);box-shadow:0 20px 42px #30205d1c;border-color:transparent}.thumb{aspect-ratio:1.05/1;background:linear-gradient(135deg,#f0edff,#e9e4fa)}.thumb img{transition:transform .5s}.card:hover .thumb img{transform:scale(1.07)}.variant-pill{top:14px;left:14px;background:#211b49e8;border-radius:99px;padding:6px 12px;font-size:10px}.featured-pill{top:14px;right:14px;border-radius:99px;background:#ffe36e;padding:6px 12px;color:#282341}.card-body{padding:18px 19px 19px;gap:8px}.card-name{font-size:17px;font-weight:600;min-height:unset}.card-code{font-size:10px;color:#9a96a9;letter-spacing:1px}.card-price{font-size:21px;color:#5944b8;margin-top:2px}.sold-label{color:#9894a5}.qty-row{border-top:1px solid #f0edf6;padding-top:13px;margin-top:7px}.qty-readout{font-size:12px}.qty-in{color:#299b69}.qty-low{color:#bd8a25}.dot{width:7px;height:7px}.dot.on{background:#42bd86}.dot.on.low{background:#e9b74d}
-.modal-backdrop{background:#17112dcc}.modal-sheet{border-radius:26px}.modal-photo-wrap{background:#f0edff}.modal-body{padding:25px 28px 30px}.modal-variant-pill{border-radius:99px;background:#f0edff;color:#5944b8}.modal-name{font-size:27px}.modal-stat-value.price{color:#5944b8}
-.setup-panel{border-radius:24px;box-shadow:0 20px 55px #30205d13}.setup-panel button{background:#5944b8}.setup-link{background:#f0edff;color:#5944b8}
-@media(max-width:900px){.controls{grid-template-columns:minmax(180px,1fr) 1fr 1fr}.toggle-stock{grid-column:auto}.grid{grid-template-columns:repeat(3,minmax(0,1fr))}}
-@media(max-width:620px){.top{padding:20px 15px 24px;min-height:0}.top:after{right:3%;top:15px;font-size:37px;max-width:230px;letter-spacing:-2px}.top:before{width:250px;height:250px;right:-100px;top:-130px}.ball{width:40px;height:40px}.shop-name{font-size:21px!important}.controls{margin-top:26px;padding:9px;border-radius:15px;grid-template-columns:1fr 1fr;gap:7px}.search-box{grid-column:1/-1}.search-box input,.sort-select,.toggle-stock{height:43px}.toggle-stock{font-size:11px;padding:0 7px}.sort-select{font-size:11px;padding:0 7px}.status-line{margin-top:13px;font-size:10px}.wrap{padding:0 14px 55px}.catalog-intro{padding:32px 1px 19px;display:block}.catalog-intro h2{font-size:28px}.catalog-intro p{display:inline-block;margin-top:12px;padding:8px 12px;font-size:11px}.grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}.thumb{aspect-ratio:.94/1}.card{border-radius:16px}.card-body{padding:13px 13px 14px;gap:6px}.card-name{font-size:14px}.card-price{font-size:17px}.card-code{font-size:9px}.qty-row{padding-top:9px;margin-top:4px}.featured-pill,.variant-pill{top:9px;font-size:8px;padding:5px 8px}.stamp-out.small{font-size:18px}.modal-sheet{border-radius:22px}.modal-body{padding:19px 20px 24px}}
-@media(max-width:360px){.grid{gap:9px}.card-body{padding:10px}.card-price{font-size:15px}}
+  header.top {
+    position: sticky; top: 0; z-index: 20;
+    background: rgba(11,18,32,0.92);
+    backdrop-filter: blur(6px);
+    border-bottom: 1px solid var(--border);
+    padding: 14px 16px 12px;
+  }
+  .brand-row { display: flex; align-items: center; gap: 10px; max-width: 1080px; margin: 0 auto; }
+  .ball {
+    width: 26px; height: 26px; border-radius: 50%; flex: none;
+    background: linear-gradient(to bottom, var(--red) 0 48%, var(--surface) 48% 52%, var(--text) 52% 100%);
+    border: 2px solid var(--surface-2);
+    position: relative;
+  }
+  .ball::after {
+    content: ""; position: absolute; top: 50%; left: 50%; width: 8px; height: 8px;
+    background: var(--text); border-radius: 50%; transform: translate(-50%,-50%);
+    border: 1.5px solid var(--surface);
+  }
+  h1.shop-name {
+    font-family: 'Chonburi', 'Kanit', sans-serif;
+    font-size: 19px;
+    margin: 0;
+    color: var(--yellow);
+    letter-spacing: 0.3px;
+  }
+  .shop-sub { font-size: 11px; color: var(--text-faint); margin: 1px 0 0; letter-spacing: 1px; text-transform: uppercase; }
 
+  .controls { max-width: 1080px; margin: 12px auto 0; display: flex; gap: 8px; flex-wrap: wrap; }
+  .search-box {
+    flex: 1; min-width: 180px; position: relative;
+  }
+  .search-box input {
+    width: 100%; background: var(--surface); border: 1px solid var(--border); color: var(--text);
+    font-family: 'Kanit', sans-serif; font-size: 14px; padding: 10px 14px; border-radius: 10px;
+    outline: none;
+  }
+  .search-box input::placeholder { color: var(--text-faint); }
+  .search-box input:focus { border-color: var(--yellow-dim); }
+  .toggle-stock {
+    display: flex; align-items: center; gap: 8px; padding: 0 14px; border-radius: 10px;
+    background: var(--surface); border: 1px solid var(--border); font-size: 13px; color: var(--text-dim);
+    cursor: pointer; user-select: none; white-space: nowrap;
+  }
+  .toggle-stock input { accent-color: var(--yellow); }
+  .sort-select {
+    padding: 0 12px; border-radius: 10px; height: 40px;
+    background: var(--surface); border: 1px solid var(--border); color: var(--text);
+    font-family: 'Kanit', sans-serif; font-size: 13px; cursor: pointer; outline: none;
+  }
+  .sort-select:focus { border-color: var(--yellow-dim); }
 
-/* Compact product density: 6 cards per row on desktop */
-.wrap{max-width:1600px;padding-left:24px;padding-right:24px}
-.brand-row,.controls,.status-line{max-width:1600px}
-.grid{grid-template-columns:repeat(6,minmax(0,1fr));gap:14px}
-.thumb{aspect-ratio:1.12/1}
-.card{border-radius:15px}
-.card-body{padding:12px 13px 13px;gap:6px}
-.card-name{font-size:14px;line-height:1.3}
-.card-code{font-size:9px}
-.card-price{font-size:17px}
-.qty-row{padding-top:9px;margin-top:5px}
-.variant-pill,.featured-pill{top:10px;padding:5px 9px;font-size:9px}
-.stamp-out,.stamp-out.small{font-size:19px;padding:3px 12px;border-width:2px}
-.catalog-intro{padding:34px 0 18px}
-.catalog-intro h2{font-size:30px}
-@media(max-width:1150px){.grid{grid-template-columns:repeat(5,minmax(0,1fr));gap:13px}}
-@media(max-width:900px){.grid{grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}}
-@media(max-width:700px){.grid{grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}.wrap{padding-left:16px;padding-right:16px}.card-body{padding:10px}.card-name{font-size:13px}.card-price{font-size:15px}.thumb{aspect-ratio:1/1}}
-@media(max-width:520px){.grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}}
+  .status-line {
+    max-width: 1080px; margin: 14px auto 0; font-size: 12px; color: var(--text-faint);
+    display: flex; justify-content: space-between; align-items: center;
+  }
 
+  .grid {
+    display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 14px;
+    margin-top: 16px;
+  }
+  .card {
+    background: var(--surface); border: 1px solid var(--border); border-radius: 14px;
+    overflow: hidden; display: flex; flex-direction: column;
+  }
+  .thumb {
+    width: 100%; aspect-ratio: 1 / 1; background: var(--surface-2); position: relative; overflow: hidden;
+  }
+  .stamp-out {
+    position: absolute; top: 50%; left: 50%; z-index: 2;
+    transform: translate(-50%, -50%) rotate(-14deg);
+    border: 4px double var(--red);
+    border-radius: 6px;
+    padding: 2px 14px;
+    color: var(--red);
+    font-family: 'Chonburi', sans-serif;
+    font-size: 22px;
+    letter-spacing: 2px;
+    background: rgba(11, 18, 32, 0.35);
+    pointer-events: none;
+    white-space: nowrap;
+  }
+  .stamp-out.small { font-size: 35px; padding: 4px 13px; border-width: 7px; }
+  .modal-photo-wrap .stamp-out { font-size: 34px; padding: 4px 20px; }
+  .thumb img { width: 100%; height: 100%; object-fit: cover; display: block; }
+  .thumb.empty { display: flex; align-items: center; justify-content: center; }
+  .thumb.empty::before {
+    content: "?"; font-family: 'Chonburi', sans-serif; font-size: 30px; color: var(--text-faint);
+  }
+  .variant-pill {
+    position: absolute; top: 8px; left: 8px; font-size: 10px; padding: 3px 8px; border-radius: 999px;
+    background: rgba(11,18,32,0.82); color: var(--yellow); border: 1px solid var(--yellow-dim);
+    letter-spacing: 0.3px;
+  }
+  /* ป้าย "แนะนำ" — สินค้าที่ร้านปักไว้ให้โชว์ก่อน (ดู FeaturedModal.jsx ในแอปจัดการร้าน) */
+  .featured-pill {
+    position: absolute; top: 8px; right: 8px; z-index: 1; font-size: 10px; font-weight: 700; padding: 3px 8px;
+    border-radius: 999px; background: var(--yellow); color: #1a1400; letter-spacing: 0.3px;
+    display: flex; align-items: center; gap: 3px;
+  }
+  .card-body { padding: 10px 12px 12px; display: flex; flex-direction: column; gap: 6px; flex: 1; }
+  .card-name { font-size: 14px; font-weight: 500; line-height: 1.25; }
+  /* ป้ายรหัสสินค้า (เช่น "รหัส A014") — ให้ลูกค้าคัดลอก/พิมพ์ส่งกลับมาแทนการแคปหน้าจอ+อธิบายเป็นคำ ๆ */
+  .card-code { font-family: 'JetBrains Mono', monospace; font-size: 11px; font-weight: 600; color: var(--text-dim, #8a95ab); letter-spacing: 0.02em; }
+  .card-price { font-family: 'JetBrains Mono', monospace; font-size: 13px; font-weight: 700; color: var(--yellow); }
+  .qty-row { display: flex; align-items: center; justify-content: space-between; margin-top: auto; }
+  .qty-readout { font-family: 'JetBrains Mono', monospace; font-size: 13px; font-weight: 700; }
+  .qty-in { color: var(--green); }
+  .qty-out { color: var(--text-faint); }
+  .qty-low { color: var(--yellow); }
+  .qty-label { font-size: 10px; color: var(--text-faint); letter-spacing: 0.5px; }
+  .sold-label { font-size: 10px; color: var(--text-faint); letter-spacing: 0.2px; margin-top: 2px; }
+  .sold-label b { color: var(--text-dim); font-family: 'JetBrains Mono', monospace; }
+  .dots { display: flex; gap: 3px; }
+  .dot { width: 5px; height: 5px; border-radius: 50%; background: var(--border); }
+  .dot.on { background: var(--green); }
+  .dot.on.low { background: var(--yellow); }
 
-/* Theme switch: light / dark */
-.theme-toggle{margin-left:auto;display:inline-flex;align-items:center;gap:9px;padding:10px 15px;border:1px solid rgba(255,255,255,.24);border-radius:999px;background:rgba(255,255,255,.12);color:#fff;font:500 12px 'Kanit',sans-serif;cursor:pointer;white-space:nowrap;transition:.2s}
-.theme-toggle:hover{background:rgba(255,255,255,.22);transform:translateY(-1px)}
-.theme-icon{font-size:17px;line-height:1}
-body.dark-mode{--ink:#f0efff;--muted:#aaa8c2;--paper:#11101b;--white:#1d1b2b;--line:#343147;--green:#b7a8ff;--soft:#29263d;background:#11101b;color:#f0efff}
-body.dark-mode .top{background:#100e20}
-body.dark-mode .wrap{color:#f0efff}
-body.dark-mode .eyebrow{color:#b7a8ff}
-body.dark-mode .catalog-intro p,body.dark-mode .sold-label,body.dark-mode .qty-label{color:#aaa8c2}
-body.dark-mode .card{background:#1d1b2b;border-color:#343147;box-shadow:0 5px 18px #0005}
-body.dark-mode .card:hover{border-color:#7163b4;box-shadow:0 14px 28px #0008}
-body.dark-mode .thumb{background:#29263d}
-body.dark-mode .card-code{color:#aaa8c2}
-body.dark-mode .qty-row{border-top-color:#343147}
-body.dark-mode .dot{background:#454258}
-body.dark-mode .dot.on{background:#65c98d}
-body.dark-mode .stamp-out{background:rgba(20,18,30,.82)}
-body.dark-mode .setup-panel,body.dark-mode .modal-sheet{background:#1d1b2b;color:#f0efff;border-color:#343147}
-body.dark-mode .setup-panel p,body.dark-mode .modal-stat-label{color:#aaa8c2}
-body.dark-mode .setup-panel input{background:#11101b;color:#f0efff;border-color:#454258}
-body.dark-mode .setup-panel button{background:#7765d5}
-body.dark-mode .setup-link{background:#29263d;color:#c8bdff}
-body.dark-mode .modal-stat-row{border-top-color:#343147}
-body.dark-mode .modal-variant-pill{background:#29263d;color:#c8bdff}
-body.dark-mode .modal-photo-wrap{background:#29263d}
-body.dark-mode .error-state code{background:#1d1b2b;border-color:#343147;color:#f0efff}
-@media(max-width:520px){.theme-toggle{padding:8px 11px;gap:6px;font-size:11px}.theme-label{display:none}.theme-icon{font-size:19px}}
+  .empty-state, .error-state, .loading-state {
+    text-align: center; padding: 60px 20px; color: var(--text-dim);
+  }
+  .loading-state .scan {
+    width: 44px; height: 44px; margin: 0 auto 16px; border-radius: 50%;
+    border: 3px solid var(--border); border-top-color: var(--yellow);
+    animation: spin 0.9s linear infinite;
+  }
+  @keyframes spin { to { transform: rotate(360deg); } }
+  .error-state { color: var(--text-dim); }
+  .error-state code {
+    display: block; background: var(--surface); border: 1px solid var(--border); border-radius: 8px;
+    padding: 10px; margin-top: 10px; font-size: 11px; color: var(--text-faint); text-align: left;
+    overflow-wrap: break-word;
+  }
 
+  .setup-panel {
+    max-width: 480px; margin: 64px auto; background: var(--surface); border: 1px solid var(--border);
+    border-radius: 14px; padding: 24px;
+  }
+  .setup-panel h2 { font-family: 'Chonburi', sans-serif; font-size: 16px; color: var(--yellow); margin: 0 0 6px; }
+  .setup-panel p { font-size: 13px; color: var(--text-dim); line-height: 1.6; margin: 0 0 16px; }
+  .setup-panel input {
+    width: 100%; background: var(--surface-2); border: 1px solid var(--border); color: var(--text);
+    font-family: 'Kanit', sans-serif; font-size: 13px; padding: 10px 12px; border-radius: 8px; outline: none;
+    margin-bottom: 12px;
+  }
+  .setup-panel button {
+    width: 100%; background: var(--red); color: #fff; border: none; padding: 11px; border-radius: 8px;
+    font-family: 'Kanit', sans-serif; font-size: 14px; font-weight: 500; cursor: pointer;
+  }
+  .setup-panel button:active { transform: scale(0.98); }
+  .setup-link {
+    margin-top: 16px; padding: 12px; background: var(--surface-2); border-radius: 8px;
+    font-size: 11px; word-break: break-all; color: var(--green);
+  }
+  .setup-link-label { font-size: 11px; color: var(--text-faint); margin-bottom: 6px; }
 
-/* Google-like live search suggestions */
-.top{overflow:visible;z-index:10}
-.top:after{z-index:0}
-.brand-row{position:relative;z-index:2}
-.controls{position:relative;z-index:3}
-.status-line{position:relative;z-index:1;pointer-events:none}
-.search-box{z-index:20}
-.search-suggestions{display:none;position:absolute;left:0;right:0;top:calc(100% + 7px);padding:7px;background:#fff;color:#252238;border:1px solid #e7e2f1;border-radius:14px;box-shadow:0 16px 38px rgba(24,18,55,.2);z-index:100;max-height:340px;overflow:auto}
-.search-suggestions.open{display:block}
-.suggestion-item{display:flex;align-items:center;gap:12px;width:100%;padding:10px 12px;border:0;border-radius:9px;background:transparent;color:inherit;text-align:left;font:400 13px 'Kanit',sans-serif;cursor:pointer}
-.suggestion-item:hover,.suggestion-item.active{background:#f1eff9}
-.suggestion-icon{width:28px;height:28px;flex:none;border-radius:9px;background:#f0edff;color:#6651c8;display:grid;place-items:center;font-size:15px}
-.suggestion-copy{min-width:0;display:flex;flex-direction:column;line-height:1.35}
-.suggestion-name{font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.suggestion-meta{font-size:10px;color:#918ca3;margin-top:2px}
-.suggestion-empty{padding:13px;color:#888398;font-size:12px}
-body.dark-mode .search-suggestions{background:#211f31;color:#f0efff;border-color:#454158;box-shadow:0 16px 38px #0009}
-body.dark-mode .suggestion-item:hover,body.dark-mode .suggestion-item.active{background:#302c47}
-body.dark-mode .suggestion-icon{background:#393251;color:#c8bdff}
-body.dark-mode .suggestion-meta{color:#aaa8c2}
-@media(max-width:620px){.search-suggestions{max-height:280px}.suggestion-item{padding:9px 10px}}
+  .card { cursor: pointer; transition: border-color 0.15s; }
+  .card:hover { border-color: var(--yellow-dim); }
 
+  .modal-backdrop {
+    position: fixed; inset: 0; background: rgba(6,10,18,0.82); z-index: 50;
+    display: flex; align-items: flex-end; justify-content: center;
+  }
+  .modal-sheet {
+    width: 100%; max-width: 480px; max-height: 88vh; overflow-y: auto;
+    background: var(--surface); border: 1px solid var(--border); border-bottom: none;
+    border-radius: 20px 20px 0 0; padding-bottom: 24px;
+  }
+  @media (min-width: 560px) {
+    .modal-backdrop { align-items: center; }
+    .modal-sheet { border-radius: 18px; border-bottom: 1px solid var(--border); }
+  }
+  .modal-close {
+    position: absolute; top: 14px; right: 14px; width: 32px; height: 32px; border-radius: 50%;
+    background: rgba(6,10,18,0.65); border: 1px solid var(--border); color: var(--text);
+    font-size: 16px; line-height: 1; display: flex; align-items: center; justify-content: center;
+    cursor: pointer;
+  }
+  .modal-photo-wrap { position: relative; width: 100%; aspect-ratio: 1 / 1; background: var(--surface-2); }
+  .modal-photo-wrap img { width: 100%; height: 100%; object-fit: cover; display: block; }
+  .modal-photo-wrap.empty { display: flex; align-items: center; justify-content: center; }
+  .modal-photo-wrap.empty::before {
+    content: "?"; font-family: 'Chonburi', sans-serif; font-size: 56px; color: var(--text-faint);
+  }
+  .modal-body { padding: 20px 22px 0; }
+  .modal-variant-pill {
+    display: inline-block; font-size: 11px; padding: 4px 10px; border-radius: 999px;
+    background: rgba(255,203,5,0.1); color: var(--yellow); border: 1px solid var(--yellow-dim);
+    letter-spacing: 0.3px; margin-bottom: 10px;
+  }
+  .modal-name { font-family: 'Chonburi', sans-serif; font-size: 22px; color: var(--text); margin: 0 0 16px; }
+  .modal-stat-row {
+    display: flex; align-items: baseline; justify-content: space-between;
+    padding: 14px 0; border-top: 1px solid var(--border);
+  }
+  .modal-stat-label { font-size: 13px; color: var(--text-dim); }
+  .modal-stat-value { font-family: 'JetBrains Mono', monospace; font-size: 20px; font-weight: 700; }
+  .modal-stat-value.price { color: var(--yellow); }
+  .modal-stat-value.modal-code { color: var(--text); letter-spacing: 0.03em; }
 </style>
 </head>
 <body>
 
 <header class="top">
-  <div class="brand-row"><div class="ball" aria-hidden="true"></div><div><h1 class="shop-name" id="shopName">Pokémon GO Shop</h1><p class="shop-sub">THE TRAINER'S COLLECTION · รายการสินค้า</p></div><button class="theme-toggle" id="themeToggle" type="button" aria-label="เปลี่ยนธีม"><span class="theme-icon">☾</span><span class="theme-label">โหมดมืด</span></button></div>
+  <div class="brand-row">
+    <div class="ball" aria-hidden="true"></div>
+    <div>
+      <h1 class="shop-name" id="shopName">Pokémon GO Shop</h1>
+      <p class="shop-sub">รายการสินค้า</p>
+    </div>
+  </div>
   <div class="controls">
-    <div class="search-box"><input type="text" id="searchInput" placeholder="ค้นหาชื่อ Pokémon หรือรหัสสินค้า..." autocomplete="off" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="searchSuggestions"><div class="search-suggestions" id="searchSuggestions" role="listbox"></div></div>
-    <label class="toggle-stock"><input type="checkbox" id="onlyInStock"> เฉพาะที่มีของ</label>
-    <select class="sort-select" id="typeSelect"><option value="">ทุกประเภท</option></select>
-    <select class="sort-select" id="sortSelect"><option value="trending">สินค้าขายดี</option><option value="price_asc">ราคาน้อยไปมาก</option><option value="price_desc">ราคามากไปน้อย</option></select>
+    <div class="search-box">
+      <input type="text" id="searchInput" placeholder="ค้นหา Pokémon..." autocomplete="off">
+    </div>
+    <label class="toggle-stock">
+      <input type="checkbox" id="onlyInStock">
+      เฉพาะที่มีของ
+    </label>
+    <select class="sort-select" id="typeSelect">
+      <option value="">ทุกประเภท</option>
+    </select>
+    <select class="sort-select" id="sortSelect">
+      <option value="trending">มาแรง</option>
+      <option value="price_asc">ราคาน้อยไปมาก</option>
+      <option value="price_desc">ราคามากไปน้อย</option>
+    </select>
   </div>
   <div class="status-line" id="statusLine"></div>
 </header>
@@ -128,24 +279,6 @@ body.dark-mode .suggestion-meta{color:#aaa8c2}
 
 <script>
 (function () {
-  var themeButton = document.getElementById('themeToggle');
-  function applyTheme(mode) {
-    var dark = mode === 'dark';
-    document.body.classList.toggle('dark-mode', dark);
-    if (themeButton) {
-      themeButton.querySelector('.theme-icon').textContent = dark ? '☀' : '☾';
-      themeButton.querySelector('.theme-label').textContent = dark ? 'โหมดสว่าง' : 'โหมดมืด';
-      themeButton.setAttribute('aria-label', dark ? 'เปลี่ยนเป็นโหมดสว่าง' : 'เปลี่ยนเป็นโหมดมืด');
-    }
-  }
-  var savedTheme = localStorage.getItem('pgs_catalog_theme') || 'light';
-  applyTheme(savedTheme);
-  if (themeButton) themeButton.addEventListener('click', function () {
-    var next = document.body.classList.contains('dark-mode') ? 'light' : 'dark';
-    localStorage.setItem('pgs_catalog_theme', next);
-    applyTheme(next);
-  });
-
   var params = new URLSearchParams(window.location.search);
   var sheetId = params.get('sheet') || localStorage.getItem('pgs_catalog_sheet_id') || '';
 
@@ -353,92 +486,10 @@ body.dark-mode .suggestion-meta{color:#aaa8c2}
     var onlyInStock = document.getElementById('onlyInStock');
     var typeSelect = document.getElementById('typeSelect');
     var sortSelect = document.getElementById('sortSelect');
-    var suggestionBox = document.getElementById('searchSuggestions');
-    var suggestionItems = [];
-    var activeSuggestion = -1;
-    searchInput.addEventListener('input', function () { draw(); updateSuggestions(); });
-    searchInput.addEventListener('focus', updateSuggestions);
-    searchInput.addEventListener('keydown', function (e) {
-      if (!suggestionBox.classList.contains('open')) return;
-      if (e.key === 'ArrowDown') { e.preventDefault(); activeSuggestion = Math.min(activeSuggestion + 1, suggestionItems.length - 1); paintActiveSuggestion(); }
-      else if (e.key === 'ArrowUp') { e.preventDefault(); activeSuggestion = Math.max(activeSuggestion - 1, 0); paintActiveSuggestion(); }
-      else if (e.key === 'Escape') { closeSuggestions(); }
-      else if (e.key === 'Enter' && activeSuggestion >= 0 && suggestionItems[activeSuggestion]) {
-        e.preventDefault(); chooseSuggestion(suggestionItems[activeSuggestion]);
-      }
-    });
-    document.addEventListener('click', function (e) { if (!e.target.closest('.search-box')) closeSuggestions(); });
+    searchInput.addEventListener('input', draw);
     onlyInStock.addEventListener('change', draw);
     typeSelect.addEventListener('change', draw);
     sortSelect.addEventListener('change', draw);
-    draw();
-  }
-
-  function closeSuggestions() {
-    var box = document.getElementById('searchSuggestions');
-    var input = document.getElementById('searchInput');
-    if (box) { box.classList.remove('open'); box.innerHTML = ''; }
-    if (input) input.setAttribute('aria-expanded', 'false');
-    activeSuggestion = -1;
-  }
-
-  function updateSuggestions() {
-    var input = document.getElementById('searchInput');
-    var box = document.getElementById('searchSuggestions');
-    if (!input || !box || !allItems.length) return;
-    var q = input.value.trim().toLocaleLowerCase();
-    if (!q) { closeSuggestions(); return; }
-    var seen = {};
-    suggestionItems = [];
-    allItems.forEach(function (it) {
-      var name = String(it.name || '').trim();
-      var code = String(it.code || '').trim();
-      var nameMatch = name.toLocaleLowerCase().indexOf(q) !== -1;
-      var codeMatch = code.toLocaleLowerCase().indexOf(q) !== -1;
-      if (!nameMatch && !codeMatch) return;
-      var key = name.toLocaleLowerCase();
-      if (!key || seen[key]) return;
-      seen[key] = true;
-      suggestionItems.push({name:name, code:code, variant:it.variant || '', count:allItems.filter(function(x){return String(x.name||'').trim().toLocaleLowerCase()===key;}).length});
-    });
-    suggestionItems.sort(function(a,b){
-      var aq=a.name.toLocaleLowerCase().indexOf(q), bq=b.name.toLocaleLowerCase().indexOf(q);
-      if (aq===0 && bq!==0) return -1;
-      if (bq===0 && aq!==0) return 1;
-      return a.name.localeCompare(b.name,'th');
-    });
-    suggestionItems = suggestionItems.slice(0,8);
-    activeSuggestion = -1;
-    if (!suggestionItems.length) {
-      box.innerHTML = '<div class="suggestion-empty">ไม่พบชื่อ Pokémon ที่ตรงกัน</div>';
-    } else {
-      box.innerHTML = suggestionItems.map(function(item,i){
-        return '<button type="button" class="suggestion-item" role="option" aria-selected="false" data-suggestion="'+i+'">'+
-          '<span class="suggestion-icon">⌕</span><span class="suggestion-copy"><span class="suggestion-name">'+escapeHtml(item.name)+'</span><span class="suggestion-meta">'+escapeHtml(item.variant)+(item.code?' · รหัส '+escapeHtml(item.code):'')+'</span></span></button>';
-      }).join('');
-      box.querySelectorAll('.suggestion-item').forEach(function(btn){
-        btn.addEventListener('mousedown',function(e){e.preventDefault();});
-        btn.addEventListener('click',function(){chooseSuggestion(suggestionItems[Number(btn.getAttribute('data-suggestion'))]);});
-      });
-    }
-    box.classList.add('open');
-    input.setAttribute('aria-expanded','true');
-  }
-
-  function paintActiveSuggestion() {
-    var box = document.getElementById('searchSuggestions');
-    if (!box) return;
-    box.querySelectorAll('.suggestion-item').forEach(function(btn,i){
-      btn.classList.toggle('active',i===activeSuggestion);
-      btn.setAttribute('aria-selected',i===activeSuggestion?'true':'false');
-      if(i===activeSuggestion) btn.scrollIntoView({block:'nearest'});
-    });
-  }
-
-  function chooseSuggestion(item) {
-    if (!item) return;
-    document.getElementById('searchInput').value = item.name;
-    closeSuggestions();
     draw();
   }
 
@@ -450,7 +501,7 @@ body.dark-mode .suggestion-meta{color:#aaa8c2}
     var filtered = allItems.filter(function (it) {
       if (onlyStock && it.qty <= 0) return false;
       if (typeFilter && it.variant !== typeFilter) return false;
-      if (q && it.name.toLowerCase().indexOf(q) === -1 && String(it.code || '').toLowerCase().indexOf(q) === -1) return false;
+      if (q && it.name.toLowerCase().indexOf(q) === -1) return false;
       return true;
     });
     filtered = filtered.slice().sort(function (a, b) {
@@ -489,8 +540,7 @@ body.dark-mode .suggestion-meta{color:#aaa8c2}
 
     var itemsByKey = {};
     filtered.forEach(function (it, i) { itemsByKey[i] = it; });
-    var featuredCount = filtered.filter(function(it){ return it.featuredOrder != null && it.qty > 0; }).length;
-    root.innerHTML = '<section class="catalog-intro"><div><div class="eyebrow">THE COLLECTION</div><h2>เลือก Pokémon ที่ใช่</h2></div><p>แตะสินค้าที่สนใจเพื่อดูรายละเอียดเพิ่มเติม</p></section><div class="grid">' + filtered.map(function (it, i) { return cardHtml(it, i); }).join('') + '</div>';
+    root.innerHTML = '<div class="grid">' + filtered.map(function (it, i) { return cardHtml(it, i); }).join('') + '</div>';
     root.querySelectorAll('.card').forEach(function (el) {
       el.addEventListener('click', function () {
         var it = itemsByKey[el.getAttribute('data-key')];
@@ -503,15 +553,20 @@ body.dark-mode .suggestion-meta{color:#aaa8c2}
     return Number(n).toLocaleString('th-TH', { maximumFractionDigits: 0 });
   }
 
-  // แสดงราคาสูงสุดของสินค้านั้น เพื่อให้ลูกค้าเห็นราคาสูงสุดทันที
+  // ไม่มีไอดีไหนตั้งราคาไว้เลย -> คืนค่าว่าง (ไม่โชว์ราคา)
+  // ทุกไอดีตั้งราคาเท่ากัน -> โชว์ตัวเลขเดียว เช่น "60 บาท"
+  // ไอดีตั้งราคาไม่เท่ากัน -> โชว์เป็นช่วง เช่น "50-70 บาท"
+  // ใช้ค่าเฉลี่ยของช่วงราคา (min/max) เป็นตัวแทนราคาไว้เรียง — สินค้าที่ไม่มีราคาเลย
+  // จะถูกจัดไว้ท้ายสุดเสมอไม่ว่าจะเรียงทิศทางไหน (จัดการใน draw())
   function avgPrice(it) {
     if (it.minPrice === null) return null;
     return (it.minPrice + it.maxPrice) / 2;
   }
 
   function priceLabel(it) {
-    if (it.maxPrice === null) return '';
-    return fmtNumber(it.maxPrice) + ' บาท';
+    if (it.minPrice === null) return '';
+    if (it.minPrice === it.maxPrice) return fmtNumber(it.minPrice) + ' บาท';
+    return fmtNumber(it.minPrice) + '-' + fmtNumber(it.maxPrice) + ' บาท';
   }
 
   function cardHtml(it, key) {
