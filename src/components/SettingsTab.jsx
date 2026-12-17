@@ -6,20 +6,14 @@ import {
   FileDown,
   Printer,
   AlertTriangle,
-  Plus,
-  Pencil,
-  Check,
-  X,
-  Tag,
   ExternalLink,
   Copy,
 } from "lucide-react";
 import { spreadsheetUrl } from "../googleSync.js";
-import { fmtDate, daysBetween, isVariantInUse, genVariantKey } from "../utils.js";
+import { fmtDate, daysBetween } from "../utils.js";
 import ImageCropModal from "./ImageCropModal.jsx";
 import ShopLogo from "./ShopLogo.jsx";
 import SubHeader from "./SubHeader.jsx";
-import BulkPriceModal from "./BulkPriceModal.jsx";
 
 export default function SettingsTab({ data, setData, onBackup, onRestore, onExportExcel, onExportPDF, showToast, back, googleSyncing, googleStatus, onConnectGoogle, onSyncNow, onDisconnectGoogle, openTrash }) {
   const fileRef = useRef(null);
@@ -29,22 +23,6 @@ export default function SettingsTab({ data, setData, onBackup, onRestore, onExpo
   const [cropTarget, setCropTarget] = useState(null); // "logo" | "receiptBg"
   const [pinForm, setPinForm] = useState({ current: "", next: "", confirm: "", question: data.settings.pinQuestion || "", answer: "" });
   const hasPin = !!data.settings.pin;
-  const [bulkPriceOpen, setBulkPriceOpen] = useState(false);
-  const stockCount = data.gameAccounts.reduce((s, a) => s + (a.stock || []).length, 0);
-
-  // ปรับราคาสินค้าที่เลือกไว้พร้อมกันหลายรายการ (ข้ามได้ทุกไอดี) — updates: [{accountId, stockItemId, newPrice}]
-  // จากเมนู "ปรับราคาสินค้าทั้งหมด"; ไม่กระทบจำนวนคงเหลือหรือประวัติการเคลื่อนไหวสต๊อก
-  function applyBulkPriceChange(updates) {
-    setData(d => ({
-      ...d,
-      gameAccounts: d.gameAccounts.map(a => {
-        const forThisAccount = updates.filter(u => u.accountId === a.id);
-        if (forThisAccount.length === 0) return a;
-        const priceMap = new Map(forThisAccount.map(u => [u.stockItemId, u.newPrice]));
-        return { ...a, stock: (a.stock || []).map(s => priceMap.has(s.id) ? { ...s, price: priceMap.get(s.id) } : s) };
-      }),
-    }));
-  }
 
   function savePin() {
     if (hasPin && pinForm.current !== data.settings.pin) { showToast?.("รหัส PIN ปัจจุบันไม่ถูกต้อง"); return; }
@@ -75,39 +53,6 @@ export default function SettingsTab({ data, setData, onBackup, onRestore, onExpo
   const [clientIdInput, setClientIdInput] = useState(g.clientId || "");
   const connected = !!g.spreadsheetId;
 
-  // ---- ประเภท Pokémon (เพิ่ม/แก้ไข/ลบ) ----
-  const [newVariantLabel, setNewVariantLabel] = useState("");
-  const [newVariantEmoji, setNewVariantEmoji] = useState("");
-  const [editingVariantKey, setEditingVariantKey] = useState(null);
-  const [editVariantLabel, setEditVariantLabel] = useState("");
-  const [editVariantEmoji, setEditVariantEmoji] = useState("");
-
-  function addVariant() {
-    const label = newVariantLabel.trim();
-    if (!label) { showToast?.("กรุณากรอกชื่อประเภทก่อน"); return; }
-    const key = genVariantKey(label, (data.pokemonVariants || []).map(v => v.key));
-    setData(d => ({ ...d, pokemonVariants: [...(d.pokemonVariants || []), { key, label, emoji: newVariantEmoji.trim() || "⭐" }] }));
-    setNewVariantLabel(""); setNewVariantEmoji("");
-    showToast?.("เพิ่มประเภท Pokémon แล้ว");
-  }
-  function startEditVariant(v) {
-    setEditingVariantKey(v.key);
-    setEditVariantLabel(v.label);
-    setEditVariantEmoji(v.emoji);
-  }
-  function saveEditVariant() {
-    const label = editVariantLabel.trim();
-    if (!label) { showToast?.("กรุณากรอกชื่อประเภทก่อน"); return; }
-    setData(d => ({ ...d, pokemonVariants: (d.pokemonVariants || []).map(v => v.key === editingVariantKey ? { ...v, label, emoji: editVariantEmoji.trim() || v.emoji } : v) }));
-    setEditingVariantKey(null);
-    showToast?.("แก้ไขประเภทแล้ว");
-  }
-  function removeVariant(v) {
-    if (v.key === "normal") { showToast?.('ลบประเภท "ปกติ" ไม่ได้ เพราะเป็นค่าเริ่มต้นของระบบ'); return; }
-    if (isVariantInUse(data, v.key)) { showToast?.("ลบไม่ได้ — ยังมี Pokémon ที่ใช้ประเภทนี้อยู่ในออเดอร์หรือสต๊อก"); return; }
-    setData(d => ({ ...d, pokemonVariants: (d.pokemonVariants || []).filter(x => x.key !== v.key) }));
-    showToast?.("ลบประเภทแล้ว");
-  }
 
   function pickFile(e, target) {
     const file = e.target.files[0];
@@ -191,10 +136,6 @@ export default function SettingsTab({ data, setData, onBackup, onRestore, onExpo
       )}
       {cropSrc && cropTarget === "receiptBg" && (
         <ImageCropModal src={cropSrc} aspect={0.75} shape="rect" outputW={720} title="ปรับพื้นหลังใบเสร็จ" onCancel={handleCropCancel} onConfirm={handleCropConfirm} />
-      )}
-
-      {bulkPriceOpen && (
-        <BulkPriceModal data={data} onClose={() => setBulkPriceOpen(false)} onApply={applyBulkPriceChange} showToast={showToast} />
       )}
 
       <div className="pgs-sectiontitle">ล็อกแอปด้วย PIN</div>
@@ -313,48 +254,6 @@ export default function SettingsTab({ data, setData, onBackup, onRestore, onExpo
       <button className="pgs-btn pgs-btn-outline" style={{ width: "100%", marginBottom: 8, justifyContent: "flex-start" }} onClick={onExportExcel}><FileDown size={15} /> Export Excel (.xlsx)</button>
       <button className="pgs-btn pgs-btn-outline" style={{ width: "100%", marginBottom: 8, justifyContent: "flex-start" }} onClick={onExportPDF}><Printer size={15} /> Export PDF (พิมพ์ / บันทึกเป็น PDF)</button>
 
-      <div className="pgs-sectiontitle">จัดการราคาสินค้า</div>
-      <button
-        className="pgs-btn pgs-btn-outline" style={{ width: "100%", marginBottom: 8, justifyContent: "flex-start" }}
-        disabled={stockCount === 0}
-        onClick={() => setBulkPriceOpen(true)}
-      >
-        <Tag size={15} /> ปรับราคาสินค้าทั้งหมด {stockCount ? `(${stockCount} รายการ)` : ""}
-      </button>
-      <div style={{ fontSize: 10, color: "var(--muted)", marginBottom: 8 }}>เลือกสินค้าจากทุกไอดีที่ต้องการ แล้วปรับราคาพร้อมกันแบบเปอร์เซ็นต์หรือจำนวนเงิน ดูตัวอย่างราคาใหม่ก่อนยืนยันได้</div>
-
-      <div className="pgs-sectiontitle">ประเภท Pokémon</div>
-      <div className="pgs-card" style={{ marginBottom: 8 }}>
-        <div style={{ fontSize: 11, color: "var(--muted)", marginBottom: 10 }}>
-          ใช้ตอนเลือกชนิด Pokémon ในออเดอร์และสต๊อก (ปกติ, Shiny, Shadow ฯลฯ) — ลบไม่ได้ถ้ายังมี Pokémon ที่ใช้ประเภทนั้นอยู่
-        </div>
-        {(data.pokemonVariants || []).map(v => (
-          <div key={v.key} style={{ display: "flex", alignItems: "center", gap: 8, marginBottom: 8 }}>
-            {editingVariantKey === v.key ? (
-              <>
-                <input className="pgs-input" style={{ width: 48, textAlign: "center", padding: "8px 4px" }} value={editVariantEmoji} onChange={e => setEditVariantEmoji(e.target.value)} />
-                <input className="pgs-input" style={{ flex: 1 }} value={editVariantLabel} onChange={e => setEditVariantLabel(e.target.value)} />
-                <button className="pgs-iconbtn" onClick={saveEditVariant}><Check size={14} /></button>
-                <button className="pgs-iconbtn" onClick={() => setEditingVariantKey(null)}><X size={14} /></button>
-              </>
-            ) : (
-              <>
-                <span style={{ flex: 1, fontSize: 13 }}>
-                  {v.emoji} {v.label}
-                  {v.key === "normal" && <span style={{ color: "var(--muted)", fontSize: 10 }}> (ค่าเริ่มต้น)</span>}
-                </span>
-                <button className="pgs-iconbtn" onClick={() => startEditVariant(v)}><Pencil size={13} /></button>
-                <button className="pgs-iconbtn" onClick={() => removeVariant(v)}><Trash2 size={13} /></button>
-              </>
-            )}
-          </div>
-        ))}
-        <div style={{ display: "flex", gap: 8, marginTop: 4 }}>
-          <input className="pgs-input" style={{ width: 48, textAlign: "center", padding: "8px 4px" }} placeholder="🐾" value={newVariantEmoji} onChange={e => setNewVariantEmoji(e.target.value)} />
-          <input className="pgs-input" style={{ flex: 1 }} placeholder="เพิ่มประเภทใหม่ เช่น Costume" value={newVariantLabel} onChange={e => setNewVariantLabel(e.target.value)} />
-          <button className="pgs-btn pgs-btn-primary" style={{ padding: "8px 12px" }} onClick={addVariant}><Plus size={14} /></button>
-        </div>
-      </div>
 
       <div className="pgs-sectiontitle">สรุปฐานข้อมูล</div>
       <div className="pgs-card" style={{ fontSize: 12 }}>

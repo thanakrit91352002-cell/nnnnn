@@ -9,6 +9,8 @@ import {
   MoreHorizontal,
   Star,
   Trash2,
+  Tag,
+  Tags,
 } from "lucide-react";
 
 export default function BottomNav({ tab, setTab, onMore }) {
@@ -22,6 +24,8 @@ export default function BottomNav({ tab, setTab, onMore }) {
     { id: "settings", label: "ตั้งค่า", icon: Settings },
     { id: "featured", label: "สินค้าแนะนำ", icon: Star },
     { id: "trash", label: "ถังขยะ", icon: Trash2 },
+    { id: "bulkprice", label: "ปรับราคาสินค้า", icon: Tag },
+    { id: "pokemonvariants", label: "ประเภท Pokémon", icon: Tags },
   ];
 
   return (

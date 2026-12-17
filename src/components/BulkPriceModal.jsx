@@ -1,7 +1,6 @@
 import { useState, useMemo } from "react";
-import { Percent, Banknote, TrendingDown, TrendingUp, CheckSquare, Square, Search } from "lucide-react";
+import { Percent, Banknote, TrendingDown, TrendingUp, CheckSquare, Square, Search, ArrowLeft } from "lucide-react";
 import { clamp0, fmtMoney, variantLabel } from "../utils.js";
-import Modal from "./Modal.jsx";
 
 // เมนู "ปรับราคาสินค้าทั้งหมด" — จัดกลุ่มสต๊อกทุกไอดีตาม "รหัสสินค้า" (ชื่อ+ประเภทเดียวกัน
 // จากคนละไอดีจะมีรหัสเดียวกันเสมอ ดู ensureProductCode ใน utils.js) เพื่อให้ติ๊กเลือกครั้งเดียว
@@ -130,7 +129,11 @@ export default function BulkPriceModal({ data, onClose, onApply, showToast }) {
   }
 
   return (
-    <Modal title="ปรับราคาสินค้าทั้งหมด" onClose={onClose}>
+    <div className="pgs-scroll">
+      <div className="pgs-row" style={{ justifyContent: "flex-start", gap: 12, marginBottom: 20 }}>
+        <button type="button" className="pgs-btn pgs-btn-outline" onClick={onClose} style={{ padding: 9 }}><ArrowLeft size={16} /></button>
+        <h2 className="pgs-display" style={{ margin: 0, fontSize: 22 }}>ปรับราคาสินค้าทั้งหมด</h2>
+      </div>
       {!confirming ? (
         <>
           <div className="pgs-field">
@@ -273,6 +276,6 @@ export default function BulkPriceModal({ data, onClose, onApply, showToast }) {
           <button className="pgs-btn pgs-btn-outline" style={{ width: "100%" }} onClick={() => setConfirming(false)}>ย้อนกลับไปแก้ไข</button>
         </>
       )}
-    </Modal>
+    </div>
   );
 }
