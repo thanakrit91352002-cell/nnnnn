@@ -791,17 +791,28 @@ export default function App() {
             onQuickTrade={quickSetTradeStatus} onQuickUse={quickUseHire} onQuickHireStatus={quickSetHireStatus}
           />
         )}
+        {tab === "featured" && (
+          <FeaturedModal
+            data={data}
+            onClose={() => setTab("dashboard")}
+            onToggleFeatured={toggleFeaturedStock}
+            onReorder={reorderFeatured}
+          />
+        )}
+        {tab === "trash" && (
+          <TrashModal
+            data={data}
+            onClose={() => setTab("dashboard")}
+            onRestore={restoreFromTrash}
+            onPurge={purgeTrash}
+          />
+        )}
       </div>
       {moreOpen && (
         <MoreSheet
           onClose={() => setMoreOpen(false)}
           go={(t) => {
             setMoreOpen(false);
-            // "ถังขยะ" ไม่ใช่แท็บ (ไม่มี tab === "trash" ใน render ด้านบน) แต่เป็น modal เดียวกับที่
-            // SettingsTab เปิดผ่าน openTrash — เลยจัดการเป็นกรณีพิเศษตรงนี้แทนการ setTab
-            if (t === "trash") { setModal({ type: "trash" }); return; }
-            // "สินค้าแนะนำ" ก็ไม่ใช่แท็บเหมือนกัน (จัดการข้ามทุกไอดี) เลยเปิดเป็น modal แบบเดียวกับถังขยะ
-            if (t === "featured") { setModal({ type: "featured" }); return; }
             navigateTab(t);
           }}
         />
@@ -846,7 +857,7 @@ export default function App() {
             showToast={showToast} back={() => setTab("dashboard")}
             googleSyncing={googleSyncing} googleStatus={googleStatus}
             onConnectGoogle={connectGoogle} onSyncNow={() => runSync()} onDisconnectGoogle={disconnectGoogleAccount}
-            openTrash={() => setModal({ type: "trash" })}
+            openTrash={() => setTab("trash")}
           />
         </div>
       )}
@@ -888,14 +899,6 @@ export default function App() {
           onOpenStock={(account, item) => setModal({ type: "stock", mode: "edit", item, accountId: account.id })}
         />
       )}
-      {modal?.type === "featured" && (
-        <FeaturedModal
-          data={data}
-          onClose={() => setModal(null)}
-          onToggleFeatured={toggleFeaturedStock}
-          onReorder={reorderFeatured}
-        />
-      )}
       {modal?.type === "customer" && (
         <CustomerModal
           mode={modal.mode} item={modal.item}
@@ -918,14 +921,6 @@ export default function App() {
           editInvestment={modal.editInvestment}
           onSaveInvestment={(item) => { if (modal.editInvestment) updateInvestment(item); else saveInvestment(item); setModal(null); }}
           onSaveManual={(item) => { saveManualTx(item); setModal(null); }}
-        />
-      )}
-      {modal?.type === "trash" && (
-        <TrashModal
-          data={data}
-          onClose={() => setModal(null)}
-          onRestore={restoreFromTrash}
-          onPurge={purgeTrash}
         />
       )}
 
