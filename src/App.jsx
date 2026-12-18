@@ -28,7 +28,7 @@ import CustomerModal from "./components/CustomerModal.jsx";
 import DueSoonModal from "./components/DueSoonModal.jsx";
 import DebtModal from "./components/DebtModal.jsx";
 import CustomerDetail from "./components/CustomerDetail.jsx";
-import AccountsTab from "./components/AccountsTab.jsx";
+import AccountsTab from "./components/AccountsTab.jsx";\nimport StockTab from "./components/StockTab.jsx";
 import AccountModal from "./components/AccountModal.jsx";
 import AccountDetail from "./components/AccountDetail.jsx";
 import StockModal from "./components/StockModal.jsx";
@@ -851,6 +851,16 @@ export default function App() {
             openDetail={(a) => setDetail({ type: "account", item: a })}
             onMoveAccount={moveAccount}
             openCodeSearch={() => setModal({ type: "codesearch" })}
+            back={() => setTab("dashboard")}
+          />
+        </div>
+      )}
+      {tab === "stock" && (
+        <div className="pgs-scroll" style={{ position: "fixed", inset: "60px 0 74px 0", maxWidth: 430, margin: "0 auto", background: "var(--bg)", zIndex: 10 }}>
+          <StockTab
+            data={data}
+            openNew={(accountId) => setModal({ type: "stock", mode: "add", accountId })}
+            openEdit={(accountId, item) => setModal({ type: "stock", mode: "edit", item, accountId })}
             back={() => setTab("dashboard")}
           />
         </div>
