@@ -8,7 +8,7 @@ import {
   ChevronUp,
   ChevronDown,
 } from "lucide-react";
-import { fmtMoney, fmtMoneyExact, clamp0, orderIncomeValue } from "../utils.js";
+import { fmtMoney, fmtMoneyExact, orderIncomeValue } from "../utils.js";
 import EmptyState from "./EmptyState.jsx";
 import SubHeader from "./SubHeader.jsx";
 
@@ -24,10 +24,9 @@ export default function AccountsTab({ data, stats, openNew, openDetail, onMoveAc
   return (
     <div>
       <SubHeader title="ไอดีเกม" back={back} />
-      <div style={{ display: "grid", gridTemplateColumns: "repeat(3,minmax(0,1fr))", gap: 8, marginBottom: 12 }}>
-        <div className="pgs-statcard"><div style={{ color: "var(--muted)", fontSize: 10 }}>ไอดีทั้งหมด</div><strong className="pgs-mono" style={{ display: "block", fontSize: 19, marginTop: 5 }}>{data.gameAccounts.length}</strong></div>
-        <div className="pgs-statcard"><div style={{ color: "var(--muted)", fontSize: 10 }}>สินค้าในสต๊อก</div><strong className="pgs-mono" style={{ display: "block", fontSize: 19, marginTop: 5 }}>{stockUnits}</strong></div>
-        <div className="pgs-statcard"><div style={{ color: "var(--muted)", fontSize: 10 }}>ใกล้หมด</div><strong className="pgs-mono" style={{ display: "block", fontSize: 19, marginTop: 5, color: lowStockTotal ? "var(--red)" : "var(--green)" }}>{lowStockTotal}</strong></div>
+      <div className="pgs-statcard" style={{ marginBottom: 12 }}>
+        <div style={{ color: "var(--muted)", fontSize: 10 }}>ไอดีเกมทั้งหมด</div>
+        <strong className="pgs-mono" style={{ display: "block", fontSize: 19, marginTop: 5 }}>{data.gameAccounts.length}</strong>
       </div>
       <button className="pgs-btn pgs-btn-primary" style={{ width: "100%", marginBottom: 8 }} onClick={openNew}><Plus size={15} /> เพิ่มไอดีใหม่</button>
       {openCodeSearch && (
@@ -84,11 +83,6 @@ export default function AccountsTab({ data, stats, openNew, openDetail, onMoveAc
                 <div>รายรับ<br /><span className="pgs-mono" style={{ color: "var(--text)", fontSize: 12 }}>฿{fmtMoneyExact(income)}</span></div>
                 <div>Pokémon<br /><span className="pgs-mono" style={{ color: "var(--text)", fontSize: 12 }}>{pokemonCount}</span></div>
               </div>
-              {lowStock.length > 0 && (
-                <div className="pgs-badge" style={{ marginTop: 8, background: "rgba(255,84,112,0.15)", color: "var(--red)" }}>
-                  <AlertTriangle size={10} /> สต๊อกใกล้หมด {lowStock.length} รายการ
-                </div>
-              )}
             </div>
           </div>
         );
