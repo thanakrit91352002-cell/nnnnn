@@ -19,13 +19,31 @@ const DEFAULT_CATEGORIES = {
 };
 
 function identityOf(item) {
-  return [item.name, item.pokemonType, item.pokemonRarity, item.pokemonBackground]
+  return [item.name, item.pokemonType, item.pokemonRarity, item.pokemonBackground || "ไม่มีพื้นหลัง"]
     .map(v => String(v || "").trim().toLowerCase()).join("|");
 }
 
-function categorySummary(item) {
-  return [item.pokemonType, item.pokemonRarity, item.pokemonBackground]
-    .filter(Boolean).filter(v => v !== "ไม่มีพื้นหลัง");
+function categoryBadges(item) {
+  const values = [
+    { key: "type", label: item.pokemonType, background: item.pokemonType === "Shiny" ? "rgba(249, 115, 22, .16)" : "rgba(34, 197, 94, .16)", color: item.pokemonType === "Shiny" ? "#fb923c" : "#4ade80", border: item.pokemonType === "Shiny" ? "rgba(249,115,22,.3)" : "rgba(34,197,94,.3)" },
+    { key: "rarity", label: item.pokemonRarity, background: "rgba(59, 130, 246, .16)", color: "#60a5fa", border: "rgba(59,130,246,.3)" },
+    { key: "background", label: item.pokemonBackground || "ไม่มีพื้นหลัง", background: "rgba(148, 163, 184, .13)", color: "#cbd5e1", border: "rgba(148,163,184,.25)" },
+  ];
+  return values.filter(tag => Boolean(tag.label));
+}
+
+function CategoryBadges({ item, compact = false }) {
+  const badges = categoryBadges(item);
+  if (!badges.length) return <span style={{ color: "var(--muted)", fontSize: 10 }}>ไม่ระบุคุณสมบัติ</span>;
+  return (
+    <div style={{ display: "flex", flexWrap: "wrap", alignItems: "center", gap: 4, marginTop: compact ? 3 : 4 }}>
+      {badges.map(tag => (
+        <span key={tag.key} style={{ display: "inline-flex", alignItems: "center", borderRadius: 999, padding: compact ? "2px 6px" : "3px 7px", fontSize: compact ? 9 : 10, lineHeight: 1.35, fontWeight: 650, whiteSpace: "nowrap", background: tag.background, color: tag.color, border: `1px solid ${tag.border}` }}>
+          {tag.label}
+        </span>
+      ))}
+    </div>
+  );
 }
 
 export default function BulkPriceModal({ data, onClose, onApply, showToast }) {
@@ -53,7 +71,8 @@ export default function BulkPriceModal({ data, onClose, onApply, showToast }) {
   const groups = useMemo(() => {
     const map = new Map();
     allStock.forEach(item => {
-      const key = item.productCode || `identity:${identityOf(item)}`;
+      // แยกกลุ่มตามคุณสมบัติด้วย ป้องกันสินค้ารหัสเดียวกันแต่คนละรูปแบบถูกรวมเป็นรายการเดียว
+      const key = `${item.productCode || "no-code"}|${identityOf(item)}`;
       if (!map.has(key)) {
         map.set(key, {
           key,
@@ -61,7 +80,7 @@ export default function BulkPriceModal({ data, onClose, onApply, showToast }) {
           name: item.name || "(ไม่มีชื่อ Pokémon)",
           pokemonType: item.pokemonType || "",
           pokemonRarity: item.pokemonRarity || "",
-          pokemonBackground: item.pokemonBackground || "",
+          pokemonBackground: item.pokemonBackground || "ไม่มีพื้นหลัง",
           items: [],
         });
       }
@@ -201,7 +220,7 @@ export default function BulkPriceModal({ data, onClose, onApply, showToast }) {
             </div>
             <button type="button" className="pgs-btn pgs-btn-outline" onClick={toggleAllFiltered} disabled={!filteredGroups.length} style={{ padding: "6px 9px", fontSize: 11, flexShrink: 0 }}>
               {allFilteredSelected ? <CheckSquare size={13} /> : <Square size={13} />}
-              {allFilteredSelected ? "ยกเลิกที่แสดง" : "เลือกทั้งหมดที่แสดง"}
+              {allFilteredSelected ? "ยกเลิกที่แสดง" : "เลือกทั้งหมดตามตัวกรอง"}
             </button>
           </div>
 
@@ -209,16 +228,12 @@ export default function BulkPriceModal({ data, onClose, onApply, showToast }) {
             {filteredGroups.length === 0 ? (
               <div style={{ textAlign: "center", padding: 24, color: "var(--muted)", fontSize: 12 }}><Package size={22} style={{ marginBottom: 6, opacity: .6 }} /><div>ไม่พบสินค้าในเงื่อนไขนี้</div></div>
             ) : filteredGroups.map((group, index) => {
-              const tags = categorySummary(group);
               return (
                 <label key={group.key} style={{ display: "flex", alignItems: "center", gap: 10, padding: "11px 2px", borderBottom: index === filteredGroups.length - 1 ? 0 : "1px solid var(--border)", cursor: "pointer" }}>
                   <input type="checkbox" checked={selected.has(group.key)} onChange={() => toggleOne(group.key)} style={{ width: 17, height: 17, flexShrink: 0, accentColor: "var(--primary, #8b5cf6)" }} />
                   <div style={{ flex: 1, minWidth: 0 }}>
                     <div style={{ fontSize: 13, fontWeight: 650, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{group.name}</div>
-                    <div style={{ display: "flex", flexWrap: "wrap", gap: 4, marginTop: 4 }}>
-                      {group.pokemonType && <span className="pgs-chip" style={{ fontSize: 10, padding: "2px 6px" }}>{group.pokemonType}</span>}
-                      {tags.filter(tag => tag !== group.pokemonType).map(tag => <span key={tag} className="pgs-chip" style={{ fontSize: 10, padding: "2px 6px" }}>{tag}</span>)}
-                    </div>
+                    <CategoryBadges item={group} />
                     <div style={{ fontSize: 10, color: "var(--muted)", marginTop: 4 }}>{group.productCode || "ไม่มีรหัสสินค้า"} · {group.items.length} ชิ้นใน {new Set(group.items.map(item => item.accountId)).size} ไอดี</div>
                   </div>
                   <div className="pgs-mono" style={{ fontSize: 12, flexShrink: 0, textAlign: "right" }}>{priceRange(group.items)}<div style={{ fontSize: 9, color: "var(--muted)", fontFamily: "inherit" }}>บาท</div></div>
@@ -278,7 +293,7 @@ export default function BulkPriceModal({ data, onClose, onApply, showToast }) {
                 <div key={`${item.accountId}-${item.id}`} style={{ display: "flex", alignItems: "center", gap: 10, padding: "10px 0", borderBottom: index === selectedItems.length - 1 ? 0 : "1px solid var(--border)" }}>
                   <div style={{ flex: 1, minWidth: 0 }}>
                     <div style={{ fontSize: 12, fontWeight: 650, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{item.name || "(ไม่มีชื่อ Pokémon)"}</div>
-                    <div style={{ fontSize: 10, color: "var(--muted)", marginTop: 3 }}>{[item.pokemonType, item.pokemonRarity, item.pokemonBackground].filter(Boolean).filter(v => v !== "ไม่มีพื้นหลัง").join(" · ") || "ไม่ระบุคุณสมบัติ"}</div>
+                    <CategoryBadges item={item} compact />
                     <div style={{ fontSize: 10, color: "var(--muted)" }}>{item.accountName}</div>
                   </div>
                   <div style={{ textAlign: "right", flexShrink: 0 }}>
