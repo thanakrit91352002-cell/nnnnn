@@ -26,6 +26,7 @@ export function emptyData() {
     stockMovements: [],
     // ประเภท Pokémon (ปกติ/Shiny/Shadow ฯลฯ) — แก้ไข/เพิ่ม/ลบเองได้จากหน้าตั้งค่า
     pokemonVariants: defaultPokemonVariants(),
+    pokemonCategories: { type: ["ปกติ", "Shiny"], rarity: ["ตำนาน", "ไดแม็ก", "กิกะแม็ก"], background: ["ไม่มีพื้นหลัง"] },
     // ทะเบียนรหัสสินค้า (เช่น A014) — รหัสผูกกับ "ชนิดสินค้า" (ชื่อ+ประเภท) ไม่ใช่ไอดีใดไอดีหนึ่ง
     // สินค้าชื่อ+ประเภทเดียวกันจากคนละไอดีจะได้รหัสเดียวกันเสมอ ดู ensureProductCode()/findStockByProductCode()
     productCodes: [],
@@ -396,10 +397,31 @@ export function migrateData(parsed) {
   if (!Array.isArray(d.trash)) d.trash = [];
   if (!Array.isArray(d.stockMovements)) d.stockMovements = [];
   if (!Array.isArray(d.pokemonVariants) || d.pokemonVariants.length === 0) d.pokemonVariants = defaultPokemonVariants();
+  d.pokemonCategories = { type: ["ปกติ", "Shiny"], rarity: ["ตำนาน", "ไดแม็ก", "กิกะแม็ก"], background: ["ไม่มีพื้นหลัง"], ...(d.pokemonCategories || {}) };
+  for (const k of ["type", "rarity", "background"]) if (!Array.isArray(d.pokemonCategories[k])) d.pokemonCategories[k] = [];
   if (!Array.isArray(d.productCodes)) d.productCodes = [];
   // ของเก่าก่อนมีระบบสินค้าแนะนำจะไม่มี featuredOrder ในแต่ละ entry — เติมเป็น null (ไม่แนะนำ) ให้
   d.productCodes = d.productCodes.map(p => ({ featuredOrder: null, ...p }));
   return d;
+}
+
+// คุณสมบัติ Pokémon แบบ 3 หมวด (แต่ละหมวดเลือกได้หนึ่งค่า)
+export function pokemonAttributeKey(item = {}) {
+  if (item.pokemonType || item.pokemonRarity || item.pokemonBackground) {
+    return "attr:" + [item.pokemonType || "", item.pokemonRarity || "", item.pokemonBackground || "ไม่มีพื้นหลัง"].map(encodeURIComponent).join("|");
+  }
+  return (item.variants && item.variants[0]) || (item.pokemonVariants && item.pokemonVariants[0]) || "normal";
+}
+export function pokemonAttributeLabel(item = {}) {
+  if (item.pokemonType || item.pokemonRarity || item.pokemonBackground) {
+    return [item.pokemonType, item.pokemonRarity, item.pokemonBackground && item.pokemonBackground !== "ไม่มีพื้นหลัง" ? item.pokemonBackground : ""].filter(Boolean).join(" · ");
+  }
+  return "";
+}
+export function decodePokemonAttributeKey(key) {
+  if (!String(key || "").startsWith("attr:")) return null;
+  const parts = String(key).slice(5).split("|").map(v => { try { return decodeURIComponent(v); } catch { return v; } });
+  return { pokemonType: parts[0] || "", pokemonRarity: parts[1] || "", pokemonBackground: parts[2] || "ไม่มีพื้นหลัง" };
 }
 
 // คืน "รายการ key ของประเภท Pokémon" ที่มีอยู่จริงในสต๊อกสำหรับชื่อนี้ (เทียบชื่อแบบไม่สนตัวพิมพ์เล็ก-ใหญ่/เว้นวรรค)
@@ -419,6 +441,8 @@ export function variantKeysForPokemonName(data, name) {
 
 // หา label ของประเภท Pokémon จาก key (เผื่อกรณีหาไม่เจอ เช่นถูกลบไปแล้ว จะโชว์ key แทน)
 export function variantLabel(data, key) {
+  const attrs = decodePokemonAttributeKey(key);
+  if (attrs) return pokemonAttributeLabel(attrs);
   const v = (data.pokemonVariants || []).find(x => x.key === key);
   return v ? v.label : key;
 }

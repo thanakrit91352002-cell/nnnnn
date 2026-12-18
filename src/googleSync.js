@@ -360,7 +360,7 @@ function stockRows(a, featuredByCode) {
     return [
       a.name,
       s.name,
-      (s.variants || []).map((v) => VARIANT_LABELS[v] || v).filter(Boolean).join(", ") || "-",
+      ([s.pokemonType, s.pokemonRarity, s.pokemonBackground !== "ไม่มีพื้นหลัง" ? s.pokemonBackground : ""].filter(Boolean).join(" · ")) || (s.variants || []).map((v) => VARIANT_LABELS[v] || v).filter(Boolean).join(", ") || "-",
       Number(s.quantity) || 0,
       s.lowStockThreshold ?? "",
       s.photoDriveFileId ? driveImageFormula(s.photoDriveFileId) : "",

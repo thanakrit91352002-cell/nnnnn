@@ -701,7 +701,7 @@ export default function App() {
     const wb = XLSX.utils.book_new();
     const ordersSheet = data.orders.map(o => ({
       รหัสออเดอร์: o.code, ลูกค้า: custName(o.customerId), ไอดีที่ใช้: o.customerGameId || "", ประเภท: ORDER_TYPES[o.type]?.label,
-      Pokemon: o.pokemonName || "", ประเภทพิเศษ: (o.pokemonVariants || []).map(v => POKEMON_VARIANTS[v]?.label).filter(Boolean).join(", "),
+      Pokemon: o.pokemonName || "", ประเภทพิเศษ: [o.pokemonType, o.pokemonRarity, o.pokemonBackground !== "ไม่มีพื้นหลัง" ? o.pokemonBackground : ""].filter(Boolean).join(" · ") || (o.pokemonVariants || []).map(v => POKEMON_VARIANTS[v]?.label || v).join(", "),
       จำนวน: o.quantity || "", "ราคา / กำไรเติมเหรียญ": o.type === "topup_coin" ? orderIncomeValue(o) : o.price,
       ชำระแล้ว: o.type === "topup_coin" ? "" : (o.paymentStatus === "paid" ? o.price : (o.paidAmount || 0)),
       คงค้าง: o.type === "topup_coin" ? "" : orderBalance(o),
@@ -720,7 +720,7 @@ export default function App() {
     XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(accSheet), "GameAccounts");
     const stockRows = [];
     data.gameAccounts.forEach(a => (a.stock || []).forEach(s => stockRows.push({
-      ไอดี: a.name, Pokemon: s.name, ประเภทพิเศษ: (s.variants || []).map(v => POKEMON_VARIANTS[v]?.label).filter(Boolean).join(", "),
+      ไอดี: a.name, Pokemon: s.name, ประเภทพิเศษ: [s.pokemonType, s.pokemonRarity, s.pokemonBackground !== "ไม่มีพื้นหลัง" ? s.pokemonBackground : ""].filter(Boolean).join(" · ") || (s.variants || []).map(v => POKEMON_VARIANTS[v]?.label || v).join(", "),
       คงเหลือ: s.quantity, แจ้งเตือนเมื่อเหลือ: s.lowStockThreshold ?? 2, ราคาต่อตัว: s.price || 0, รหัสสินค้า: s.productCode || "",
     })));
     XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(stockRows), "Stock");
