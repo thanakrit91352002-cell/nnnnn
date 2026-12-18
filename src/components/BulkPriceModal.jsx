@@ -109,6 +109,10 @@ export default function BulkPriceModal({ data, onClose, onApply, showToast }) {
   }, [groups, filters, query]);
 
   const allFilteredSelected = filteredGroups.length > 0 && filteredGroups.every(group => selected.has(group.key));
+  const hasAttributeFilter = Boolean(filters.type || filters.rarity || filters.background);
+  const activeAttributeFilters = CATEGORY_FIELDS
+    .filter(category => filters[category.key])
+    .map(category => ({ key: category.key, title: category.title, value: filters[category.key] }));
   const selectedGroups = groups.filter(group => selected.has(group.key));
   const selectedItems = selectedGroups.flatMap(group => group.items);
   const numValue = Number(value) || 0;
@@ -212,6 +216,19 @@ export default function BulkPriceModal({ data, onClose, onApply, showToast }) {
                 </div>
               ))}
             </div>
+            {hasAttributeFilter && (
+              <div style={{ marginTop: 10, padding: "9px 10px", borderRadius: 10, border: "1px solid rgba(139,92,246,.28)", background: "rgba(139,92,246,.07)" }}>
+                <div style={{ fontSize: 10, color: "var(--muted)", marginBottom: 6, fontWeight: 650 }}>ชุดคุณสมบัติที่จะใช้กรอง (ต้องตรงกับทุกข้อที่เลือก)</div>
+                <div style={{ display: "flex", flexWrap: "wrap", gap: 5 }}>
+                  {activeAttributeFilters.map(filter => (
+                    <span key={filter.key} style={{ display: "inline-flex", alignItems: "center", gap: 4, borderRadius: 999, padding: "3px 8px", fontSize: 10, fontWeight: 700, color: "var(--text)", background: "var(--surface-2, rgba(255,255,255,.07))", border: "1px solid var(--border)" }}>
+                      {filter.value}
+                    </span>
+                  ))}
+                </div>
+                <div style={{ fontSize: 10, color: "var(--muted)", marginTop: 6 }}>ระบบจะเลือกเฉพาะสินค้าที่มีคุณสมบัติตรงกันทุกหมวดที่กำหนด ไม่กระทบชุดคุณสมบัติอื่น</div>
+              </div>
+            )}
           </div>
 
           <div className="pgs-row" style={{ alignItems: "center", gap: 8, marginBottom: 8 }}>
@@ -220,7 +237,7 @@ export default function BulkPriceModal({ data, onClose, onApply, showToast }) {
             </div>
             <button type="button" className="pgs-btn pgs-btn-outline" onClick={toggleAllFiltered} disabled={!filteredGroups.length} style={{ padding: "6px 9px", fontSize: 11, flexShrink: 0 }}>
               {allFilteredSelected ? <CheckSquare size={13} /> : <Square size={13} />}
-              {allFilteredSelected ? "ยกเลิกที่แสดง" : "เลือกทั้งหมดตามตัวกรอง"}
+              {allFilteredSelected ? "ยกเลิกที่เลือก" : hasAttributeFilter ? "เลือกทั้งหมดตามชุดคุณสมบัติ" : "เลือกทั้งหมดตามตัวกรอง"}
             </button>
           </div>
 
