@@ -49,9 +49,10 @@ export default function Dashboard({ data, stats, custName, accName, goTab, openD
 
   const daysSinceBackup = data.settings.lastBackupAt ? daysBetween(data.settings.lastBackupAt, new Date().toISOString()) : null;
   const spreadsheetId = data.settings?.google?.spreadsheetId;
-  const catalogUrl = spreadsheetId
-    ? `${window.location.origin}/catalog.html?sheet=${encodeURIComponent(spreadsheetId)}`
-    : null;
+  // Resolve relative to the app URL so the catalog also works when deployed
+  // under a sub-path (for example GitHub Pages project sites).
+  const catalogUrl = new URL("catalog.html", window.location.href);
+  if (spreadsheetId) catalogUrl.searchParams.set("sheet", spreadsheetId);
   const needsBackup = daysSinceBackup === null ? data.orders.length + data.customers.length > 0 : daysSinceBackup >= 7;
   const moneyColor = profit >= 0 ? "var(--green)" : "var(--red)";
 
@@ -76,15 +77,16 @@ export default function Dashboard({ data, stats, custName, accName, goTab, openD
             <button onClick={() => goTab("orders")} className="pgs-btn pgs-btn-primary" style={{ fontSize: 12, padding: "9px 13px" }}>
               <ShoppingBag size={14} /> ดูออเดอร์
             </button>
-            <button
-              onClick={() => catalogUrl && window.open(catalogUrl, "_blank", "noopener,noreferrer")}
-              disabled={!catalogUrl}
-              title={catalogUrl ? "เปิดหน้าแสดงสินค้า" : "กรุณาเชื่อมต่อ Google Sheets ก่อน"}
+            <a
+              href={catalogUrl.toString()}
+              target="_blank"
+              rel="noopener noreferrer"
+              title={spreadsheetId ? "เปิดหน้าแสดงสินค้า" : "เปิดหน้าแคตตาล็อกเพื่อตั้งค่า Google Sheets"}
               className="pgs-btn pgs-btn-outline"
-              style={{ fontSize: 12, padding: "9px 13px", opacity: catalogUrl ? 1 : 0.55, cursor: catalogUrl ? "pointer" : "not-allowed" }}
+              style={{ fontSize: 12, padding: "9px 13px", textDecoration: "none" }}
             >
               <ExternalLink size={14} /> ดูสินค้า
-            </button>
+            </a>
             <button onClick={() => goTab("accounts")} className="pgs-btn pgs-btn-outline" style={{ fontSize: 12, padding: "9px 13px" }}>
               <Package size={14} /> จัดการสต๊อก
             </button>
