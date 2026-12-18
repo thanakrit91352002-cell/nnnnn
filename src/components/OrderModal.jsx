@@ -8,10 +8,10 @@ import {
   Minus,
 } from "lucide-react";
 import { ORDER_TYPES, PAYMENT_STATUS, TRADE_STATUS, HIRE_MODES, HIRE_STATUS } from "../constants.js";
-import { genId, fmtMoney, fmtMoneyExact, fmtDate, clamp0, variantLabel, getOrderPayments, orderPaidTotal, roundMoney } from "../utils.js";
+import { genId, fmtMoney, fmtMoneyExact, fmtDate, clamp0, variantLabel, pokemonAttributeKey, getOrderPayments, orderPaidTotal, roundMoney } from "../utils.js";
 import Modal from "./Modal.jsx";
 import EmptyState from "./EmptyState.jsx";
-import VariantChips from "./VariantChips.jsx";
+import PokemonAttributeSelector from "./PokemonAttributeSelector.jsx";
 import RoundsEditor from "./RoundsEditor.jsx";
 import ProofImagePicker from "./ProofImagePicker.jsx";
 import SearchSelect from "./SearchSelect.jsx";
@@ -32,7 +32,7 @@ function computeHireTotal(form) {
 export default function OrderModal({ data, mode, item, onClose, onSave, onCancel, onRestore, onDelete, onReceipt }) {
   const [form, setForm] = useState(item || {
     id: genId(), customerId: data.customers[0]?.id || "", customerGameId: data.customers[0]?.gameIds?.[0]?.value || "",
-    type: "sell_pokemon", pokemonName: "", pokemonVariants: ["normal"], quantity: 1, stockItemId: null,
+    type: "sell_pokemon", pokemonName: "", pokemonVariants: ["normal"], pokemonType: "ปกติ", pokemonRarity: "", pokemonBackground: "ไม่มีพื้นหลัง", quantity: 1, stockItemId: null,
     price: "", unitPrice: "", sourceAccountId: data.gameAccounts[0]?.id || "",
     paymentStatus: "pending", paidAmount: 0, tradeStatus: "waiting",
     hireMode: "anytime", rounds: [], hireTotal: 1, hireUsed: 0, hireStatus: "ongoing",
@@ -52,7 +52,7 @@ export default function OrderModal({ data, mode, item, onClose, onSave, onCancel
   // การเลือก Pokémon จริงหรือไม่ — ใช้แก้บั๊ก: ออเดอร์เก่า (เช่นจากการกู้คืน backup) ที่ชื่อ Pokémon ไม่ตรงกับ
   // สต๊อกปัจจุบันของไอดีนั้นแล้ว (สต๊อกถูกลบ/เปลี่ยนชื่อไปตามเวลา) จะกดบันทึกไม่ได้เลยแม้แก้ไขแค่สถานะชำระ/เทรด
   // ทั้งที่ไม่ได้ไปแก้ตัว Pokémon เลย — ถ้าตัวตนยังเหมือนตอนเปิดฟอร์มมา ก็ไม่ต้องบังคับให้ตรงกับสต๊อกสดอีก
-  const originalIdentityRef = useRef(item ? { pokemonName: item.pokemonName, stockItemId: item.stockItemId ?? null, pokemonVariants: item.pokemonVariants || [] } : null);
+  const originalIdentityRef = useRef(item ? { pokemonName: item.pokemonName, stockItemId: item.stockItemId ?? null, pokemonVariants: item.pokemonVariants || [], pokemonType: item.pokemonType, pokemonRarity: item.pokemonRarity, pokemonBackground: item.pokemonBackground } : null);
   const isSell = form.type === "sell_pokemon";
   const isCoinTopup = form.type === "topup_coin";
   const isFarm = form.type === "hire_farm";
@@ -70,11 +70,9 @@ export default function OrderModal({ data, mode, item, onClose, onSave, onCancel
   const matchedVariantKeys = Array.from(new Set(
     stockOptions
       .filter(s => (s.name || "").trim().toLowerCase() === trimmedName.toLowerCase())
-      .flatMap(s => (s.variants && s.variants.length ? s.variants : ["normal"]))
+      .map(s => pokemonAttributeKey(s))
   ));
-  const variantOptionsForForm = matchedVariantKeys.length
-    ? data.pokemonVariants.filter(v => matchedVariantKeys.includes(v.key))
-    : [];
+
 
   // จัดกลุ่มรายการสต๊อกตามชื่อ (ตัวพิมพ์เล็ก-ใหญ่ไม่นับต่างกัน) เพื่อไม่ให้ชื่อซ้ำโผล่หลายแถวในดรอปดาวน์
   // — แต่ละกลุ่มอาจมีหลาย stock row ที่เป็นคนละ variant/สี ของ Pokémon ตัวเดียวกัน
@@ -102,11 +100,10 @@ export default function OrderModal({ data, mode, item, onClose, onSave, onCancel
   useEffect(() => {
     if (skipVariantResetRef.current) { skipVariantResetRef.current = false; return; }
     if (!isSell || form.stockItemId) return;
-    const allowedKeys = variantOptionsForForm.map(v => v.key);
-    if (allowedKeys.length === 0) {
-      if ((form.pokemonVariants || []).length > 0) set("pokemonVariants", []);
-    } else if (!(form.pokemonVariants || []).every(v => allowedKeys.includes(v))) {
-      set("pokemonVariants", [allowedKeys[0]]);
+    if (matchedVariantKeys.length === 0) setForm(f => ({ ...f, pokemonType: "", pokemonRarity: "", pokemonBackground: "", pokemonVariants: [] }));
+    else if (!matchedVariantKeys.includes(pokemonAttributeKey(form))) {
+      const stockMatch = stockOptions.find(s => (s.name || "").trim().toLowerCase() === trimmedName.toLowerCase());
+      if (stockMatch) setForm(f => ({ ...f, pokemonType: stockMatch.pokemonType || "", pokemonRarity: stockMatch.pokemonRarity || "", pokemonBackground: stockMatch.pokemonBackground || "ไม่มีพื้นหลัง", pokemonVariants: [pokemonAttributeKey(stockMatch)] }));
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [form.pokemonName]);
@@ -136,7 +133,8 @@ export default function OrderModal({ data, mode, item, onClose, onSave, onCancel
     // ดึงราคาล่าสุดที่เคยบันทึกไว้กับสินค้าชิ้นนี้มาใส่ให้อัตโนมัติ (แก้ไขต่อได้ แต่ยังบังคับต้องมีค่าอยู่ดี)
     setForm(f => ({
       ...f, stockItemId: stockId, pokemonName: s.name,
-      pokemonVariants: s.variants && s.variants.length ? s.variants : ["normal"],
+      pokemonType: s.pokemonType || "", pokemonRarity: s.pokemonRarity || "", pokemonBackground: s.pokemonBackground || "ไม่มีพื้นหลัง",
+      pokemonVariants: [pokemonAttributeKey(s)],
       unitPrice: s.price ? String(s.price) : f.unitPrice,
     }));
   }
@@ -208,12 +206,13 @@ export default function OrderModal({ data, mode, item, onClose, onSave, onCancel
   const identityUnchangedFromOriginal = !!originalIdentityRef.current
     && form.pokemonName === originalIdentityRef.current.pokemonName
     && (form.stockItemId ?? null) === originalIdentityRef.current.stockItemId
-    && JSON.stringify(form.pokemonVariants || []) === JSON.stringify(originalIdentityRef.current.pokemonVariants);
+    && JSON.stringify(form.pokemonVariants || []) === JSON.stringify(originalIdentityRef.current.pokemonVariants)
+    && form.pokemonType === originalIdentityRef.current.pokemonType && form.pokemonRarity === originalIdentityRef.current.pokemonRarity && form.pokemonBackground === originalIdentityRef.current.pokemonBackground;
 
   // กันบันทึกออเดอร์ที่ข้อมูลไม่ครบ: ต้องมีลูกค้า, ถ้าเป็นออเดอร์ "ขาย" ชื่อ Pokémon ต้องมีของในสต๊อกจริง
   // (ยกเว้นกรณีข้างต้น), ถ้าเป็น "จ้างฟามทั่วไป" ต้องกรอกรายการฟามมาก่อน (ไม่งั้นจะไม่รู้ว่าจ้างฟามอะไร)
   const canSubmit = !!form.customerId
-    && (!isSell || identityUnchangedFromOriginal || (matchedVariantKeys.length > 0 && Number(form.unitPrice) > 0))
+    && (!isSell || identityUnchangedFromOriginal || (matchedVariantKeys.includes(pokemonAttributeKey(form)) && Number(form.unitPrice) > 0))
     && (!isFarm || (form.farmItems || "").trim().length > 0)
     && (!isCoinTopup || (!!String(form.customerGameId || "").trim() && Number(form.price) > 0 && Number(form.topupCost) >= 0 && form.topupCost !== ""));
 
@@ -342,7 +341,7 @@ export default function OrderModal({ data, mode, item, onClose, onSave, onCancel
                         className={"pgs-chip" + (form.stockItemId === it.id ? " active" : "")}
                         onClick={() => pickStock(it.id)}
                       >
-                        {(it.variants && it.variants.length ? it.variants : ["normal"]).map(vk => variantLabel(data, vk)).join(", ")} · เหลือ {it.quantity}
+                        {variantLabel(data, pokemonAttributeKey(it))} · เหลือ {it.quantity}
                       </button>
                     ))}
                   </div>
@@ -355,8 +354,7 @@ export default function OrderModal({ data, mode, item, onClose, onSave, onCancel
             </div>
           </div>
           <div className="pgs-field">
-            <label className="pgs-label">ประเภท Pokémon</label>
-            <VariantChips value={form.pokemonVariants} onChange={(v) => set("pokemonVariants", v)} variants={variantOptionsForForm} disabled={!!form.stockItemId || matchedVariantKeys.length === 0} />
+            <PokemonAttributeSelector data={data} value={form} onChange={(attrs) => setForm(f => ({ ...f, ...attrs, pokemonVariants: [pokemonAttributeKey({ ...f, ...attrs })] }))} disabled={!!form.stockItemId || matchedVariantKeys.length === 0} />
             {form.stockItemId ? (
               <div style={{ fontSize: 11, color: "var(--muted)", marginTop: 6 }}>
                 ล็อกตามรายการสต๊อกที่เลือก — ถ้าต้องการชนิดอื่น ให้เปลี่ยนตัวเลือก "เลือกจากสต๊อก" ด้านบน หรือเลือก "กรอกเอง (ไม่ตัดสต๊อก)" ก่อน

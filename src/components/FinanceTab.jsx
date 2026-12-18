@@ -116,7 +116,7 @@ export default function FinanceTab({ data, stats, custName, accName, openNew, ba
       </div>
       {ledger.length === 0 ? <EmptyState text="ยังไม่มีรายการในช่วงเวลาที่เลือก" /> : ledger.map(r => {
         const o = r.order;
-        const variantNames = (o?.pokemonVariants || []).map(key => data.pokemonVariants?.find(v => v.key === key)?.label || key).join(", ");
+        const variantNames = [o?.pokemonType, o?.pokemonRarity, o?.pokemonBackground !== "ไม่มีพื้นหลัง" ? o?.pokemonBackground : ""].filter(Boolean).join(" · ") || (o?.pokemonVariants || []).join(", ");
         const paymentStatus = o?.paymentStatus === "paid" ? "ชำระครบ" : o?.paymentStatus === "partial" ? "ชำระบางส่วน" : "ค้างชำระ";
         const tradeStatus = o?.tradeStatus === "traded" ? "เทรดแล้ว" : o?.tradeStatus === "three_hearts" ? "ทำ 3 ใจ" : "รอเทรด";
         return (
@@ -146,7 +146,7 @@ export default function FinanceTab({ data, stats, custName, accName, openNew, ba
       {selectedEntry && (() => {
         const r = selectedEntry;
         const o = r.order;
-        const variantNames = (o?.pokemonVariants || []).map(key => data.pokemonVariants?.find(v => v.key === key)?.label || key).join(", ");
+        const variantNames = [o?.pokemonType, o?.pokemonRarity, o?.pokemonBackground !== "ไม่มีพื้นหลัง" ? o?.pokemonBackground : ""].filter(Boolean).join(" · ") || (o?.pokemonVariants || []).join(", ");
         const paymentStatus = o?.paymentStatus === "paid" ? "ชำระครบ" : o?.paymentStatus === "partial" ? "ชำระบางส่วน" : "ค้างชำระ";
         const tradeStatus = o?.tradeStatus === "traded" ? "เทรดแล้ว" : o?.tradeStatus === "three_hearts" ? "ทำ 3 ใจ" : "รอเทรด";
         return (

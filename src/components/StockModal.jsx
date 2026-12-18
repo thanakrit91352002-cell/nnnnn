@@ -5,12 +5,12 @@ import {
 } from "lucide-react";
 import { genId, clamp0, uniquePokemonNames, variantLabel, findMatchingStock, lookupProductCode, STOCK_PHOTO_SIZE_CHOICES } from "../utils.js";
 import Modal from "./Modal.jsx";
-import VariantChips from "./VariantChips.jsx";
+import PokemonAttributeSelector, { pokemonAttributeKey } from "./PokemonAttributeSelector.jsx";
 import ProofImagePicker from "./ProofImagePicker.jsx";
 import StockMovementHistory from "./StockMovementHistory.jsx";
 
 export default function StockModal({ mode, item, data, onClose, onSave, onDelete, isFeatured, onToggleFeatured }) {
-  const [form, setForm] = useState(item || { id: genId(), name: "", variants: ["normal"], quantity: 1, lowStockThreshold: 2, photoDataUrl: "", price: 0 });
+  const [form, setForm] = useState(item || { id: genId(), name: "", pokemonType: "ปกติ", pokemonRarity: "", pokemonBackground: "ไม่มีพื้นหลัง", variants: ["normal"], quantity: 1, lowStockThreshold: 2, photoDataUrl: "", price: 0 });
   const [confirmDelete, setConfirmDelete] = useState(false);
   const [dismissedKey, setDismissedKey] = useState(null);
   const set = (k, v) => setForm(f => ({ ...f, [k]: v }));
@@ -19,12 +19,12 @@ export default function StockModal({ mode, item, data, onClose, onSave, onDelete
   // รหัสสินค้า (เช่น A014) — ผูกกับ "ชื่อ+ประเภท" ไม่ใช่ไอดีนี้โดยเฉพาะ ถ้าแก้ไขของเดิมอยู่แล้วก็ใช้รหัสเดิม
   // ที่ติดมากับ item, ถ้าเป็นการเพิ่มใหม่จะพรีวิวว่าชื่อ+ประเภทนี้เคยมีรหัสจากไอดีอื่นหรือยัง (ยังไม่สร้างจริง
   // จนกว่าจะกดบันทึก — รหัสจริงถูกสร้าง/ผูกใน saveStock() ที่ App.jsx)
-  const previewVariantKey = form.variants?.[0];
+  const previewVariantKey = pokemonAttributeKey(form);
   const productCodePreview = item?.productCode || lookupProductCode(data, form.name, previewVariantKey);
 
   // ชื่อ+ประเภทเดียวกันแต่คนละไอดี มักใช้รูปสินค้าเดียวกัน — เจอของเดิมที่มีรูปอยู่แล้ว
   // ก็เสนอให้กดใช้รูปนั้นซ้ำได้เลย ไม่ต้องอัป/ครอปใหม่ทุกครั้ง
-  const variantKey = form.variants?.[0];
+  const variantKey = pokemonAttributeKey(form);
   const matchKey = `${(form.name || "").trim().toLowerCase()}|${variantKey || ""}`;
   const match = useMemo(
     () => findMatchingStock(data, form.name, variantKey, form.id),
@@ -80,10 +80,9 @@ export default function StockModal({ mode, item, data, onClose, onSave, onDelete
         </datalist>
       </div>
       <div className="pgs-field">
-        <label className="pgs-label">ประเภท (เลือกได้ 1 ชนิดต่อรายการ)</label>
-        <VariantChips value={form.variants} onChange={(v) => set("variants", v)} variants={data.pokemonVariants} multi={false} />
+        <PokemonAttributeSelector data={data} value={form} onChange={(attrs) => setForm(f => ({ ...f, ...attrs, variants: [pokemonAttributeKey({ ...f, ...attrs })] }))} />
         <div style={{ fontSize: 11, color: "var(--muted)", marginTop: 6 }}>
-          Pokémon ตัวเดียวกันแต่คนละชนิด (เช่น ปกติ กับ Shiny) จำนวนคงเหลือมักไม่เท่ากัน — ให้เพิ่มเป็นรายการสต๊อกแยกกันสำหรับแต่ละชนิด
+          แต่ละหมวดเลือกได้ 1 อย่าง สามารถเว้นความแรร์ได้ และสินค้าแต่ละรูปแบบจะนับสต๊อกแยกกัน
         </div>
       </div>
       <div style={{ display: "flex", gap: 10 }}>
@@ -117,7 +116,7 @@ export default function StockModal({ mode, item, data, onClose, onSave, onDelete
       <button
         className="pgs-btn pgs-btn-primary" style={{ width: "100%", marginBottom: onDelete ? 8 : 0 }}
         disabled={!form.name}
-        onClick={() => form.name && onSave({ ...form, quantity: clamp0(form.quantity), lowStockThreshold: clamp0(form.lowStockThreshold), price: clamp0(form.price) })}
+        onClick={() => form.name && onSave({ ...form, variants: [pokemonAttributeKey(form)], quantity: clamp0(form.quantity), lowStockThreshold: clamp0(form.lowStockThreshold), price: clamp0(form.price) })}
       >บันทึก</button>
       {onDelete && (
         !confirmDelete ? (
