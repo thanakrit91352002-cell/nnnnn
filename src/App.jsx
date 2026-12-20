@@ -29,6 +29,7 @@ import DueSoonModal from "./components/DueSoonModal.jsx";
 import DebtModal from "./components/DebtModal.jsx";
 import CustomerDetail from "./components/CustomerDetail.jsx";
 import AccountsTab from "./components/AccountsTab.jsx";
+import StockTab from "./components/StockTab.jsx";
 import AccountModal from "./components/AccountModal.jsx";
 import AccountDetail from "./components/AccountDetail.jsx";
 import StockModal from "./components/StockModal.jsx";
@@ -855,6 +856,16 @@ export default function App() {
           />
         </div>
       )}
+      {tab === "stock" && (
+        <div className="pgs-scroll" style={{ position: "fixed", inset: "60px 0 74px 0", maxWidth: 430, margin: "0 auto", background: "var(--bg)", zIndex: 10 }}>
+          <StockTab
+            data={data}
+            openNew={(accountId) => setModal({ type: "stock", mode: "add", accountId })}
+            openEdit={(accountId, item) => setModal({ type: "stock", mode: "edit", item, accountId })}
+            back={() => setTab("dashboard")}
+          />
+        </div>
+      )}
       {tab === "finance" && (
         <div className="pgs-scroll" style={{ position: "fixed", inset: "60px 0 74px 0", maxWidth: 430, margin: "0 auto", background: "var(--bg)", zIndex: 10 }}>
           <FinanceTab data={data} stats={stats} custName={custName} accName={accName} openNew={() => setModal({ type: "tx", mode: "add" })} back={() => setTab("dashboard")} onDeleteManual={deleteManualTx} onDeleteInvestment={deleteInvestment} openDetail={(d) => setDetail(d)} />
@@ -987,8 +998,6 @@ export default function App() {
           onDeleteInvestment={deleteInvestment}
           onDeleteManual={deleteManualTx}
           onEditInvestment={(item) => { setModal({ type: "tx", mode: "edit", editInvestment: item, presetAccount: detail.item.id }); setDetail(null); }}
-          onAddStock={() => { setModal({ type: "stock", mode: "add", accountId: detail.item.id }); setDetail(null); }}
-          onEditStock={(s) => { setModal({ type: "stock", mode: "edit", item: s, accountId: detail.item.id }); setDetail(null); }}
         />
       )}
 
