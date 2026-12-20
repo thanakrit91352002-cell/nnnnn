@@ -1,16 +1,6 @@
 import {
-  Home,
-  Package,
-  Boxes,
-  Users,
-  Gamepad2,
-  Wallet,
-  BarChart3,
-  Settings,
-  Star,
-  Trash2,
-  Tag,
-  Tags,
+  Home, Package, Boxes, PlusCircle, Users, Gamepad2, Wallet,
+  BarChart3, Settings, Star, Trash2, Tag, Tags,
 } from "lucide-react";
 
 export default function BottomNav({ tab, setTab }) {
@@ -20,6 +10,7 @@ export default function BottomNav({ tab, setTab }) {
     { id: "finance", label: "รายการ", icon: Wallet },
     { id: "accounts", label: "ไอดีเกม", icon: Gamepad2 },
     { id: "stock", label: "สต๊อก Pokémon", icon: Boxes },
+    { id: "addstock", label: "เพิ่มสต๊อก Pokémon", icon: PlusCircle },
     { id: "customers", label: "ลูกค้า", icon: Users },
     { id: "featured", label: "สินค้าแนะนำ", icon: Star },
     { id: "bulkprice", label: "ปรับราคาสินค้า", icon: Tag },
@@ -33,12 +24,7 @@ export default function BottomNav({ tab, setTab }) {
     <aside className="pgs-bottomnav pgs-leftnav" aria-label="เมนูหลัก">
       <div className="pgs-leftnav-title">เมนูหลัก</div>
       {items.map(({ id, label, icon: Icon }) => (
-        <button
-          key={id}
-          type="button"
-          className={"pgs-navitem" + (tab === id ? " active" : "")}
-          onClick={() => setTab(id)}
-        >
+        <button key={id} type="button" className={"pgs-navitem" + (tab === id ? " active" : "")} onClick={() => setTab(id)}>
           <Icon size={18} />
           <span>{label}</span>
         </button>

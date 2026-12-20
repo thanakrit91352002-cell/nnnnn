@@ -9,7 +9,7 @@ import PokemonAttributeSelector, { pokemonAttributeKey } from "./PokemonAttribut
 import ProofImagePicker from "./ProofImagePicker.jsx";
 import StockMovementHistory from "./StockMovementHistory.jsx";
 
-export default function StockModal({ mode, item, data, onClose, onSave, onDelete, isFeatured, onToggleFeatured }) {
+export default function StockModal({ mode, item, data, onClose, onSave, onDelete, isFeatured, onToggleFeatured, embedded = false }) {
   const [form, setForm] = useState(item || { id: genId(), name: "", pokemonType: "ปกติ", pokemonRarity: "", pokemonBackground: "ไม่มีพื้นหลัง", variants: ["normal"], quantity: 1, lowStockThreshold: 2, photoDataUrl: "", price: 0 });
   const [confirmDelete, setConfirmDelete] = useState(false);
   const [dismissedKey, setDismissedKey] = useState(null);
@@ -42,8 +42,8 @@ export default function StockModal({ mode, item, data, onClose, onSave, onDelete
     setDismissedKey(matchKey);
   }
 
-  return (
-    <Modal title={mode === "add" ? "เพิ่มสต๊อก Pokémon" : "แก้ไขสต๊อก"} onClose={onClose}>
+  const content = (
+    <>
       <div style={{ display: "flex", alignItems: "center", gap: 8, marginBottom: 14, fontSize: 12, color: "var(--muted)" }}>
         <span>รหัสสินค้า:</span>
         {productCodePreview ? (
@@ -126,6 +126,12 @@ export default function StockModal({ mode, item, data, onClose, onSave, onDelete
         )
       )}
       {mode === "edit" && item?.id && <StockMovementHistory data={data} stockItemId={item.id} />}
-    </Modal>
+    </>
+  );
+
+  return embedded ? (
+    <div className="pgs-card" style={{ padding: 14 }}>{content}</div>
+  ) : (
+    <Modal title={mode === "add" ? "เพิ่มสต๊อก Pokémon" : "แก้ไขสต๊อก"} onClose={onClose}>{content}</Modal>
   );
 }

@@ -7,9 +7,11 @@ import {
   Trash2,
   Edit2,
   Coins,
+  AlertTriangle,
+  Image as ImageIcon,
 } from "lucide-react";
 import { INVEST_TYPES } from "../constants.js";
-import { fmtMoney, fmtMoneyExact, fmtDate, orderIncomeValue } from "../utils.js";
+import { fmtMoney, fmtMoneyExact, fmtDate, clamp0, orderIncomeValue, pokemonAttributeKey, variantLabel } from "../utils.js";
 import StatCard from "./StatCard.jsx";
 import Modal from "./Modal.jsx";
 import EmptyState from "./EmptyState.jsx";
@@ -28,8 +30,8 @@ export default function AccountDetail({ item, data, stats, onClose, onEdit, onDe
   const revenueOrders = data.orders.filter(o => o.sourceAccountId === item.id && !o.cancelled).sort((a, b) => (b.date || b.createdAt || "").localeCompare(a.date || a.createdAt || ""));
   const waitingTrade = data.orders.filter(o => o.sourceAccountId === item.id && !o.cancelled && o.tradeStatus === "waiting").length;
   const threeHearts = data.orders.filter(o => o.sourceAccountId === item.id && !o.cancelled && o.tradeStatus === "three_hearts").length;
+  const stock = item.stock || [];
   const allOrderCount = data.orders.filter(o => o.sourceAccountId === item.id).length;
-  const stockCount = (item.stock || []).length;
   const [confirmDelete, setConfirmDelete] = useState(false);
   const [confirmInvId, setConfirmInvId] = useState(null);
   return (
@@ -71,9 +73,9 @@ export default function AccountDetail({ item, data, stats, onClose, onEdit, onDe
           </div>
         </div>
       ))}
-      {confirmDelete && (allOrderCount > 0 || stockCount > 0) && (
+      {confirmDelete && (allOrderCount > 0 || stock.length > 0) && (
         <div className="pgs-cancelbanner">
-          ไอดีนี้มีออเดอร์ {allOrderCount} รายการ และสต๊อก {stockCount} รายการผูกอยู่ — เมื่อลบไอดี ข้อมูลที่ผูกอยู่จะไม่แสดงชื่อไอดีนี้อีก
+          <AlertTriangle size={14} /> ไอดีนี้มีออเดอร์ {allOrderCount} รายการ และสต๊อก {stock.length} รายการผูกอยู่ — ลบแล้วข้อมูลเหล่านั้นจะไม่แสดงชื่อไอดีนี้อีก
         </div>
       )}
       <div style={{ display: "flex", gap: 8, marginTop: 16 }}>
