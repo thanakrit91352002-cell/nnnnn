@@ -10,7 +10,7 @@ import ProofImagePicker from "./ProofImagePicker.jsx";
 import StockMovementHistory from "./StockMovementHistory.jsx";
 
 export default function StockModal({ mode, item, data, onClose, onSave, onDelete, isFeatured, onToggleFeatured, embedded = false }) {
-  const [form, setForm] = useState(item || { id: genId(), name: "", pokemonType: "ปกติ", pokemonRarity: "", pokemonBackground: "ไม่มีพื้นหลัง", variants: ["normal"], quantity: 1, lowStockThreshold: 2, photoDataUrl: "", price: 0 });
+  const [form, setForm] = useState(item || { id: genId(), name: "", pokemonType: "ปกติ", pokemonRarity: "", pokemonBackground: "ไม่มีพื้นหลัง", pokemonSize: "ปกติ", variants: ["normal"], quantity: 1, lowStockThreshold: 2, photoDataUrl: "", price: 0 });
   const [confirmDelete, setConfirmDelete] = useState(false);
   const [dismissedKey, setDismissedKey] = useState(null);
   const set = (k, v) => setForm(f => ({ ...f, [k]: v }));

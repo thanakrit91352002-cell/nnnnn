@@ -32,7 +32,7 @@ function computeHireTotal(form) {
 export default function OrderModal({ data, mode, item, onClose, onSave, onCancel, onRestore, onDelete, onReceipt }) {
   const [form, setForm] = useState(item || {
     id: genId(), customerId: data.customers[0]?.id || "", customerGameId: data.customers[0]?.gameIds?.[0]?.value || "",
-    type: "sell_pokemon", pokemonName: "", pokemonVariants: ["normal"], pokemonType: "ปกติ", pokemonRarity: "", pokemonBackground: "ไม่มีพื้นหลัง", quantity: 1, stockItemId: null,
+    type: "sell_pokemon", pokemonName: "", pokemonVariants: ["normal"], pokemonType: "ปกติ", pokemonRarity: "", pokemonBackground: "ไม่มีพื้นหลัง", pokemonSize: "ปกติ", quantity: 1, stockItemId: null,
     price: "", unitPrice: "", sourceAccountId: data.gameAccounts[0]?.id || "",
     paymentStatus: "pending", paidAmount: 0, tradeStatus: "waiting",
     hireMode: "anytime", rounds: [], hireTotal: 1, hireUsed: 0, hireStatus: "ongoing",
@@ -52,7 +52,7 @@ export default function OrderModal({ data, mode, item, onClose, onSave, onCancel
   // การเลือก Pokémon จริงหรือไม่ — ใช้แก้บั๊ก: ออเดอร์เก่า (เช่นจากการกู้คืน backup) ที่ชื่อ Pokémon ไม่ตรงกับ
   // สต๊อกปัจจุบันของไอดีนั้นแล้ว (สต๊อกถูกลบ/เปลี่ยนชื่อไปตามเวลา) จะกดบันทึกไม่ได้เลยแม้แก้ไขแค่สถานะชำระ/เทรด
   // ทั้งที่ไม่ได้ไปแก้ตัว Pokémon เลย — ถ้าตัวตนยังเหมือนตอนเปิดฟอร์มมา ก็ไม่ต้องบังคับให้ตรงกับสต๊อกสดอีก
-  const originalIdentityRef = useRef(item ? { pokemonName: item.pokemonName, stockItemId: item.stockItemId ?? null, pokemonVariants: item.pokemonVariants || [], pokemonType: item.pokemonType, pokemonRarity: item.pokemonRarity, pokemonBackground: item.pokemonBackground } : null);
+  const originalIdentityRef = useRef(item ? { pokemonName: item.pokemonName, stockItemId: item.stockItemId ?? null, pokemonVariants: item.pokemonVariants || [], pokemonType: item.pokemonType, pokemonRarity: item.pokemonRarity, pokemonBackground: item.pokemonBackground, pokemonSize: item.pokemonSize } : null);
   const isSell = form.type === "sell_pokemon";
   const isCoinTopup = form.type === "topup_coin";
   const isFarm = form.type === "hire_farm";
@@ -100,10 +100,10 @@ export default function OrderModal({ data, mode, item, onClose, onSave, onCancel
   useEffect(() => {
     if (skipVariantResetRef.current) { skipVariantResetRef.current = false; return; }
     if (!isSell || form.stockItemId) return;
-    if (matchedVariantKeys.length === 0) setForm(f => ({ ...f, pokemonType: "", pokemonRarity: "", pokemonBackground: "", pokemonVariants: [] }));
+    if (matchedVariantKeys.length === 0) setForm(f => ({ ...f, pokemonType: "", pokemonRarity: "", pokemonBackground: "", pokemonSize: "", pokemonVariants: [] }));
     else if (!matchedVariantKeys.includes(pokemonAttributeKey(form))) {
       const stockMatch = stockOptions.find(s => (s.name || "").trim().toLowerCase() === trimmedName.toLowerCase());
-      if (stockMatch) setForm(f => ({ ...f, pokemonType: stockMatch.pokemonType || "", pokemonRarity: stockMatch.pokemonRarity || "", pokemonBackground: stockMatch.pokemonBackground || "ไม่มีพื้นหลัง", pokemonVariants: [pokemonAttributeKey(stockMatch)] }));
+      if (stockMatch) setForm(f => ({ ...f, pokemonType: stockMatch.pokemonType || "", pokemonRarity: stockMatch.pokemonRarity || "", pokemonBackground: stockMatch.pokemonBackground || "ไม่มีพื้นหลัง", pokemonSize: stockMatch.pokemonSize || "", pokemonVariants: [pokemonAttributeKey(stockMatch)] }));
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [form.pokemonName]);
@@ -133,7 +133,7 @@ export default function OrderModal({ data, mode, item, onClose, onSave, onCancel
     // ดึงราคาล่าสุดที่เคยบันทึกไว้กับสินค้าชิ้นนี้มาใส่ให้อัตโนมัติ (แก้ไขต่อได้ แต่ยังบังคับต้องมีค่าอยู่ดี)
     setForm(f => ({
       ...f, stockItemId: stockId, pokemonName: s.name,
-      pokemonType: s.pokemonType || "", pokemonRarity: s.pokemonRarity || "", pokemonBackground: s.pokemonBackground || "ไม่มีพื้นหลัง",
+      pokemonType: s.pokemonType || "", pokemonRarity: s.pokemonRarity || "", pokemonBackground: s.pokemonBackground || "ไม่มีพื้นหลัง", pokemonSize: s.pokemonSize || "",
       pokemonVariants: [pokemonAttributeKey(s)],
       unitPrice: s.price ? String(s.price) : f.unitPrice,
     }));
@@ -207,7 +207,7 @@ export default function OrderModal({ data, mode, item, onClose, onSave, onCancel
     && form.pokemonName === originalIdentityRef.current.pokemonName
     && (form.stockItemId ?? null) === originalIdentityRef.current.stockItemId
     && JSON.stringify(form.pokemonVariants || []) === JSON.stringify(originalIdentityRef.current.pokemonVariants)
-    && form.pokemonType === originalIdentityRef.current.pokemonType && form.pokemonRarity === originalIdentityRef.current.pokemonRarity && form.pokemonBackground === originalIdentityRef.current.pokemonBackground;
+    && form.pokemonType === originalIdentityRef.current.pokemonType && form.pokemonRarity === originalIdentityRef.current.pokemonRarity && form.pokemonBackground === originalIdentityRef.current.pokemonBackground && form.pokemonSize === originalIdentityRef.current.pokemonSize;
 
   // กันบันทึกออเดอร์ที่ข้อมูลไม่ครบ: ต้องมีลูกค้า, ถ้าเป็นออเดอร์ "ขาย" ชื่อ Pokémon ต้องมีของในสต๊อกจริง
   // (ยกเว้นกรณีข้างต้น), ถ้าเป็น "จ้างฟามทั่วไป" ต้องกรอกรายการฟามมาก่อน (ไม่งั้นจะไม่รู้ว่าจ้างฟามอะไร)

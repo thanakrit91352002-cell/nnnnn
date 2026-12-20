@@ -10,16 +10,18 @@ const CATEGORY_FIELDS = [
   { key: "type", field: "pokemonType", title: "ประเภท", fallback: ["ปกติ", "Shiny"] },
   { key: "rarity", field: "pokemonRarity", title: "ความแรร์", fallback: ["ตำนาน", "ไดแม็ก", "กิกะแม็ก"] },
   { key: "background", field: "pokemonBackground", title: "พื้นหลัง", fallback: ["ไม่มีพื้นหลัง"] },
+  { key: "size", field: "pokemonSize", title: "ขนาด", fallback: ["ปกติ", "XXL", "XXS"] },
 ];
 
 const DEFAULT_CATEGORIES = {
   type: ["ปกติ", "Shiny"],
   rarity: ["ตำนาน", "ไดแม็ก", "กิกะแม็ก"],
   background: ["ไม่มีพื้นหลัง"],
+  size: ["ปกติ", "XXL", "XXS"],
 };
 
 function identityOf(item) {
-  return [item.name, item.pokemonType, item.pokemonRarity, item.pokemonBackground || "ไม่มีพื้นหลัง"]
+  return [item.name, item.pokemonType, item.pokemonRarity, item.pokemonBackground || "ไม่มีพื้นหลัง", item.pokemonSize || ""]
     .map(v => String(v || "").trim().toLowerCase()).join("|");
 }
 
@@ -28,6 +30,7 @@ function categoryBadges(item) {
     { key: "type", label: item.pokemonType, background: item.pokemonType === "Shiny" ? "rgba(249, 115, 22, .16)" : "rgba(34, 197, 94, .16)", color: item.pokemonType === "Shiny" ? "#fb923c" : "#4ade80", border: item.pokemonType === "Shiny" ? "rgba(249,115,22,.3)" : "rgba(34,197,94,.3)" },
     { key: "rarity", label: item.pokemonRarity, background: "rgba(59, 130, 246, .16)", color: "#60a5fa", border: "rgba(59,130,246,.3)" },
     { key: "background", label: item.pokemonBackground || "ไม่มีพื้นหลัง", background: "rgba(148, 163, 184, .13)", color: "#cbd5e1", border: "rgba(148,163,184,.25)" },
+    { key: "size", label: item.pokemonSize, background: "rgba(168, 85, 247, .14)", color: "#c084fc", border: "rgba(168,85,247,.3)" },
   ];
   return values.filter(tag => Boolean(tag.label));
 }
@@ -48,7 +51,7 @@ function CategoryBadges({ item, compact = false }) {
 
 export default function BulkPriceModal({ data, onClose, onApply, showToast }) {
   const [query, setQuery] = useState("");
-  const [filters, setFilters] = useState({ type: "", rarity: "", background: "" });
+  const [filters, setFilters] = useState({ type: "", rarity: "", background: "", size: "" });
   const [selected, setSelected] = useState(() => new Set());
   const [adjustMode, setAdjustMode] = useState("percent");
   const [direction, setDirection] = useState("decrease");
@@ -81,6 +84,7 @@ export default function BulkPriceModal({ data, onClose, onApply, showToast }) {
           pokemonType: item.pokemonType || "",
           pokemonRarity: item.pokemonRarity || "",
           pokemonBackground: item.pokemonBackground || "ไม่มีพื้นหลัง",
+          pokemonSize: item.pokemonSize || "",
           items: [],
         });
       }
@@ -93,6 +97,7 @@ export default function BulkPriceModal({ data, onClose, onApply, showToast }) {
     type: [...new Set([...(data.pokemonCategories?.type || DEFAULT_CATEGORIES.type), ...groups.map(g => g.pokemonType).filter(Boolean)])],
     rarity: [...new Set([...(data.pokemonCategories?.rarity || DEFAULT_CATEGORIES.rarity), ...groups.map(g => g.pokemonRarity).filter(Boolean)])],
     background: [...new Set([...(data.pokemonCategories?.background || DEFAULT_CATEGORIES.background), ...groups.map(g => g.pokemonBackground).filter(Boolean)])],
+    size: [...new Set([...(data.pokemonCategories?.size || DEFAULT_CATEGORIES.size), ...groups.map(g => g.pokemonSize).filter(Boolean)])],
   }), [data.pokemonCategories, groups]);
 
   const filteredGroups = useMemo(() => {
@@ -101,6 +106,7 @@ export default function BulkPriceModal({ data, onClose, onApply, showToast }) {
       if (filters.type && group.pokemonType !== filters.type) return false;
       if (filters.rarity && group.pokemonRarity !== filters.rarity) return false;
       if (filters.background && group.pokemonBackground !== filters.background) return false;
+      if (filters.size && group.pokemonSize !== filters.size) return false;
       if (!q) return true;
       return group.name.toLowerCase().includes(q)
         || group.productCode.toLowerCase().includes(q)
@@ -109,7 +115,7 @@ export default function BulkPriceModal({ data, onClose, onApply, showToast }) {
   }, [groups, filters, query]);
 
   const allFilteredSelected = filteredGroups.length > 0 && filteredGroups.every(group => selected.has(group.key));
-  const hasAttributeFilter = Boolean(filters.type || filters.rarity || filters.background);
+  const hasAttributeFilter = Boolean(filters.type || filters.rarity || filters.background || filters.size);
   const activeAttributeFilters = CATEGORY_FIELDS
     .filter(category => filters[category.key])
     .map(category => ({ key: category.key, title: category.title, value: filters[category.key] }));
@@ -163,7 +169,7 @@ export default function BulkPriceModal({ data, onClose, onApply, showToast }) {
 
   function clearFilters() {
     setQuery("");
-    setFilters({ type: "", rarity: "", background: "" });
+    setFilters({ type: "", rarity: "", background: "", size: "" });
   }
 
   function handleApply() {
