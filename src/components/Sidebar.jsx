@@ -1,11 +1,12 @@
-import { Home, ClipboardList, Wallet, Users, Gamepad2, BarChart3, Settings, Trash2 } from 'lucide-react';
+import { Home, ClipboardList, Wallet, Users, Gamepad2, Boxes, BarChart3, Settings, Trash2 } from 'lucide-react';
 
 const items = [
   { id: 'dashboard', label: 'หน้าหลัก', icon: Home },
   { id: 'orders', label: 'ออเดอร์', icon: ClipboardList },
   { id: 'finance', label: 'รายการ', icon: Wallet },
   { id: 'customers', label: 'ลูกค้า', icon: Users },
-  { id: 'accounts', label: 'บัญชี', icon: Gamepad2 },
+  { id: 'accounts', label: 'ไอดีเกม', icon: Gamepad2 },
+  { id: 'stock', label: 'สต๊อก Pokémon', icon: Boxes },
   { id: 'reports', label: 'สถิติ', icon: BarChart3 },
   { id: 'settings', label: 'ตั้งค่า', icon: Settings },
 ];

@@ -1,6 +1,7 @@
 import {
   Home,
-  Package,\n  Boxes,
+  Package,
+  Boxes,
   Users,
   Gamepad2,
   Wallet,
@@ -17,7 +18,8 @@ export default function BottomNav({ tab, setTab }) {
     { id: "dashboard", label: "หน้าแรก", icon: Home },
     { id: "orders", label: "ออเดอร์", icon: Package },
     { id: "finance", label: "รายการ", icon: Wallet },
-    { id: "accounts", label: "ไอดีเกม", icon: Gamepad2 },\n    { id: "stock", label: "สต๊อก Pokémon", icon: Boxes },
+    { id: "accounts", label: "ไอดีเกม", icon: Gamepad2 },
+    { id: "stock", label: "สต๊อก Pokémon", icon: Boxes },
     { id: "customers", label: "ลูกค้า", icon: Users },
     { id: "featured", label: "สินค้าแนะนำ", icon: Star },
     { id: "bulkprice", label: "ปรับราคาสินค้า", icon: Tag },

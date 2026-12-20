@@ -7,16 +7,14 @@ import {
   Trash2,
   Edit2,
   Coins,
-  AlertTriangle,
-  Image as ImageIcon,
 } from "lucide-react";
 import { INVEST_TYPES } from "../constants.js";
-import { fmtMoney, fmtMoneyExact, fmtDate, clamp0, orderIncomeValue, pokemonAttributeKey, variantLabel } from "../utils.js";
+import { fmtMoney, fmtMoneyExact, fmtDate, orderIncomeValue } from "../utils.js";
 import StatCard from "./StatCard.jsx";
 import Modal from "./Modal.jsx";
 import EmptyState from "./EmptyState.jsx";
 
-export default function AccountDetail({ item, data, stats, onClose, onEdit, onDelete, onAddInvestment, onDeleteInvestment, onDeleteManual, onEditInvestment, onAddStock, onEditStock }) {
+export default function AccountDetail({ item, data, stats, onClose, onEdit, onDelete, onAddInvestment, onDeleteInvestment, onDeleteManual, onEditInvestment }) {
   const invested = stats.investByAccount[item.id] || 0;
   // นับยอดที่ "ชำระเข้ามาแล้วจริง" ทันทีที่มีออเดอร์ ไม่ต้องรอกดเสร็จสิ้น/เทรดแล้วก่อน — ชำระเต็มนับเต็มราคา,
   // ชำระบางส่วนนับเฉพาะยอดที่ชำระมาแล้ว (paidAmount) แก้บั๊กเดิมที่นับเฉพาะ paymentStatus === "paid" เท่านั้น
@@ -30,8 +28,8 @@ export default function AccountDetail({ item, data, stats, onClose, onEdit, onDe
   const revenueOrders = data.orders.filter(o => o.sourceAccountId === item.id && !o.cancelled).sort((a, b) => (b.date || b.createdAt || "").localeCompare(a.date || a.createdAt || ""));
   const waitingTrade = data.orders.filter(o => o.sourceAccountId === item.id && !o.cancelled && o.tradeStatus === "waiting").length;
   const threeHearts = data.orders.filter(o => o.sourceAccountId === item.id && !o.cancelled && o.tradeStatus === "three_hearts").length;
-  const stock = item.stock || [];
   const allOrderCount = data.orders.filter(o => o.sourceAccountId === item.id).length;
+  const stockCount = (item.stock || []).length;
   const [confirmDelete, setConfirmDelete] = useState(false);
   const [confirmInvId, setConfirmInvId] = useState(null);
   return (
@@ -43,38 +41,6 @@ export default function AccountDetail({ item, data, stats, onClose, onEdit, onDe
         <StatCard icon={Heart} label="ทำ 3 ใจ" value={threeHearts} color="var(--yellow)" />
       </div>
       <button className="pgs-btn pgs-btn-outline" style={{ width: "100%", marginBottom: 12 }} onClick={onAddInvestment}><Plus size={14} /> บันทึกเติม Coin / ซื้อ Pokémon</button>
-
-      <div className="pgs-row" style={{ marginBottom: 8 }}>
-        <div className="pgs-sectiontitle" style={{ margin: 0 }}>สต๊อก Pokémon</div>
-        <button className="pgs-iconbtn" onClick={onAddStock}><Plus size={14} /></button>
-      </div>
-      {stock.length === 0 ? <EmptyState text="ยังไม่มีสต๊อก" /> : stock.map(s => {
-        const low = clamp0(s.quantity) <= (s.lowStockThreshold ?? 2);
-        return (
-          <div key={s.id} className="pgs-row" style={{ padding: "8px 0", borderBottom: "1px solid var(--border)", fontSize: 12, cursor: "pointer" }} onClick={() => onEditStock(s)}>
-            <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
-              {s.photoDataUrl ? (
-                <img src={s.photoDataUrl} alt={s.name} style={{ width: 34, height: 34, borderRadius: 8, objectFit: "cover", border: "1px solid var(--border)", flexShrink: 0 }} />
-              ) : (
-                <div style={{ width: 34, height: 34, borderRadius: 8, background: "var(--surface2)", border: "1px solid var(--border)", flexShrink: 0, display: "flex", alignItems: "center", justifyContent: "center" }}>
-                  <ImageIcon size={14} color="var(--muted)" />
-                </div>
-              )}
-              <div>
-                <div style={{ fontWeight: 600 }}>{s.name}</div>
-                <div style={{ color: "var(--muted)", fontSize: 10 }}>
-                  {variantLabel(data, pokemonAttributeKey(s))}
-                  {s.productCode ? <span className="pgs-mono" style={{ color: "var(--yellow)", marginLeft: 6 }}>#{s.productCode}</span> : null}
-                </div>
-              </div>
-            </div>
-            <div style={{ display: "flex", alignItems: "center", gap: 6 }}>
-              {low && <AlertTriangle size={13} color="var(--red)" />}
-              <span className="pgs-mono" style={{ fontWeight: 700, color: low ? "var(--red)" : "var(--text)" }}>{s.quantity}</span>
-            </div>
-          </div>
-        );
-      })}
 
       <div className="pgs-sectiontitle">ประวัติรายได้จากไอดีนี้</div>
       {revenueOrders.length === 0 ? <EmptyState text="ยังไม่มีรายได้จากออเดอร์" /> : revenueOrders.map(o => (
@@ -105,9 +71,9 @@ export default function AccountDetail({ item, data, stats, onClose, onEdit, onDe
           </div>
         </div>
       ))}
-      {confirmDelete && (allOrderCount > 0 || stock.length > 0) && (
+      {confirmDelete && (allOrderCount > 0 || stockCount > 0) && (
         <div className="pgs-cancelbanner">
-          <AlertTriangle size={14} /> ไอดีนี้มีออเดอร์ {allOrderCount} รายการ และสต๊อก {stock.length} รายการผูกอยู่ — ลบแล้วข้อมูลเหล่านั้นจะไม่แสดงชื่อไอดีนี้อีก
+          ไอดีนี้มีออเดอร์ {allOrderCount} รายการ และสต๊อก {stockCount} รายการผูกอยู่ — เมื่อลบไอดี ข้อมูลที่ผูกอยู่จะไม่แสดงชื่อไอดีนี้อีก
         </div>
       )}
       <div style={{ display: "flex", gap: 8, marginTop: 16 }}>
