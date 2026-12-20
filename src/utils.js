@@ -397,31 +397,31 @@ export function migrateData(parsed) {
   if (!Array.isArray(d.trash)) d.trash = [];
   if (!Array.isArray(d.stockMovements)) d.stockMovements = [];
   if (!Array.isArray(d.pokemonVariants) || d.pokemonVariants.length === 0) d.pokemonVariants = defaultPokemonVariants();
-  d.pokemonCategories = { type: ["ปกติ", "Shiny"], rarity: ["ตำนาน", "ไดแม็ก", "กิกะแม็ก"], background: ["ไม่มีพื้นหลัง"], ...(d.pokemonCategories || {}) };
-  for (const k of ["type", "rarity", "background"]) if (!Array.isArray(d.pokemonCategories[k])) d.pokemonCategories[k] = [];
+  d.pokemonCategories = { type: ["ปกติ", "Shiny"], rarity: ["ตำนาน", "ไดแม็ก", "กิกะแม็ก"], background: ["ไม่มีพื้นหลัง"], size: ["ปกติ", "XXL", "XXS"], ...(d.pokemonCategories || {}) };
+  for (const k of ["type", "rarity", "background", "size"]) if (!Array.isArray(d.pokemonCategories[k])) d.pokemonCategories[k] = [];
   if (!Array.isArray(d.productCodes)) d.productCodes = [];
   // ของเก่าก่อนมีระบบสินค้าแนะนำจะไม่มี featuredOrder ในแต่ละ entry — เติมเป็น null (ไม่แนะนำ) ให้
   d.productCodes = d.productCodes.map(p => ({ featuredOrder: null, ...p }));
   return d;
 }
 
-// คุณสมบัติ Pokémon แบบ 3 หมวด (แต่ละหมวดเลือกได้หนึ่งค่า)
+// คุณสมบัติ Pokémon แบบ 4 หมวด (แต่ละหมวดเลือกได้หนึ่งค่า)
 export function pokemonAttributeKey(item = {}) {
-  if (item.pokemonType || item.pokemonRarity || item.pokemonBackground) {
-    return "attr:" + [item.pokemonType || "", item.pokemonRarity || "", item.pokemonBackground || "ไม่มีพื้นหลัง"].map(encodeURIComponent).join("|");
+  if (item.pokemonType || item.pokemonRarity || item.pokemonBackground || item.pokemonSize) {
+    return "attr:" + [item.pokemonType || "", item.pokemonRarity || "", item.pokemonBackground || "ไม่มีพื้นหลัง", item.pokemonSize || ""].map(encodeURIComponent).join("|");
   }
   return (item.variants && item.variants[0]) || (item.pokemonVariants && item.pokemonVariants[0]) || "normal";
 }
 export function pokemonAttributeLabel(item = {}) {
-  if (item.pokemonType || item.pokemonRarity || item.pokemonBackground) {
-    return [item.pokemonType, item.pokemonRarity, item.pokemonBackground && item.pokemonBackground !== "ไม่มีพื้นหลัง" ? item.pokemonBackground : ""].filter(Boolean).join(" · ");
+  if (item.pokemonType || item.pokemonRarity || item.pokemonBackground || item.pokemonSize) {
+    return [item.pokemonType, item.pokemonRarity, item.pokemonBackground && item.pokemonBackground !== "ไม่มีพื้นหลัง" ? item.pokemonBackground : "", item.pokemonSize].filter(Boolean).join(" · ");
   }
   return "";
 }
 export function decodePokemonAttributeKey(key) {
   if (!String(key || "").startsWith("attr:")) return null;
   const parts = String(key).slice(5).split("|").map(v => { try { return decodeURIComponent(v); } catch { return v; } });
-  return { pokemonType: parts[0] || "", pokemonRarity: parts[1] || "", pokemonBackground: parts[2] || "ไม่มีพื้นหลัง" };
+  return { pokemonType: parts[0] || "", pokemonRarity: parts[1] || "", pokemonBackground: parts[2] || "ไม่มีพื้นหลัง", pokemonSize: parts[3] || "" };
 }
 
 // คืน "รายการ key ของประเภท Pokémon" ที่มีอยู่จริงในสต๊อกสำหรับชื่อนี้ (เทียบชื่อแบบไม่สนตัวพิมพ์เล็ก-ใหญ่/เว้นวรรค)
