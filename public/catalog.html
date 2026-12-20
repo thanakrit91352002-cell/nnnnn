@@ -105,6 +105,13 @@ body.dark-mode .suggestion-icon{background:#393251;color:#c8bdff}
 body.dark-mode .suggestion-meta{color:#aaa8c2}
 @media(max-width:620px){.search-suggestions{max-height:280px}.suggestion-item{padding:9px 10px}}
 
+
+.category-filters{grid-column:1/-1;display:flex;align-items:center;flex-wrap:wrap;gap:8px 15px;padding:3px 2px 1px;color:#282341;font-size:13px}
+.category-filters .filter-heading{font-weight:700;margin-right:2px}
+.category-filters label{display:inline-flex;align-items:center;gap:6px;cursor:pointer;white-space:nowrap}
+.category-filters input{width:16px;height:16px;accent-color:#6651c8;cursor:pointer}
+body.dark-mode .category-filters{color:#f0efff}
+@media(max-width:620px){.category-filters{gap:9px 13px;font-size:12px;padding:4px 2px}.category-filters .filter-heading{width:100%}}
 </style>
 </head>
 <body>
@@ -114,7 +121,13 @@ body.dark-mode .suggestion-meta{color:#aaa8c2}
   <div class="controls">
     <div class="search-box"><input type="text" id="searchInput" placeholder="ค้นหาชื่อ Pokémon หรือรหัสสินค้า..." autocomplete="off" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="searchSuggestions"><div class="search-suggestions" id="searchSuggestions" role="listbox"></div></div>
     <label class="toggle-stock"><input type="checkbox" id="onlyInStock"> เฉพาะที่มีของ</label>
-    <select class="sort-select" id="typeSelect"><option value="">ทุกประเภท</option></select>
+    <div class="category-filters" id="categoryFilters" aria-label="กรองประเภท Pokémon">
+      <span class="filter-heading">ประเภท Pokémon</span>
+      <label><input type="checkbox" id="filterLegendary"> ตำนาน</label>
+      <label><input type="checkbox" id="filterDynamax"> ไดแม็ก</label>
+      <label><input type="checkbox" id="filterShiny"> ไซนี่</label>
+      <label><input type="checkbox" id="filterBackground"> พื้นหลัง</label>
+    </div>
     <select class="sort-select" id="sortSelect"><option value="trending">สินค้าขายดี</option><option value="price_asc">ราคาน้อยไปมาก</option><option value="price_desc">ราคามากไปน้อย</option></select>
   </div>
   <div class="status-line" id="statusLine"></div>
@@ -272,6 +285,11 @@ body.dark-mode .suggestion-meta{color:#aaa8c2}
       return {
         name: String(val(1) || '').trim(),
         variant: String(val(2) || '').trim(),
+        // รูปแบบคอลัมน์ชนิดจากระบบจัดการ: ชนิด · ความหายาก · พื้นหลัง · ขนาด
+        attributes: (function () {
+          var parts = String(val(2) || '').split('·').map(function (x) { return x.trim(); });
+          return { pokemonType: parts[0] || '', pokemonRarity: parts[1] || '', pokemonBackground: parts[2] || '', pokemonSize: parts[3] || '' };
+        })(),
         qty: Number(val(3)) || 0,
         threshold: val(4) === '' ? null : Number(val(4)),
         photoUrl: String(val(6) || '').trim(),
@@ -294,7 +312,7 @@ body.dark-mode .suggestion-meta{color:#aaa8c2}
     rows.forEach(function (r) {
       var key = r.name + '|' + r.variant;
       if (!map[key]) {
-        map[key] = { name: r.name, variant: r.variant, qty: 0, threshold: r.threshold, photoUrl: r.photoUrl, minPrice: null, maxPrice: null, code: r.code, featuredOrder: null };
+        map[key] = { name: r.name, variant: r.variant, attributes: r.attributes, qty: 0, threshold: r.threshold, photoUrl: r.photoUrl, minPrice: null, maxPrice: null, code: r.code, featuredOrder: null };
         order.push(key);
       }
       map[key].qty += r.qty;
@@ -348,10 +366,8 @@ body.dark-mode .suggestion-meta{color:#aaa8c2}
 
   function renderCatalog(items) {
     allItems = items;
-    populateTypeSelect(items);
     var searchInput = document.getElementById('searchInput');
     var onlyInStock = document.getElementById('onlyInStock');
-    var typeSelect = document.getElementById('typeSelect');
     var sortSelect = document.getElementById('sortSelect');
     var suggestionBox = document.getElementById('searchSuggestions');
     var suggestionItems = [];
@@ -369,7 +385,9 @@ body.dark-mode .suggestion-meta{color:#aaa8c2}
     });
     document.addEventListener('click', function (e) { if (!e.target.closest('.search-box')) closeSuggestions(); });
     onlyInStock.addEventListener('change', draw);
-    typeSelect.addEventListener('change', draw);
+    ['filterLegendary','filterDynamax','filterShiny','filterBackground'].forEach(function (id) {
+      document.getElementById(id).addEventListener('change', draw);
+    });
     sortSelect.addEventListener('change', draw);
     draw();
   }
@@ -445,11 +463,21 @@ body.dark-mode .suggestion-meta{color:#aaa8c2}
   function draw() {
     var q = document.getElementById('searchInput').value.trim().toLowerCase();
     var onlyStock = document.getElementById('onlyInStock').checked;
-    var typeFilter = document.getElementById('typeSelect').value;
+    var filters = {
+      legendary: document.getElementById('filterLegendary').checked,
+      dynamax: document.getElementById('filterDynamax').checked,
+      shiny: document.getElementById('filterShiny').checked,
+      background: document.getElementById('filterBackground').checked
+    };
     var sortMode = document.getElementById('sortSelect').value;
     var filtered = allItems.filter(function (it) {
       if (onlyStock && it.qty <= 0) return false;
-      if (typeFilter && it.variant !== typeFilter) return false;
+      var attrs = it.attributes || {};
+      // ตัวกรองหลายข้อใช้ AND: สินค้าต้องตรงกับทุกข้อที่ลูกค้าเลือก
+      if (filters.legendary && attrs.pokemonRarity !== 'ตำนาน') return false;
+      if (filters.dynamax && attrs.pokemonRarity !== 'ไดแม็ก') return false;
+      if (filters.shiny && String(attrs.pokemonType || '').toLowerCase() !== 'shiny') return false;
+      if (filters.background && (!attrs.pokemonBackground || attrs.pokemonBackground === 'ไม่มีพื้นหลัง' || attrs.pokemonBackground === '-')) return false;
       if (q && it.name.toLowerCase().indexOf(q) === -1 && String(it.code || '').toLowerCase().indexOf(q) === -1) return false;
       return true;
     });
