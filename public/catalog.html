@@ -295,15 +295,53 @@ body.dark-mode .suggestion-meta{color:#aaa8c2}
     var rarityCol = findCol(['ความแรร์','rarity'], -1);
     var backgroundCol = findCol(['พื้นหลัง','background'], -1);
     var sizeCol = findCol(['ขนาด','size'], -1);
+
+    // ชีต Stock ปัจจุบันเก็บคุณลักษณะทั้ง 4 หมวดรวมไว้ในคอลัมน์ "ชนิด"
+    // รูปแบบที่แอปบันทึกคือ ประเภท · ความแรร์ · พื้นหลัง · ขนาด (หมวดที่ไม่ใช้จะถูกเว้น)
+    // จึงต้องแยกค่าจากคอลัมน์นี้ แทนการอ่านคอลัมน์แยกที่ไม่มีอยู่ในชีต
+    function splitStockAttributes(raw) {
+      var parts = String(raw || '').split(/\s*[·•|]\s*/).map(function (x) { return x.trim(); }).filter(Boolean);
+      var out = { variant: '', rarity: '', background: '', size: '' };
+      if (!parts.length) return out;
+      var typeNames = ['ปกติ','Shiny','Shadow','Purified','Lucky','Alolan','Galarian','Hisuian','Mega','XL Perfect(100%)'];
+      var rarityNames = ['ตำนาน','ไดเน็กซ์','ไดแม็ก','ไดแมกซ์','Dynamax','กิกะแม็กซ์','กิกะแม็ก','Gigantamax'];
+      var sizeNames = ['ปกติ','XXL','XXS'];
+      var first = parts.shift();
+      out.variant = first;
+      var remaining = parts.slice();
+      remaining.forEach(function (part) {
+        var lower = part.toLocaleLowerCase();
+        if (sizeNames.some(function (v) { return v.toLocaleLowerCase() === lower; })) {
+          out.size = part;
+        } else if (part === 'ไม่มีพื้นหลัง' || /พื้นหลัง|\bbg\b|background|โกเฟสต์|go fest/i.test(part)) {
+          out.background = part;
+        } else if (rarityNames.some(function (v) { return v.toLocaleLowerCase() === lower; }) || !out.rarity) {
+          // ค่าความแรร์ที่ผู้ใช้เพิ่มเองจะอยู่ในตำแหน่งนี้ตามลำดับการส่งออกของแอป
+          out.rarity = part;
+        } else if (!out.background) {
+          // รองรับชื่อพื้นหลังแบบกำหนดเองที่ไม่มีคำว่า BG/พื้นหลัง
+          out.background = part;
+        }
+      });
+      // ถ้าแถวเก่าเก็บชนิดแบบเดิม ไม่ใช่รูปแบบคุณลักษณะใหม่ ให้ถือเป็นประเภทเดิม
+      if (!typeNames.some(function (v) { return v.toLocaleLowerCase() === out.variant.toLocaleLowerCase(); }) && parts.length === 0) {
+        out.variant = first;
+      }
+      return out;
+    }
+
     var rows = (table.rows || []).map(function (r) {
       var c = r.c || [];
       var val = function (i) { return i >= 0 && c[i] && (c[i].v !== null && c[i].v !== undefined) ? c[i].v : ''; };
+      var rawAttributes = String(val(2) || '').trim();
+      var parsedAttributes = splitStockAttributes(rawAttributes);
+      // รองรับชีตที่มีคอลัมน์แยกอยู่แล้วด้วย หากพบคอลัมน์จะให้ค่าจากคอลัมน์นั้นมีสิทธิ์ก่อน
       return {
         name: String(val(1) || '').trim(),
-        variant: String(val(2) || '').trim(),
-        rarity: String(val(rarityCol) || '').trim(),
-        background: String(val(backgroundCol) || '').trim(),
-        size: String(val(sizeCol) || '').trim(),
+        variant: parsedAttributes.variant,
+        rarity: String(val(rarityCol) || parsedAttributes.rarity || '').trim(),
+        background: String(val(backgroundCol) || parsedAttributes.background || 'ไม่มีพื้นหลัง').trim(),
+        size: String(val(sizeCol) || parsedAttributes.size || '').trim(),
         qty: Number(val(3)) || 0,
         threshold: val(4) === '' ? null : Number(val(4)),
         photoUrl: String(val(6) || '').trim(),
@@ -368,7 +406,7 @@ body.dark-mode .suggestion-meta{color:#aaa8c2}
   function renderFilterButtons(items) {
     var groups = [
       {key:'variant', title:'1. ประเภท', preferred:['ปกติ','Shiny']},
-      {key:'rarity', title:'2. ความแรร์', preferred:['ตำนาน','ไดเน็กซ์','กิกะแม็กซ์','ปกติ']},
+      {key:'rarity', title:'2. ความแรร์', preferred:['ตำนาน','ไดเน็กซ์','ไดแม็ก','ไดแมกซ์','Dynamax','กิกะแม็กซ์','กิกะแม็ก','Gigantamax','ปกติ']},
       {key:'background', title:'3. พื้นหลัง', preferred:['ไม่มีพื้นหลัง']},
       {key:'size', title:'4. ขนาด', preferred:['ปกติ','XXL','XXS']}
     ];
@@ -518,7 +556,8 @@ body.dark-mode .suggestion-meta{color:#aaa8c2}
 
   function chooseSuggestion(item) {
     if (!item) return;
-    document.getElementById('searchInput').value = item.name;
+    var input = document.getElementById('searchInput');
+    if (input) input.value = item.name;
     closeSuggestions();
     draw();
   }
@@ -569,6 +608,7 @@ body.dark-mode .suggestion-meta{color:#aaa8c2}
       filtered.length + ' รายการ' + (allItems.length !== filtered.length ? ' (จากทั้งหมด ' + allItems.length + ')' : '');
 
     var root = document.getElementById('root');
+    if (!root) return;
     if (!filtered.length) {
       root.innerHTML = '<div class="empty-state">ไม่พบสินค้าที่ค้นหา</div>';
       return;
