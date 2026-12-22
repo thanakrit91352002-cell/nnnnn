@@ -2,6 +2,7 @@ import { useState, useEffect, useMemo } from "react";
 import { Package, Layers3, Search, Check, Plus, X } from "lucide-react";
 import { genId, pokemonAttributeKey } from "../utils.js";
 import ExcelJS from "exceljs";
+import JSZip from "jszip";
 import SubHeader from "./SubHeader.jsx";
 import EmptyState from "./EmptyState.jsx";
 import StockModal from "./StockModal.jsx";
@@ -129,7 +130,33 @@ export default function StockAddPage({ data, onSave, back }) {
     if (!/\.xlsx$/i.test(file.name)) { setImportError("รองรับไฟล์ .xlsx เท่านั้น"); return; }
     try {
       const workbook = new ExcelJS.Workbook();
-      await workbook.xlsx.load(await file.arrayBuffer());
+
+      // ExcelJS 4.4.0 can crash on valid XLSX drawings written with a default
+      // spreadsheetDrawing namespace (for example, files saved by openpyxl).
+      // Normalize those drawing element names to the xdr: prefix before loading.
+      const zip = await JSZip.loadAsync(await file.arrayBuffer());
+      const drawingFiles = Object.keys(zip.files).filter(path =>
+        /^xl\/drawings\/drawing\d+\.xml$/i.test(path)
+      );
+      for (const path of drawingFiles) {
+        const entry = zip.file(path);
+        if (!entry) continue;
+        let xml = await entry.async("string");
+        if (!/<wsDr\b/.test(xml) || !/spreadsheetDrawing/.test(xml)) continue;
+        xml = xml.replace(
+          /<(\/?)([A-Za-z_][\w.-]*)(?=[\s/>])/g,
+          (match, closing, tag) => tag.includes(":")
+            ? match
+            : `<${closing}xdr:${tag}`
+        );
+        xml = xml.replace(
+          /<xdr:wsDr\b([^>]*)>/,
+          (match, attrs) => `<xdr:wsDr${attrs} xmlns:xdr="http://schemas.openxmlformats.org/drawingml/2006/spreadsheetDrawing">`
+        );
+        zip.file(path, xml);
+      }
+      const normalizedFile = await zip.generateAsync({ type: "arraybuffer" });
+      await workbook.xlsx.load(normalizedFile);
       const sheet = workbook.getWorksheet("นำเข้าสินค้า") || workbook.worksheets[0];
       if (!sheet) throw new Error("ไม่พบชีตข้อมูลสินค้าในไฟล์");
       const headers = ["ชื่อ Pokémon", "ประเภท", "พื้นหลัง", "ขนาด", "ราคา", "จำนวน", "รูปภาพสินค้า"];
