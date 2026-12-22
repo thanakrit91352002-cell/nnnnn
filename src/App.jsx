@@ -820,7 +820,7 @@ export default function App() {
                   const forThisAccount = updates.filter(u => u.accountId === a.id);
                   if (forThisAccount.length === 0) return a;
                   const priceMap = new Map(forThisAccount.map(u => [u.stockItemId, u.newPrice]));
-                  return { ...a, stock: (a.stock || []).map(item => priceMap.has(item.id) ? { ...item, price: priceMap.get(item.id) } : item) };
+                  return { ...a, stock: (a.stock || []).map(item => priceMap.has(item.id) ? { ...item, catalogPrice: priceMap.get(item.id) } : item) };
                 }),
               }));
             }}
