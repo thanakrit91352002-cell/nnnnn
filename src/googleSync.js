@@ -94,6 +94,8 @@ export async function fetchGoogleProfile(token) {
 }
 
 const SHEETS = {
+  // Read-only catalog projection of the app’s authoritative categories.
+  categories: { title: "PokemonCategories", headers: ["category", "value"] },
   orders: { title: "Orders", headers: ["วันที่สร้าง", "เลขออเดอร์", "ประเภท", "ลูกค้า", "ไอดีเกม", "รายละเอียด", "ราคา", "ชำระแล้ว", "สถานะชำระ", "สถานะเทรด/งาน", "ยกเลิก?", "รูปสลิป/รูปงาน", "รหัสสินค้า"] },
   customers: { title: "Customers", headers: ["ชื่อในเกม", "ไอดีในเกมทั้งหมด", "Facebook", "หมายเหตุ", "ยอดใช้จ่ายสะสม"] },
   // Compact — one row per account, so this stays short even when accounts have hundreds of products.
@@ -523,7 +525,11 @@ export async function syncAll({ token, spreadsheetId, folderId, data, onStatus }
     body: JSON.stringify({ ranges: Object.values(SHEETS).map((s) => `${s.title}!A2:Z100000`) }),
   });
 
+  const categoryRows = ["type", "rarity", "background", "size"].flatMap(key =>
+    (data.pokemonCategories?.[key] || []).map(value => [key, String(value)])
+  );
   const writes = [
+    { range: `${SHEETS.categories.title}!A2`, values: categoryRows },
     { range: `${SHEETS.orders.title}!A2`, values: orderRowsData },
     { range: `${SHEETS.customers.title}!A2`, values: customerRows },
     { range: `${SHEETS.accounts.title}!A2`, values: accountSummaryRows },
