@@ -820,7 +820,7 @@ export default function App() {
                   const forThisAccount = updates.filter(u => u.accountId === a.id);
                   if (forThisAccount.length === 0) return a;
                   const priceMap = new Map(forThisAccount.map(u => [u.stockItemId, u.newPrice]));
-                  return { ...a, stock: (a.stock || []).map(item => priceMap.has(item.id) ? { ...item, catalogPrice: priceMap.get(item.id) } : item) };
+                  return { ...a, stock: (a.stock || []).map(item => priceMap.has(item.id) ? { ...item, price: priceMap.get(item.id) } : item) };
                 }),
               }));
             }}
@@ -864,7 +864,7 @@ export default function App() {
       )}
       {tab === "addstock" && (
         <div className="pgs-scroll" style={{ position: "fixed", inset: "60px 0 74px 0", maxWidth: 430, margin: "0 auto", background: "var(--bg)", zIndex: 10 }}>
-          <StockAddPage data={data} onSave={(accountId, item) => { saveStock(accountId, item); setTab("stock"); }} back={() => setTab("stock")} />
+          <StockAddPage data={data} onSave={(accountId, item) => saveStock(accountId, item)} back={() => setTab("stock")} />
         </div>
       )}
 
