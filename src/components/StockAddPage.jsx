@@ -155,6 +155,31 @@ export default function StockAddPage({ data, onSave, back }) {
         );
         zip.file(path, xml);
       }
+      // Remove legacy cell comments and their VML drawing. ExcelJS may throw
+      // while parsing comments created by some spreadsheet generators.
+      const commentFiles = Object.keys(zip.files).filter(path =>
+        /^xl\/(comments\/.*\.xml|drawings\/commentsDrawing.*\.vml)$/i.test(path)
+      );
+      for (const path of commentFiles) zip.remove(path);
+
+      for (const path of Object.keys(zip.files).filter(path =>
+        /^xl\/worksheets\/_rels\/sheet\d+\.xml\.rels$/i.test(path)
+      )) {
+        const entry = zip.file(path);
+        if (!entry) continue;
+        let rels = await entry.async("string");
+        rels = rels.replace(/<Relationship\b(?=[^>]*(?:comments|vmlDrawing))[^>]*\/?>/gi, "");
+        zip.file(path, rels);
+      }
+
+      const contentTypes = zip.file("[Content_Types].xml");
+      if (contentTypes) {
+        let xml = await contentTypes.async("string");
+        xml = xml.replace(/<Override\b(?=[^>]*ContentType="[^"]*comments)[^>]*\/?>/gi, "");
+        xml = xml.replace(/<Default\b(?=[^>]*Extension="vml")[^>]*\/?>/gi, "");
+        zip.file("[Content_Types].xml", xml);
+      }
+
       const normalizedFile = await zip.generateAsync({ type: "arraybuffer" });
       await workbook.xlsx.load(normalizedFile);
       const sheet = workbook.getWorksheet("นำเข้าสินค้า") || workbook.worksheets[0];
