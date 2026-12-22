@@ -23,12 +23,17 @@ async function cropPokemonScreenshot(dataUrl) {
         const bottom = Math.min(h, Math.round(h * 0.39));
         const cropH = bottom - top;
         if (cropH <= 0) return resolve(dataUrl);
+        // Crop the Pokémon artwork first, then cap the imported image at 850px
+        // on its longest side while preserving its aspect ratio.
+        const scale = Math.min(1, 850 / Math.max(w, cropH));
+        const outW = Math.max(1, Math.round(w * scale));
+        const outH = Math.max(1, Math.round(cropH * scale));
         const canvas = document.createElement("canvas");
-        canvas.width = w;
-        canvas.height = cropH;
+        canvas.width = outW;
+        canvas.height = outH;
         const ctx = canvas.getContext("2d");
         if (!ctx) return resolve(dataUrl);
-        ctx.drawImage(img, 0, top, w, cropH, 0, 0, w, cropH);
+        ctx.drawImage(img, 0, top, w, cropH, 0, 0, outW, outH);
         resolve(canvas.toDataURL("image/jpeg", 0.92));
       } catch {
         resolve(dataUrl);
@@ -216,10 +221,15 @@ export default function StockAddPage({ data, onSave, back }) {
       await workbook.xlsx.load(normalizedFile);
       const sheet = workbook.getWorksheet("นำเข้าสินค้า") || workbook.worksheets[0];
       if (!sheet) throw new Error("ไม่พบชีตข้อมูลสินค้าในไฟล์");
+      // รองรับ Template เดิม 7 คอลัมน์ และคอลัมน์ที่ 8 สำหรับความแรร์
       const headers = ["ชื่อ Pokémon", "ประเภท", "พื้นหลัง", "ขนาด", "ราคา", "จำนวน", "รูปภาพสินค้า"];
       const actualHeaders = headers.map((_, i) => String(sheet.getCell(1, i + 1).value || "").trim());
       if (headers.some((h, i) => actualHeaders[i] !== h)) {
-        throw new Error(`หัวตารางไม่ตรงกับ Template กรุณาใช้ 7 คอลัมน์นี้ตามลำดับ: ${headers.join(" / ")}`);
+        throw new Error(`หัวตารางไม่ตรงกับ Template กรุณาใช้ 7 คอลัมน์แรกตามลำดับ: ${headers.join(" / ")}`);
+      }
+      const rarityHeader = String(sheet.getCell(1, 8).value || "").trim();
+      if (rarityHeader && rarityHeader !== "ความแรร์") {
+        throw new Error('คอลัมน์ที่ 8 ต้องใช้หัวข้อ "ความแรร์"');
       }
 
       // ExcelJS links each embedded image to its worksheet anchor. Column G is the image column.
@@ -250,6 +260,7 @@ export default function StockAddPage({ data, onSave, back }) {
         const size = String(get(4) ?? "ปกติ").trim();
         const price = Number(get(5) ?? 0);
         const quantity = Number(get(6) ?? 1);
+        const rarity = String(get(8) ?? "").trim();
         const errors = [];
         if (!["ปกติ", "Shiny"].includes(type)) errors.push("ประเภทต้องเป็น ปกติ หรือ Shiny");
         if (!(data.pokemonCategories?.background || ["ไม่มีพื้นหลัง"]).includes(background)) errors.push(`ไม่พบพื้นหลัง “${background}” ในตั้งค่า`);
@@ -257,7 +268,7 @@ export default function StockAddPage({ data, onSave, back }) {
         if (!Number.isFinite(price) || price < 0) errors.push("ราคาไม่ถูกต้อง");
         if (!Number.isFinite(quantity) || quantity < 0) errors.push("จำนวนไม่ถูกต้อง");
         const item = {
-          id: genId(), name, pokemonType: type, pokemonRarity: "", pokemonBackground: background,
+          id: genId(), name, pokemonType: type, pokemonRarity: rarity, pokemonBackground: background,
           pokemonSize: size, variants: [], quantity: Math.floor(quantity), lowStockThreshold: 2,
           photoDataUrl: imageByRow.get(row) || "", price,
         };
