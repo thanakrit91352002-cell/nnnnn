@@ -15,7 +15,7 @@
 // Everything here runs client-side with the shop owner's own OAuth token —
 // there is no backend server and no Anthropic involvement in the sync itself.
 
-import { orderPaidTotal, orderIncomeValue } from "./utils.js";
+import { orderPaidTotal, orderIncomeValue, decodePokemonAttributeKey } from "./utils.js";
 
 const GIS_SRC = "https://accounts.google.com/gsi/client";
 const SCOPES = "https://www.googleapis.com/auth/spreadsheets https://www.googleapis.com/auth/drive.file";
@@ -359,10 +359,13 @@ function stockRows(a, featuredByCode) {
   const stock = a.stock || [];
   return stock.map((s) => {
     const fo = s.productCode ? featuredByCode?.[s.productCode] : null;
+    // Older stock may retain the encoded attributes only in variants.
+    const legacy = (s.variants || []).map(decodePokemonAttributeKey).find(Boolean) || {};
+    const attrs = { pokemonType: s.pokemonType || legacy.pokemonType || "", pokemonRarity: s.pokemonRarity || legacy.pokemonRarity || "", pokemonBackground: s.pokemonBackground || legacy.pokemonBackground || "ไม่มีพื้นหลัง", pokemonSize: s.pokemonSize || legacy.pokemonSize || "" };
     return [
       a.name,
       s.name,
-      ([s.pokemonType, s.pokemonRarity, s.pokemonBackground !== "ไม่มีพื้นหลัง" ? s.pokemonBackground : "", s.pokemonSize].filter(Boolean).join(" · ")) || (s.variants || []).map((v) => VARIANT_LABELS[v] || v).filter(Boolean).join(", ") || "-",
+      ([attrs.pokemonType, attrs.pokemonRarity, attrs.pokemonBackground !== "ไม่มีพื้นหลัง" ? attrs.pokemonBackground : "", attrs.pokemonSize].filter(Boolean).join(" · ")) || (s.variants || []).map((v) => VARIANT_LABELS[v] || v).filter(Boolean).join(", ") || "-",
       Number(s.quantity) || 0,
       s.lowStockThreshold ?? "",
       s.photoDriveFileId ? driveImageFormula(s.photoDriveFileId) : "",
@@ -374,10 +377,10 @@ function stockRows(a, featuredByCode) {
       // ชนิดนี้จะได้ค่าเดียวกันเสมอ
       fo != null ? Number(fo) + 1 : "",
       s.catalogPrice !== undefined && s.catalogPrice !== null ? Number(s.catalogPrice) : "",
-      s.pokemonType ?? "",
-      s.pokemonRarity ?? "",
-      s.pokemonBackground || "ไม่มีพื้นหลัง",
-      s.pokemonSize ?? "",
+      attrs.pokemonType,
+      attrs.pokemonRarity,
+      attrs.pokemonBackground,
+      attrs.pokemonSize,
     ];
   });
 }
