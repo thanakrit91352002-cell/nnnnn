@@ -7,6 +7,38 @@ import SubHeader from "./SubHeader.jsx";
 import EmptyState from "./EmptyState.jsx";
 import StockModal from "./StockModal.jsx";
 
+// Excel screenshots from Pokémon GO are tall phone captures. Keep only the
+// upper Pokémon artwork area so the imported product photo is not centered on
+// the HP/weight/height statistics when shown in the shop. Other image shapes
+// (square or landscape photos) are preserved unchanged.
+async function cropPokemonScreenshot(dataUrl) {
+  return new Promise(resolve => {
+    const img = new Image();
+    img.onload = () => {
+      try {
+        const w = img.naturalWidth || img.width;
+        const h = img.naturalHeight || img.height;
+        if (!w || !h || h < w * 1.5) return resolve(dataUrl);
+        const top = Math.round(h * 0.06);
+        const bottom = Math.min(h, Math.round(h * 0.39));
+        const cropH = bottom - top;
+        if (cropH <= 0) return resolve(dataUrl);
+        const canvas = document.createElement("canvas");
+        canvas.width = w;
+        canvas.height = cropH;
+        const ctx = canvas.getContext("2d");
+        if (!ctx) return resolve(dataUrl);
+        ctx.drawImage(img, 0, top, w, cropH, 0, 0, w, cropH);
+        resolve(canvas.toDataURL("image/jpeg", 0.92));
+      } catch {
+        resolve(dataUrl);
+      }
+    };
+    img.onerror = () => resolve(dataUrl);
+    img.src = dataUrl;
+  });
+}
+
 export default function StockAddPage({ data, onSave, back }) {
   const [accountId, setAccountId] = useState(data.gameAccounts?.[0]?.id || "");
   const [selectedProductCode, setSelectedProductCode] = useState("");
@@ -204,7 +236,7 @@ export default function StockAddPage({ data, onSave, back }) {
         const chunkSize = 0x8000;
         for (let i = 0; i < bytes.length; i += chunkSize) binary += String.fromCharCode(...bytes.subarray(i, i + chunkSize));
         const mime = media.extension === "jpg" || media.extension === "jpeg" ? "image/jpeg" : `image/${media.extension || "png"}`;
-        imageByRow.set(row, `data:${mime};base64,${btoa(binary)}`);
+        imageByRow.set(row, await cropPokemonScreenshot(`data:${mime};base64,${btoa(binary)}`));
       }
 
       const rows = [];

@@ -100,7 +100,7 @@ export default function ProofImagePicker({
   if (value) {
     return (
       <div>
-        <img src={value} alt={alt} style={{ width: "100%", maxHeight: 180, objectFit: "cover", borderRadius: 12, border: "1px solid var(--border)", marginBottom: 8 }} />
+        <img src={value} alt={alt} style={{ width: "100%", height: 180, objectFit: "contain", background: "var(--surface-2)", borderRadius: 12, border: "1px solid var(--border)", marginBottom: 8 }} />
         {sizePicker}
         <div style={{ display: "flex", gap: 8 }}>
           <button type="button" className="pgs-btn pgs-btn-outline" style={{ flex: 1 }} disabled={busy} onClick={() => ref.current?.click()}><Upload size={14} /> {busy ? "กำลังอัปโหลด..." : "เปลี่ยนรูป"}</button>
