@@ -322,33 +322,20 @@ body.dark-mode .suggestion-meta{color:#aaa8c2}
     // ชีต Stock ปัจจุบันเก็บคุณลักษณะทั้ง 4 หมวดรวมไว้ในคอลัมน์ "ชนิด"
     // รูปแบบที่แอปบันทึกคือ ประเภท · ความแรร์ · พื้นหลัง · ขนาด (หมวดที่ไม่ใช้จะถูกเว้น)
     // จึงต้องแยกค่าจากคอลัมน์นี้ แทนการอ่านคอลัมน์แยกที่ไม่มีอยู่ในชีต
+    // Legacy Stock display format: type · rarity · [background] · size.
+    // Prefer the separately synchronized fields; positional fallback is for old rows.
     function splitStockAttributes(raw) {
-      var parts = String(raw || '').split(/\s*[·•|]\s*/).map(function (x) { return x.trim(); }).filter(Boolean);
-      var out = { variant: '', rarity: '', background: '', size: '' };
-      if (!parts.length) return out;
-      var typeNames = ['ปกติ','Shiny','Shadow','Purified','Lucky','Alolan','Galarian','Hisuian','Mega','XL Perfect(100%)'];
-      var rarityNames = ['ตำนาน','ไดเน็กซ์','ไดแม็ก','ไดแมกซ์','Dynamax','กิกะแม็กซ์','กิกะแม็ก','Gigantamax'];
-      var sizeNames = ['ปกติ','XXL','XXS'];
-      var first = parts.shift();
-      out.variant = first;
-      var remaining = parts.slice();
-      remaining.forEach(function (part) {
-        var lower = part.toLocaleLowerCase();
-        if (sizeNames.some(function (v) { return v.toLocaleLowerCase() === lower; })) {
-          out.size = part;
-        } else if (part === 'ไม่มีพื้นหลัง' || /พื้นหลัง|\bbg\b|background|โกเฟสต์|go fest/i.test(part)) {
-          out.background = part;
-        } else if (rarityNames.some(function (v) { return v.toLocaleLowerCase() === lower; }) || !out.rarity) {
-          // ค่าความแรร์ที่ผู้ใช้เพิ่มเองจะอยู่ในตำแหน่งนี้ตามลำดับการส่งออกของแอป
-          out.rarity = part;
-        } else if (!out.background) {
-          // รองรับชื่อพื้นหลังแบบกำหนดเองที่ไม่มีคำว่า BG/พื้นหลัง
-          out.background = part;
-        }
-      });
-      // ถ้าแถวเก่าเก็บชนิดแบบเดิม ไม่ใช่รูปแบบคุณลักษณะใหม่ ให้ถือเป็นประเภทเดิม
-      if (!typeNames.some(function (v) { return v.toLocaleLowerCase() === out.variant.toLocaleLowerCase(); }) && parts.length === 0) {
-        out.variant = first;
+      var parts = String(raw || '').split(/\s*[·•|]\s*/).map(function(x){return x.trim();}).filter(Boolean);
+      var out = {variant: parts[0] || '', rarity: '', background: '', size: ''};
+      if (parts.length >= 4) {
+        out.rarity = parts[1];
+        out.background = parts[2];
+        out.size = parts[3];
+      } else if (parts.length === 3) {
+        out.rarity = parts[1];
+        out.size = parts[2];
+      } else if (parts.length === 2) {
+        out.rarity = parts[1];
       }
       return out;
     }
