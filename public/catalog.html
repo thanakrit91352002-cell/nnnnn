@@ -361,10 +361,10 @@ body.dark-mode .suggestion-meta{color:#aaa8c2}
       // รองรับชีตที่มีคอลัมน์แยกอยู่แล้วด้วย หากพบคอลัมน์จะให้ค่าจากคอลัมน์นั้นมีสิทธิ์ก่อน
       return {
         name: String(val(1) || '').trim(),
-        variant: typeCol >= 0 ? String(val(typeCol)).trim() : parsedAttributes.variant,
-        rarity: String(rarityExactCol >= 0 ? val(rarityExactCol) : (val(rarityCol) || parsedAttributes.rarity || '')).trim(),
-        background: String(backgroundExactCol >= 0 ? (val(backgroundExactCol) || 'ไม่มีพื้นหลัง') : (val(backgroundCol) || parsedAttributes.background || 'ไม่มีพื้นหลัง')).trim(),
-        size: String(sizeExactCol >= 0 ? val(sizeExactCol) : (val(sizeCol) || parsedAttributes.size || '')).trim(),
+        variant: String(val(typeCol) || parsedAttributes.variant || '').trim(),
+        rarity: String(val(rarityExactCol) || val(rarityCol) || parsedAttributes.rarity || '').trim(),
+        background: String(val(backgroundExactCol) || val(backgroundCol) || parsedAttributes.background || 'ไม่มีพื้นหลัง').trim(),
+        size: String(val(sizeExactCol) || val(sizeCol) || parsedAttributes.size || '').trim(),
         qty: Number(val(3)) || 0,
         threshold: val(4) === '' ? null : Number(val(4)),
         photoUrl: String(val(6) || '').trim(),
