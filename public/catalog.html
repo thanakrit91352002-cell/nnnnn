@@ -314,6 +314,10 @@ body.dark-mode .suggestion-meta{color:#aaa8c2}
     var rarityCol = findCol(['ความแรร์','rarity'], -1);
     var backgroundCol = findCol(['พื้นหลัง','background'], -1);
     var sizeCol = findCol(['ขนาด','size'], -1);
+    var typeCol = cols.findIndex(function(c){return String(c.label || '').trim() === 'CatalogType';});
+    var rarityExactCol = cols.findIndex(function(c){return String(c.label || '').trim() === 'CatalogRarity';});
+    var backgroundExactCol = cols.findIndex(function(c){return String(c.label || '').trim() === 'CatalogBackground';});
+    var sizeExactCol = cols.findIndex(function(c){return String(c.label || '').trim() === 'CatalogSize';});
 
     // ชีต Stock ปัจจุบันเก็บคุณลักษณะทั้ง 4 หมวดรวมไว้ในคอลัมน์ "ชนิด"
     // รูปแบบที่แอปบันทึกคือ ประเภท · ความแรร์ · พื้นหลัง · ขนาด (หมวดที่ไม่ใช้จะถูกเว้น)
@@ -357,10 +361,10 @@ body.dark-mode .suggestion-meta{color:#aaa8c2}
       // รองรับชีตที่มีคอลัมน์แยกอยู่แล้วด้วย หากพบคอลัมน์จะให้ค่าจากคอลัมน์นั้นมีสิทธิ์ก่อน
       return {
         name: String(val(1) || '').trim(),
-        variant: parsedAttributes.variant,
-        rarity: String(val(rarityCol) || parsedAttributes.rarity || '').trim(),
-        background: String(val(backgroundCol) || parsedAttributes.background || 'ไม่มีพื้นหลัง').trim(),
-        size: String(val(sizeCol) || parsedAttributes.size || '').trim(),
+        variant: typeCol >= 0 ? String(val(typeCol)).trim() : parsedAttributes.variant,
+        rarity: String(rarityExactCol >= 0 ? val(rarityExactCol) : (val(rarityCol) || parsedAttributes.rarity || '')).trim(),
+        background: String(backgroundExactCol >= 0 ? (val(backgroundExactCol) || 'ไม่มีพื้นหลัง') : (val(backgroundCol) || parsedAttributes.background || 'ไม่มีพื้นหลัง')).trim(),
+        size: String(sizeExactCol >= 0 ? val(sizeExactCol) : (val(sizeCol) || parsedAttributes.size || '')).trim(),
         qty: Number(val(3)) || 0,
         threshold: val(4) === '' ? null : Number(val(4)),
         photoUrl: String(val(6) || '').trim(),
