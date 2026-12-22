@@ -1,6 +1,7 @@
 import { useState, useEffect, useMemo } from "react";
 import { Package, Layers3, Search, Check, Plus, X } from "lucide-react";
-import { genId } from "../utils.js";
+import { genId, pokemonAttributeKey } from "../utils.js";
+import ExcelJS from "exceljs";
 import SubHeader from "./SubHeader.jsx";
 import EmptyState from "./EmptyState.jsx";
 import StockModal from "./StockModal.jsx";
@@ -9,6 +10,10 @@ export default function StockAddPage({ data, onSave, back }) {
   const [accountId, setAccountId] = useState(data.gameAccounts?.[0]?.id || "");
   const [selectedProductCode, setSelectedProductCode] = useState("");
   const [productSearch, setProductSearch] = useState("");
+  const [importRows, setImportRows] = useState([]);
+  const [importFileName, setImportFileName] = useState("");
+  const [importError, setImportError] = useState("");
+  const [importing, setImporting] = useState(false);
 
   useEffect(() => {
     if (!data.gameAccounts?.some(a => a.id === accountId)) {
@@ -115,6 +120,87 @@ export default function StockAddPage({ data, onSave, back }) {
     setSelectedProductCode(key);
   };
 
+  const readImportFile = async file => {
+    setImportError("");
+    setImportRows([]);
+    setImportFileName(file?.name || "");
+    if (!file) return;
+    if (!accountId) { setImportError("กรุณาเลือกไอดีเกมก่อนนำเข้า"); return; }
+    if (!/\.xlsx$/i.test(file.name)) { setImportError("รองรับไฟล์ .xlsx เท่านั้น"); return; }
+    try {
+      const workbook = new ExcelJS.Workbook();
+      await workbook.xlsx.load(await file.arrayBuffer());
+      const sheet = workbook.getWorksheet("นำเข้าสินค้า") || workbook.worksheets[0];
+      if (!sheet) throw new Error("ไม่พบชีตข้อมูลสินค้าในไฟล์");
+      const headers = ["ชื่อ Pokémon", "ประเภท", "พื้นหลัง", "ขนาด", "ราคา", "จำนวน", "รูปภาพสินค้า"];
+      const actualHeaders = headers.map((_, i) => String(sheet.getCell(1, i + 1).value || "").trim());
+      if (headers.some((h, i) => actualHeaders[i] !== h)) {
+        throw new Error(`หัวตารางไม่ตรงกับ Template กรุณาใช้ 7 คอลัมน์นี้ตามลำดับ: ${headers.join(" / ")}`);
+      }
+
+      // ExcelJS links each embedded image to its worksheet anchor. Column G is the image column.
+      const imageByRow = new Map();
+      const placements = sheet.getImages?.() || [];
+      for (const placement of placements) {
+        const col = Math.floor(placement.range?.tl?.col ?? -1);
+        const row = Math.floor(placement.range?.tl?.row ?? -1) + 1;
+        if (col !== 6 || row < 2) continue;
+        const media = workbook.model.media?.find(m => String(m.index) === String(placement.imageId));
+        if (!media?.buffer) continue;
+        const bytes = media.buffer instanceof Uint8Array ? media.buffer : new Uint8Array(media.buffer);
+        let binary = "";
+        const chunkSize = 0x8000;
+        for (let i = 0; i < bytes.length; i += chunkSize) binary += String.fromCharCode(...bytes.subarray(i, i + chunkSize));
+        const mime = media.extension === "jpg" || media.extension === "jpeg" ? "image/jpeg" : `image/${media.extension || "png"}`;
+        imageByRow.set(row, `data:${mime};base64,${btoa(binary)}`);
+      }
+
+      const rows = [];
+      for (let row = 2; row <= sheet.rowCount; row++) {
+        const get = col => sheet.getCell(row, col).value;
+        const name = String(get(1) ?? "").trim();
+        if (!name) continue;
+        const type = String(get(2) ?? "ปกติ").trim();
+        const backgroundRaw = String(get(3) ?? "ไม่มีพื้นหลัง").trim();
+        const background = ["ไม่มี", "ไม่มีพื้นหลัง", "none", "-"].includes(backgroundRaw.toLowerCase()) ? "ไม่มีพื้นหลัง" : backgroundRaw;
+        const size = String(get(4) ?? "ปกติ").trim();
+        const price = Number(get(5) ?? 0);
+        const quantity = Number(get(6) ?? 1);
+        const errors = [];
+        if (!["ปกติ", "Shiny"].includes(type)) errors.push("ประเภทต้องเป็น ปกติ หรือ Shiny");
+        if (!(data.pokemonCategories?.background || ["ไม่มีพื้นหลัง"]).includes(background)) errors.push(`ไม่พบพื้นหลัง “${background}” ในตั้งค่า`);
+        if (!(data.pokemonCategories?.size || ["ปกติ", "XXL", "XXS"]).includes(size)) errors.push(`ไม่พบขนาด “${size}” ในตั้งค่า`);
+        if (!Number.isFinite(price) || price < 0) errors.push("ราคาไม่ถูกต้อง");
+        if (!Number.isFinite(quantity) || quantity < 0) errors.push("จำนวนไม่ถูกต้อง");
+        const item = {
+          id: genId(), name, pokemonType: type, pokemonRarity: "", pokemonBackground: background,
+          pokemonSize: size, variants: [], quantity: Math.floor(quantity), lowStockThreshold: 2,
+          photoDataUrl: imageByRow.get(row) || "", price,
+        };
+        item.variants = [pokemonAttributeKey(item)];
+        rows.push({ row, item, errors });
+      }
+      if (!rows.length) throw new Error("ไม่พบรายการสินค้า กรุณาใส่ข้อมูลตั้งแต่แถวที่ 2 เป็นต้นไป");
+      setImportRows(rows);
+    } catch (error) {
+      setImportError(error?.message || "อ่านไฟล์ Excel ไม่สำเร็จ");
+    }
+  };
+
+  const confirmImport = () => {
+    const validRows = importRows.filter(row => row.errors.length === 0);
+    if (!validRows.length || !accountId) return;
+    setImporting(true);
+    try {
+      validRows.forEach(({ item }) => onSave(accountId, item));
+      setImportRows([]);
+      setImportFileName("");
+      back();
+    } finally {
+      setImporting(false);
+    }
+  };
+
   return (
     <div>
       <SubHeader title="เพิ่มสต๊อก Pokémon" back={back} />
@@ -132,6 +218,9 @@ export default function StockAddPage({ data, onSave, back }) {
             onChange={event => {
               setAccountId(event.target.value);
               setSelectedProductCode("");
+              setImportRows([]);
+              setImportFileName("");
+              setImportError("");
             }}
           >
             {accounts.map(account => (
@@ -147,6 +236,50 @@ export default function StockAddPage({ data, onSave, back }) {
 
       {accounts.length > 0 && (
         <>
+          <section className="pgs-card" style={{ padding: 14, marginBottom: 12 }}>
+            <div style={{ display: "flex", alignItems: "center", gap: 8, marginBottom: 6 }}>
+              <Layers3 size={17} color="var(--yellow)" />
+              <strong style={{ fontSize: 13 }}>นำเข้าสินค้าจาก Excel</strong>
+            </div>
+            <div style={{ color: "var(--muted)", fontSize: 11, lineHeight: 1.6, marginBottom: 10 }}>
+              เพิ่ม Pokémon หลายรายการเข้าไอดีที่เลือก พร้อมรูปภาพที่แทรกไว้ในคอลัมน์ G โดยไม่ต้องกรอกทีละตัว
+            </div>
+            <div style={{ display: "flex", flexWrap: "wrap", gap: 8 }}>
+              <a className="pgs-btn pgs-btn-outline" href="/Pokemon_Stock_Import_Template.xlsx" download="Pokemon_Stock_Import_Template.xlsx" style={{ textDecoration: "none", display: "inline-flex", alignItems: "center" }}>ดาวน์โหลด Template Excel</a>
+              <label className="pgs-btn pgs-btn-primary" style={{ display: "inline-flex", alignItems: "center", cursor: "pointer" }}>
+                เลือกไฟล์ Excel (.xlsx)
+                <input type="file" accept=".xlsx,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" style={{ display: "none" }} onChange={e => readImportFile(e.target.files?.[0])} />
+              </label>
+            </div>
+            {importFileName && <div style={{ fontSize: 11, color: "var(--muted)", marginTop: 8 }}>ไฟล์: {importFileName}</div>}
+            {importError && <div role="alert" style={{ marginTop: 10, color: "#ff7777", fontSize: 12 }}>{importError}</div>}
+            {importRows.length > 0 && (
+              <div style={{ marginTop: 12 }}>
+                <div style={{ display: "flex", justifyContent: "space-between", gap: 8, alignItems: "center", marginBottom: 8 }}>
+                  <strong style={{ fontSize: 12 }}>ตรวจสอบก่อนนำเข้า {importRows.length} รายการ</strong>
+                  <span style={{ fontSize: 11, color: "var(--muted)" }}>พร้อม {importRows.filter(r => !r.errors.length).length} · มีปัญหา {importRows.filter(r => r.errors.length).length}</span>
+                </div>
+                <div style={{ maxHeight: 300, overflow: "auto", border: "1px solid var(--border)", borderRadius: 9 }}>
+                  {importRows.map(({ row, item, errors }) => (
+                    <div key={row} style={{ display: "flex", alignItems: "center", gap: 9, padding: 9, borderBottom: "1px solid var(--border)", opacity: errors.length ? .65 : 1 }}>
+                      {item.photoDataUrl ? <img src={item.photoDataUrl} alt="" style={{ width: 42, height: 42, borderRadius: 7, objectFit: "cover" }} /> : <div style={{ width: 42, height: 42, borderRadius: 7, background: "var(--surface-2)", display: "grid", placeItems: "center", color: "var(--muted)", fontSize: 9 }}>ไม่มีรูป</div>}
+                      <div style={{ flex: 1, minWidth: 0, fontSize: 11 }}>
+                        <strong>{item.name}</strong><div style={{ color: "var(--muted)" }}>{item.pokemonType} · {item.pokemonBackground} · {item.pokemonSize} · {item.quantity} ตัว · ฿{item.price}</div>
+                        {errors.map(err => <div key={err} style={{ color: "#ff7777" }}>{err}</div>)}
+                      </div>
+                      <span style={{ fontSize: 10, color: errors.length ? "#ff7777" : "#5bd49a" }}>{errors.length ? "ตรวจสอบ" : "พร้อม"}</span>
+                    </div>
+                  ))}
+                </div>
+                <div style={{ display: "flex", gap: 8, marginTop: 10 }}>
+                  <button type="button" className="pgs-btn pgs-btn-primary" disabled={importing || !importRows.some(r => !r.errors.length)} onClick={confirmImport} style={{ flex: 1 }}>ยืนยันนำเข้า {importRows.filter(r => !r.errors.length).length} รายการ</button>
+                  <button type="button" className="pgs-btn pgs-btn-outline" disabled={importing} onClick={() => { setImportRows([]); setImportFileName(""); setImportError(""); }}>ยกเลิก</button>
+                </div>
+                <div style={{ color: "var(--muted)", fontSize: 10, lineHeight: 1.5, marginTop: 7 }}>รายการที่มีข้อผิดพลาดจะไม่ถูกนำเข้า ส่วนรายการที่พร้อมจะบันทึกลงไอดีเกมที่เลือก</div>
+              </div>
+            )}
+          </section>
+
           <div className="pgs-card" style={{ padding: 14, marginBottom: 12 }}>
             <div style={{ display: "flex", alignItems: "center", gap: 8, marginBottom: 10 }}>
               <Layers3 size={16} color="var(--yellow)" />
@@ -300,7 +433,7 @@ export default function StockAddPage({ data, onSave, back }) {
             item={initialItem}
             data={data}
             onClose={back}
-            onSave={item => onSave(accountId, item)}
+            onSave={item => { onSave(accountId, item); back(); }}
           />
         </>
       )}
