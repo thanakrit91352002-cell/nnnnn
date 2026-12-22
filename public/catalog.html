@@ -252,15 +252,34 @@ body.dark-mode .suggestion-meta{color:#aaa8c2}
   }
 
   var trendingMap = {};
+  var catalogCategories = { variant: [], rarity: [], background: [], size: [] };
+  function parseCategories(table) {
+    var result = { variant: [], rarity: [], background: [], size: [] };
+    var keys = { type: 'variant', rarity: 'rarity', background: 'background', size: 'size' };
+    (table.rows || []).forEach(function(row) {
+      var cells = row.c || [];
+      var key = cells[0] && cells[0].v;
+      var value = cells[1] && cells[1].v;
+      if (Object.prototype.hasOwnProperty.call(keys, key) && typeof value === 'string' && value.trim()) {
+        var list = result[keys[key]];
+        if (list.indexOf(value) === -1) list.push(value);
+      }
+    });
+    return result;
+  }
 
   function loadCatalog(id) {
     renderLoading();
     Promise.all([
       fetchSheetJSON(id, 'Stock', 10000),
-      fetchSheetJSON(id, 'Orders', 10000)
+      fetchSheetJSON(id, 'Orders', 10000),
+      fetchSheetJSON(id, 'PokemonCategories', 10000)
     ]).then(function (results) {
       var stockResp = results[0];
       var ordersResp = results[1];
+      var categoriesResp = results[2];
+      catalogCategories = categoriesResp && categoriesResp.table
+        ? parseCategories(categoriesResp.table) : { variant: [], rarity: [], background: [], size: [] };
       if (!stockResp || !stockResp.table) {
         renderError('โหลดข้อมูลไม่สำเร็จ', 'ไม่พบชีต "Stock" หรือ Spreadsheet ID ไม่ถูกต้อง หรือยังไม่ได้เปิดสิทธิ์แชร์ (หมดเวลาหรือโหลดไม่สำเร็จ)');
         return;
@@ -405,24 +424,24 @@ body.dark-mode .suggestion-meta{color:#aaa8c2}
   }
   function renderFilterButtons(items) {
     var groups = [
-      {key:'variant', title:'1. ประเภท', preferred:['ปกติ','Shiny']},
-      {key:'rarity', title:'2. ความแรร์', preferred:['ตำนาน','ไดเน็กซ์','ไดแม็ก','ไดแมกซ์','Dynamax','กิกะแม็กซ์','กิกะแม็ก','Gigantamax','ปกติ']},
-      {key:'background', title:'3. พื้นหลัง', preferred:['ไม่มีพื้นหลัง']},
-      {key:'size', title:'4. ขนาด', preferred:['ปกติ','XXL','XXS']}
+      {key:'variant', title:'1. ประเภท'},
+      {key:'rarity', title:'2. ความแรร์'},
+      {key:'background', title:'3. พื้นหลัง'},
+      {key:'size', title:'4. ขนาด'}
     ];
     var host = document.getElementById('catalogFilters');
     if (!host) return;
     host.innerHTML = groups.map(function(g) {
       // แสดงครบทั้ง 4 หมวดเสมอ แม้ชีตจะยังไม่มีข้อมูลของหมวดนั้น
-      // ตัวเลือกที่กดได้จะสร้างจากค่าที่มีอยู่จริงใน Google Sheets เท่านั้น
-      var values = uniqueValues(items, g.key, g.preferred);
+      // Read the synchronized projection, including categories with no stock.
+      var values = catalogCategories[g.key] || [];
       var buttons = [''].concat(values).map(function(v) {
         var label = v || 'ทั้งหมด';
         var active = activeFilters[g.key] === v ? ' active' : '';
         return '<button type="button" class="filter-chip'+active+'" data-filter="'+g.key+'" data-value="'+escapeAttr(v)+'">'+escapeHtml(label)+'</button>';
       }).join('');
       if (!values.length) {
-        buttons += '<span class="filter-empty">ยังไม่มีข้อมูลในหมวดนี้</span>';
+        buttons += '<span class="filter-empty">ยังไม่มีข้อมูลหมวดหมู่ กรุณาซิงค์จากระบบหลัก</span>';
       }
       return '<div class="filter-group"><div class="filter-title">'+escapeHtml(g.title)+'</div><div class="filter-options">'+buttons+'</div></div>';
     }).join('');
