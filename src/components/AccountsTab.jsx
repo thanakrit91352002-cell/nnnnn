@@ -8,7 +8,7 @@ import {
   ChevronUp,
   ChevronDown,
 } from "lucide-react";
-import { fmtMoney, fmtMoneyExact, orderIncomeValue } from "../utils.js";
+import { fmtMoney, fmtMoneyExact, orderIncomeValue, clamp0 } from "../utils.js";
 import EmptyState from "./EmptyState.jsx";
 import SubHeader from "./SubHeader.jsx";
 
