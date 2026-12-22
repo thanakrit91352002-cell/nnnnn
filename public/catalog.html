@@ -30,6 +30,8 @@ html,body{background:#f6f4fc;color:var(--ink)}
 .filter-options{display:flex;gap:7px;flex-wrap:wrap}
 .filter-chip{border:1px solid #e5e1ed;background:#fff;color:#514b61;border-radius:999px;padding:8px 14px;font:400 12px 'Kanit',sans-serif;cursor:pointer;transition:.15s}
 .filter-chip:hover{border-color:#a99ae8}
+.filter-empty{display:inline-flex;align-items:center;padding:7px 2px;color:#9994aa;font-size:11px}
+body.dark-mode .filter-empty{color:#aaa8c2}
 .filter-chip.active{background:#eee9ff;border-color:#8068dc;color:#5a43b7;box-shadow:inset 0 0 0 1px #8068dc}
 body.dark-mode .filter-title{color:#e5e0f5}
 body.dark-mode .filter-chip{background:#211f2b;border-color:#454052;color:#d6d0e4}
@@ -373,13 +375,17 @@ body.dark-mode .suggestion-meta{color:#aaa8c2}
     var host = document.getElementById('catalogFilters');
     if (!host) return;
     host.innerHTML = groups.map(function(g) {
+      // แสดงครบทั้ง 4 หมวดเสมอ แม้ชีตจะยังไม่มีข้อมูลของหมวดนั้น
+      // ตัวเลือกที่กดได้จะสร้างจากค่าที่มีอยู่จริงใน Google Sheets เท่านั้น
       var values = uniqueValues(items, g.key, g.preferred);
-      if (!values.length) return '';
       var buttons = [''].concat(values).map(function(v) {
         var label = v || 'ทั้งหมด';
         var active = activeFilters[g.key] === v ? ' active' : '';
         return '<button type="button" class="filter-chip'+active+'" data-filter="'+g.key+'" data-value="'+escapeAttr(v)+'">'+escapeHtml(label)+'</button>';
       }).join('');
+      if (!values.length) {
+        buttons += '<span class="filter-empty">ยังไม่มีข้อมูลในหมวดนี้</span>';
+      }
       return '<div class="filter-group"><div class="filter-title">'+escapeHtml(g.title)+'</div><div class="filter-options">'+buttons+'</div></div>';
     }).join('');
     host.querySelectorAll('.filter-chip').forEach(function(btn) {
