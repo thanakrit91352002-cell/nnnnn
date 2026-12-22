@@ -10,7 +10,7 @@ import ProofImagePicker from "./ProofImagePicker.jsx";
 import StockMovementHistory from "./StockMovementHistory.jsx";
 
 export default function StockModal({ mode, item, data, onClose, onSave, onDelete, isFeatured, onToggleFeatured, embedded = false }) {
-  const [form, setForm] = useState(item || { id: genId(), name: "", pokemonType: "ปกติ", pokemonRarity: "", pokemonBackground: "ไม่มีพื้นหลัง", pokemonSize: "ปกติ", variants: ["normal"], quantity: 1, lowStockThreshold: 2, photoDataUrl: "", price: 0 });
+  const [form, setForm] = useState(item || { id: genId(), name: "", pokemonType: "", pokemonRarity: "", pokemonBackground: "", pokemonSize: "", variants: ["normal"], quantity: 1, lowStockThreshold: 2, photoDataUrl: "", price: 0 });
   const [confirmDelete, setConfirmDelete] = useState(false);
   const [dismissedKey, setDismissedKey] = useState(null);
   const set = (k, v) => setForm(f => ({ ...f, [k]: v }));
@@ -41,6 +41,13 @@ export default function StockModal({ mode, item, data, onClose, onSave, onDelete
     }));
     setDismissedKey(matchKey);
   }
+
+  const categories = data.pokemonCategories || {};
+  const requiredAttributesComplete =
+    (categories.type || []).includes(form.pokemonType) &&
+    (categories.rarity || []).includes(form.pokemonRarity) &&
+    (categories.background || []).includes(form.pokemonBackground) &&
+    (categories.size || ["ปกติ", "XXL", "XXS"]).includes(form.pokemonSize);
 
   const content = (
     <>
@@ -82,7 +89,7 @@ export default function StockModal({ mode, item, data, onClose, onSave, onDelete
       <div className="pgs-field">
         <PokemonAttributeSelector data={data} value={form} onChange={(attrs) => setForm(f => ({ ...f, ...attrs, variants: [pokemonAttributeKey({ ...f, ...attrs })] }))} />
         <div style={{ fontSize: 11, color: "var(--muted)", marginTop: 6 }}>
-          แต่ละหมวดเลือกได้ 1 อย่าง สามารถเว้นความแรร์ได้ และสินค้าแต่ละรูปแบบจะนับสต๊อกแยกกัน
+          กรุณาเลือกให้ครบทั้ง 4 หมวดก่อนบันทึกสินค้า สินค้าแต่ละรูปแบบจะนับสต๊อกแยกกัน
         </div>
       </div>
       <div style={{ display: "flex", gap: 10 }}>
@@ -115,8 +122,8 @@ export default function StockModal({ mode, item, data, onClose, onSave, onDelete
       )}
       <button
         className="pgs-btn pgs-btn-primary" style={{ width: "100%", marginBottom: onDelete ? 8 : 0 }}
-        disabled={!form.name}
-        onClick={() => form.name && onSave({ ...form, variants: [pokemonAttributeKey(form)], quantity: clamp0(form.quantity), lowStockThreshold: clamp0(form.lowStockThreshold), price: clamp0(form.price) })}
+        disabled={!form.name?.trim() || !requiredAttributesComplete}
+        onClick={() => form.name?.trim() && requiredAttributesComplete && onSave({ ...form, variants: [pokemonAttributeKey(form)], quantity: clamp0(form.quantity), lowStockThreshold: clamp0(form.lowStockThreshold), price: clamp0(form.price) })}
       >บันทึก</button>
       {onDelete && (
         !confirmDelete ? (

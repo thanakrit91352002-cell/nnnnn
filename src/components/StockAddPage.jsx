@@ -254,17 +254,18 @@ export default function StockAddPage({ data, onSave, back }) {
         const get = col => sheet.getCell(row, col).value;
         const name = String(get(1) ?? "").trim();
         if (!name) continue;
-        const type = String(get(2) ?? "ปกติ").trim();
-        const backgroundRaw = String(get(3) ?? "ไม่มีพื้นหลัง").trim();
+        const type = String(get(2) ?? "").trim();
+        const backgroundRaw = String(get(3) ?? "").trim();
         const background = ["ไม่มี", "ไม่มีพื้นหลัง", "none", "-"].includes(backgroundRaw.toLowerCase()) ? "ไม่มีพื้นหลัง" : backgroundRaw;
-        const size = String(get(4) ?? "ปกติ").trim();
+        const size = String(get(4) ?? "").trim();
         const price = Number(get(5) ?? 0);
         const quantity = Number(get(6) ?? 1);
         const rarity = String(get(8) ?? "").trim();
         const errors = [];
-        if (!["ปกติ", "Shiny"].includes(type)) errors.push("ประเภทต้องเป็น ปกติ หรือ Shiny");
-        if (!(data.pokemonCategories?.background || ["ไม่มีพื้นหลัง"]).includes(background)) errors.push(`ไม่พบพื้นหลัง “${background}” ในตั้งค่า`);
-        if (!(data.pokemonCategories?.size || ["ปกติ", "XXL", "XXS"]).includes(size)) errors.push(`ไม่พบขนาด “${size}” ในตั้งค่า`);
+        if (!(data.pokemonCategories?.type || ["ปกติ", "Shiny"]).includes(type)) errors.push(type ? `ไม่พบประเภท “${type}” ในตั้งค่า` : "กรุณาระบุประเภท");
+        if (!(data.pokemonCategories?.rarity || []).includes(rarity)) errors.push(rarity ? `ไม่พบความแรร์ “${rarity}” ในตั้งค่า` : "กรุณาระบุความแรร์ (คอลัมน์ที่ 8)");
+        if (!(data.pokemonCategories?.background || ["ไม่มีพื้นหลัง"]).includes(background)) errors.push(background ? `ไม่พบพื้นหลัง “${background}” ในตั้งค่า` : "กรุณาระบุพื้นหลัง");
+        if (!(data.pokemonCategories?.size || ["ปกติ", "XXL", "XXS"]).includes(size)) errors.push(size ? `ไม่พบขนาด “${size}” ในตั้งค่า` : "กรุณาระบุขนาด");
         if (!Number.isFinite(price) || price < 0) errors.push("ราคาไม่ถูกต้อง");
         if (!Number.isFinite(quantity) || quantity < 0) errors.push("จำนวนไม่ถูกต้อง");
         const item = {
