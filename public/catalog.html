@@ -24,6 +24,18 @@ html,body{background:#f6f4fc;color:var(--ink)}
 .brand-row{max-width:1320px}.ball{width:48px;height:48px;border:3px solid #fff;box-shadow:0 0 0 7px #ffffff15}.shop-name{font-size:27px!important;letter-spacing:-.7px!important}.shop-sub{font-size:10px;letter-spacing:2.7px;color:#c4bee9}
 .controls{max-width:1320px;margin:34px auto 0;padding:13px;background:#fff;border-radius:18px;box-shadow:0 18px 45px #100a332b;grid-template-columns:minmax(240px,1fr) 175px 175px 155px;gap:9px}
 .search-box:before{content:'⌕';top:2px;left:17px;color:#8c83ad}.search-box input,.sort-select,.toggle-stock{height:48px;background:#f7f6fb;color:#282341;border:1px solid #ebe7f4;border-radius:11px}.search-box input{font-size:14px;padding-left:46px}.search-box input::placeholder{color:#9994aa}.search-box input:focus,.sort-select:focus{border-color:#8b77e7;box-shadow:0 0 0 3px #8b77e71a}.toggle-stock{justify-content:center;font-weight:500}.toggle-stock input{accent-color:#6651c8}.sort-select{font-size:13px}.sort-select option{background:#fff;color:#211b49}
+.catalog-filters{grid-column:1/-1;display:grid;gap:10px;padding:2px 2px 4px}
+.filter-group{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.filter-title{font-size:12px;font-weight:600;color:#282341;min-width:108px}
+.filter-options{display:flex;gap:7px;flex-wrap:wrap}
+.filter-chip{border:1px solid #e5e1ed;background:#fff;color:#514b61;border-radius:999px;padding:8px 14px;font:400 12px 'Kanit',sans-serif;cursor:pointer;transition:.15s}
+.filter-chip:hover{border-color:#a99ae8}
+.filter-chip.active{background:#eee9ff;border-color:#8068dc;color:#5a43b7;box-shadow:inset 0 0 0 1px #8068dc}
+body.dark-mode .filter-title{color:#e5e0f5}
+body.dark-mode .filter-chip{background:#211f2b;border-color:#454052;color:#d6d0e4}
+body.dark-mode .filter-chip.active{background:#30254b;border-color:#8068dc;color:#c8b8ff}
+@media(max-width:620px){.catalog-filters{gap:12px}.filter-group{align-items:flex-start;display:block}.filter-title{display:block;margin-bottom:6px;min-width:0}.filter-options{gap:6px}.filter-chip{padding:7px 12px}}
+
 .status-line{max-width:1320px;color:#d2cdef;margin-top:18px;font-size:12px}.wrap{max-width:1320px;padding:0 24px 80px}.catalog-intro{padding:46px 0 24px;align-items:center}.eyebrow{display:inline-flex;align-items:center;gap:8px;color:#705bd0;font-size:10px;letter-spacing:2px}.eyebrow:before{content:'';width:22px;height:2px;background:#f2c84b}.catalog-intro h2{font-size:36px;letter-spacing:-1.2px;margin-top:8px}.catalog-intro p{background:#fff;border:1px solid var(--line);padding:11px 16px;border-radius:99px;font-size:12px;box-shadow:0 5px 18px #30205d09}
 .grid{grid-template-columns:repeat(4,minmax(0,1fr));gap:22px}.card{border:0;border-radius:20px;box-shadow:0 8px 26px #30205d0c;position:relative}.card:hover{transform:translateY(-7px);box-shadow:0 20px 42px #30205d1c;border-color:transparent}.thumb{aspect-ratio:1.05/1;background:linear-gradient(135deg,#f0edff,#e9e4fa)}.thumb img{transition:transform .5s}.card:hover .thumb img{transform:scale(1.07)}.variant-pill{top:14px;left:14px;background:#211b49e8;border-radius:99px;padding:6px 12px;font-size:10px}.featured-pill{top:14px;right:14px;border-radius:99px;background:#ffe36e;padding:6px 12px;color:#282341}.card-body{padding:18px 19px 19px;gap:8px}.card-name{font-size:17px;font-weight:600;min-height:unset}.card-code{font-size:10px;color:#9a96a9;letter-spacing:1px}.card-price{font-size:21px;color:#5944b8;margin-top:2px}.sold-label{color:#9894a5}.qty-row{border-top:1px solid #f0edf6;padding-top:13px;margin-top:7px}.qty-readout{font-size:12px}.qty-in{color:#299b69}.qty-low{color:#bd8a25}.dot{width:7px;height:7px}.dot.on{background:#42bd86}.dot.on.low{background:#e9b74d}
 .modal-backdrop{background:#17112dcc}.modal-sheet{border-radius:26px}.modal-photo-wrap{background:#f0edff}.modal-body{padding:25px 28px 30px}.modal-variant-pill{border-radius:99px;background:#f0edff;color:#5944b8}.modal-name{font-size:27px}.modal-stat-value.price{color:#5944b8}
@@ -105,13 +117,6 @@ body.dark-mode .suggestion-icon{background:#393251;color:#c8bdff}
 body.dark-mode .suggestion-meta{color:#aaa8c2}
 @media(max-width:620px){.search-suggestions{max-height:280px}.suggestion-item{padding:9px 10px}}
 
-
-.category-filters{grid-column:1/-1;display:flex;align-items:center;flex-wrap:wrap;gap:8px 15px;padding:3px 2px 1px;color:#282341;font-size:13px}
-.category-filters .filter-heading{font-weight:700;margin-right:2px}
-.category-filters label{display:inline-flex;align-items:center;gap:6px;cursor:pointer;white-space:nowrap}
-.category-filters input{width:16px;height:16px;accent-color:#6651c8;cursor:pointer}
-body.dark-mode .category-filters{color:#f0efff}
-@media(max-width:620px){.category-filters{gap:9px 13px;font-size:12px;padding:4px 2px}.category-filters .filter-heading{width:100%}}
 </style>
 </head>
 <body>
@@ -121,13 +126,7 @@ body.dark-mode .category-filters{color:#f0efff}
   <div class="controls">
     <div class="search-box"><input type="text" id="searchInput" placeholder="ค้นหาชื่อ Pokémon หรือรหัสสินค้า..." autocomplete="off" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="searchSuggestions"><div class="search-suggestions" id="searchSuggestions" role="listbox"></div></div>
     <label class="toggle-stock"><input type="checkbox" id="onlyInStock"> เฉพาะที่มีของ</label>
-    <div class="category-filters" id="categoryFilters" aria-label="กรองประเภท Pokémon">
-      <span class="filter-heading">ประเภท Pokémon</span>
-      <label><input type="checkbox" id="filterLegendary"> ตำนาน</label>
-      <label><input type="checkbox" id="filterDynamax"> ไดแม็ก</label>
-      <label><input type="checkbox" id="filterShiny"> ไซนี่</label>
-      <label><input type="checkbox" id="filterBackground"> พื้นหลัง</label>
-    </div>
+    <div class="catalog-filters" id="catalogFilters"></div>
     <select class="sort-select" id="sortSelect"><option value="trending">สินค้าขายดี</option><option value="price_asc">ราคาน้อยไปมาก</option><option value="price_desc">ราคามากไปน้อย</option></select>
   </div>
   <div class="status-line" id="statusLine"></div>
@@ -279,27 +278,33 @@ body.dark-mode .category-filters{color:#f0efff}
   }
 
   function parseTable(table) {
+    var cols = table.cols || [];
+    function findCol(words, fallback) {
+      for (var i = 0; i < cols.length; i++) {
+        var label = String((cols[i] && (cols[i].label || cols[i].id)) || '').toLowerCase().replace(/[\\s_*()]/g, '');
+        for (var j = 0; j < words.length; j++) {
+          if (label.indexOf(words[j]) !== -1) return i;
+        }
+      }
+      return fallback;
+    }
+    var rarityCol = findCol(['ความแรร์','rarity'], -1);
+    var backgroundCol = findCol(['พื้นหลัง','background'], -1);
+    var sizeCol = findCol(['ขนาด','size'], -1);
     var rows = (table.rows || []).map(function (r) {
       var c = r.c || [];
-      var val = function (i) { return c[i] && (c[i].v !== null && c[i].v !== undefined) ? c[i].v : ''; };
+      var val = function (i) { return i >= 0 && c[i] && (c[i].v !== null && c[i].v !== undefined) ? c[i].v : ''; };
       return {
         name: String(val(1) || '').trim(),
         variant: String(val(2) || '').trim(),
-        // รูปแบบคอลัมน์ชนิดจากระบบจัดการ: ชนิด · ความหายาก · พื้นหลัง · ขนาด
-        attributes: (function () {
-          var parts = String(val(2) || '').split('·').map(function (x) { return x.trim(); });
-          return { pokemonType: parts[0] || '', pokemonRarity: parts[1] || '', pokemonBackground: parts[2] || '', pokemonSize: parts[3] || '' };
-        })(),
+        rarity: String(val(rarityCol) || '').trim(),
+        background: String(val(backgroundCol) || '').trim(),
+        size: String(val(sizeCol) || '').trim(),
         qty: Number(val(3)) || 0,
         threshold: val(4) === '' ? null : Number(val(4)),
         photoUrl: String(val(6) || '').trim(),
-        price: Number(val(10) !== "" ? val(10) : val(7)) || 0,
-        // "รหัสสินค้า" (เช่น A014) ถูกเพิ่มเป็นคอลัมน์ที่ 9 (index 8) ต่อท้ายชีต Stock — ไม่แทรกกลาง
-        // เพื่อไม่ให้ index คอลัมน์เดิม (โดยเฉพาะ "ลิงก์รูป" ที่อ่านที่ val(6)) เปลี่ยนตำแหน่ง
-        // ชีตเก่าที่ยังไม่มีคอลัมน์นี้ val(8) จะว่างเปล่า — ไม่พังอะไร แค่การ์ดจะไม่โชว์ป้ายรหัส
+        price: Number(val(7)) || 0,
         code: String(val(8) || '').trim(),
-        // "ลำดับแนะนำ" คอลัมน์ที่ 10 (index 9) — ว่าง/ไม่ใช่ตัวเลข = ไม่ใช่สินค้าแนะนำ (null)
-        // ชีตเก็บเป็นเลขเริ่ม 1 (ดู stockRows ใน googleSync.js) แปลงกลับเป็น 0-based ที่นี่เพื่อความสม่ำเสมอ
         featuredOrder: (function () { var n = Number(val(9)); return val(9) !== '' && !isNaN(n) ? n - 1 : null; })()
       };
     }).filter(function (r) { return r.name; });
@@ -310,9 +315,9 @@ body.dark-mode .category-filters{color:#f0efff}
     var map = {};
     var order = [];
     rows.forEach(function (r) {
-      var key = r.name + '|' + r.variant;
+      var key = r.name + '|' + r.variant + '|' + r.rarity + '|' + r.background + '|' + r.size;
       if (!map[key]) {
-        map[key] = { name: r.name, variant: r.variant, attributes: r.attributes, qty: 0, threshold: r.threshold, photoUrl: r.photoUrl, minPrice: null, maxPrice: null, code: r.code, featuredOrder: null };
+        map[key] = { name: r.name, variant: r.variant, rarity: r.rarity, background: r.background, size: r.size, qty: 0, threshold: r.threshold, photoUrl: r.photoUrl, minPrice: null, maxPrice: null, code: r.code, featuredOrder: null };
         order.push(key);
       }
       map[key].qty += r.qty;
@@ -335,21 +340,50 @@ body.dark-mode .category-filters{color:#f0efff}
 
   var allItems = [];
 
-  function populateTypeSelect(items) {
-    var select = document.getElementById('typeSelect');
-    var current = select.value;
-    var types = [];
+  var activeFilters = { variant: '', rarity: '', background: '', size: '' };
+  function uniqueValues(items, key, preferred) {
     var seen = {};
+    var values = [];
     items.forEach(function (it) {
-      var v = it.variant;
-      if (v && !seen[v]) { seen[v] = true; types.push(v); }
+      var v = String(it[key] || '').trim();
+      if (v && !seen[v]) { seen[v] = true; values.push(v); }
     });
-    types.sort(function (a, b) { return a.localeCompare(b, 'th'); });
-    select.innerHTML = '<option value="">ทุกประเภท</option>' +
-      types.map(function (v) {
-        return '<option value="' + escapeAttr(v) + '">' + escapeHtml(v) + '</option>';
+    if (preferred && preferred.length) {
+      values.sort(function(a,b) {
+        var ai = preferred.indexOf(a), bi = preferred.indexOf(b);
+        if (ai < 0) ai = 999; if (bi < 0) bi = 999;
+        return ai - bi || a.localeCompare(b, 'th');
+      });
+    } else values.sort(function(a,b){ return a.localeCompare(b, 'th'); });
+    return values;
+  }
+  function renderFilterButtons(items) {
+    var groups = [
+      {key:'variant', title:'1. ประเภท', preferred:['ปกติ','Shiny']},
+      {key:'rarity', title:'2. ความแรร์', preferred:['ตำนาน','ไดเน็กซ์','กิกะแม็กซ์','ปกติ']},
+      {key:'background', title:'3. พื้นหลัง', preferred:['ไม่มีพื้นหลัง']},
+      {key:'size', title:'4. ขนาด', preferred:['ปกติ','XXL','XXS']}
+    ];
+    var host = document.getElementById('catalogFilters');
+    if (!host) return;
+    host.innerHTML = groups.map(function(g) {
+      var values = uniqueValues(items, g.key, g.preferred);
+      if (!values.length) return '';
+      var buttons = [''].concat(values).map(function(v) {
+        var label = v || 'ทั้งหมด';
+        var active = activeFilters[g.key] === v ? ' active' : '';
+        return '<button type="button" class="filter-chip'+active+'" data-filter="'+g.key+'" data-value="'+escapeAttr(v)+'">'+escapeHtml(label)+'</button>';
       }).join('');
-    if (current && seen[current]) select.value = current;
+      return '<div class="filter-group"><div class="filter-title">'+escapeHtml(g.title)+'</div><div class="filter-options">'+buttons+'</div></div>';
+    }).join('');
+    host.querySelectorAll('.filter-chip').forEach(function(btn) {
+      btn.addEventListener('click', function() {
+        var key = btn.getAttribute('data-filter');
+        activeFilters[key] = btn.getAttribute('data-value') || '';
+        renderFilterButtons(allItems);
+        draw();
+      });
+    });
   }
 
   function renderLoading() {
@@ -366,8 +400,11 @@ body.dark-mode .category-filters{color:#f0efff}
 
   function renderCatalog(items) {
     allItems = items;
+    activeFilters = { variant: '', rarity: '', background: '', size: '' };
+    renderFilterButtons(items);
     var searchInput = document.getElementById('searchInput');
     var onlyInStock = document.getElementById('onlyInStock');
+    var typeSelect = document.getElementById('typeSelect');
     var sortSelect = document.getElementById('sortSelect');
     var suggestionBox = document.getElementById('searchSuggestions');
     var suggestionItems = [];
@@ -385,9 +422,7 @@ body.dark-mode .category-filters{color:#f0efff}
     });
     document.addEventListener('click', function (e) { if (!e.target.closest('.search-box')) closeSuggestions(); });
     onlyInStock.addEventListener('change', draw);
-    ['filterLegendary','filterDynamax','filterShiny','filterBackground'].forEach(function (id) {
-      document.getElementById(id).addEventListener('change', draw);
-    });
+    typeSelect.addEventListener('change', draw);
     sortSelect.addEventListener('change', draw);
     draw();
   }
@@ -463,21 +498,14 @@ body.dark-mode .category-filters{color:#f0efff}
   function draw() {
     var q = document.getElementById('searchInput').value.trim().toLowerCase();
     var onlyStock = document.getElementById('onlyInStock').checked;
-    var filters = {
-      legendary: document.getElementById('filterLegendary').checked,
-      dynamax: document.getElementById('filterDynamax').checked,
-      shiny: document.getElementById('filterShiny').checked,
-      background: document.getElementById('filterBackground').checked
-    };
+    var typeFilter = document.getElementById('typeSelect').value;
     var sortMode = document.getElementById('sortSelect').value;
     var filtered = allItems.filter(function (it) {
       if (onlyStock && it.qty <= 0) return false;
-      var attrs = it.attributes || {};
-      // ตัวกรองหลายข้อใช้ AND: สินค้าต้องตรงกับทุกข้อที่ลูกค้าเลือก
-      if (filters.legendary && attrs.pokemonRarity !== 'ตำนาน') return false;
-      if (filters.dynamax && attrs.pokemonRarity !== 'ไดแม็ก') return false;
-      if (filters.shiny && String(attrs.pokemonType || '').toLowerCase() !== 'shiny') return false;
-      if (filters.background && (!attrs.pokemonBackground || attrs.pokemonBackground === 'ไม่มีพื้นหลัง' || attrs.pokemonBackground === '-')) return false;
+      if (activeFilters.variant && it.variant !== activeFilters.variant) return false;
+      if (activeFilters.rarity && it.rarity !== activeFilters.rarity) return false;
+      if (activeFilters.background && it.background !== activeFilters.background) return false;
+      if (activeFilters.size && it.size !== activeFilters.size) return false;
       if (q && it.name.toLowerCase().indexOf(q) === -1 && String(it.code || '').toLowerCase().indexOf(q) === -1) return false;
       return true;
     });
