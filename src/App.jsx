@@ -493,7 +493,17 @@ export default function App() {
     showToast("ย้ายออเดอร์ไปถังขยะแล้ว (กู้คืนได้ในตั้งค่า)");
   }
   function setOrbEventMonth(month) {
-    setData(d => ({ ...d, settings: { ...d.settings, orbEventMonth: month || "" } }));
+    setData(d => ({ ...d, settings: {
+      ...d.settings,
+      orbEventMonth: month || "",
+      orbEventEnabled: !!month,
+    } }));
+  }
+  function setOrbEventEnabled(enabled) {
+    setData(d => ({ ...d, settings: { ...d.settings, orbEventEnabled: !!enabled } }));
+  }
+  function setOrbExtraPrice(price) {
+    setData(d => ({ ...d, settings: { ...d.settings, orbExtraPrice: Math.max(0, Number(price) || 0) } }));
   }
   function toggleOrbUsed(accountId, used) {
     setData(d => {
@@ -910,7 +920,7 @@ export default function App() {
       )}
       {tab === "orb" && (
         <div className="pgs-scroll" style={{ position: "fixed", inset: "60px 0 74px 0", maxWidth: 430, margin: "0 auto", background: "var(--bg)", zIndex: 10 }}>
-          <OrbTab data={data} onEventChange={setOrbEventMonth} onToggleUsed={toggleOrbUsed} back={() => setTab("dashboard")} />
+          <OrbTab data={data} onEventChange={setOrbEventMonth} onEventToggle={setOrbEventEnabled} onOrbPriceChange={setOrbExtraPrice} onToggleUsed={toggleOrbUsed} back={() => setTab("dashboard")} />
         </div>
       )}
       {tab === "addstock" && (
