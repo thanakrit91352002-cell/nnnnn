@@ -119,6 +119,15 @@ body.dark-mode .suggestion-icon{background:#393251;color:#c8bdff}
 body.dark-mode .suggestion-meta{color:#aaa8c2}
 @media(max-width:620px){.search-suggestions{max-height:280px}.suggestion-item{padding:9px 10px}}
 
+
+/* Monthly orb event heading */
+.orb-month-banner{display:flex;align-items:center;gap:10px;margin:-3px 0 18px;padding:13px 16px;border:1px solid #ded6ff;border-radius:13px;background:linear-gradient(110deg,#f1edff,#fff);color:#51409f;font-size:14px;font-weight:500}
+.orb-month-icon{display:inline-flex;align-items:center;justify-content:center;width:30px;height:30px;border-radius:9px;background:#e6deff;font-size:16px}
+.orb-month-banner b{font-weight:700;color:#38277f}
+body.dark-mode .orb-month-banner{background:linear-gradient(110deg,#292342,#211f2b);border-color:#514477;color:#ddd5ff}
+body.dark-mode .orb-month-icon{background:#3a315c}
+body.dark-mode .orb-month-banner b{color:#c8b8ff}
+
 </style>
 </head>
 <body>
@@ -594,6 +603,14 @@ body.dark-mode .suggestion-meta{color:#aaa8c2}
     draw();
   }
 
+  function formatOrbMonth(month) {
+    if (!month) return "";
+    var parts = String(month).split("-");
+    if (parts.length !== 2) return month;
+    var date = new Date(Number(parts[0]), Number(parts[1]) - 1, 1);
+    return new Intl.DateTimeFormat("th-TH", { month: "long", year: "numeric" }).format(date);
+  }
+
   function draw() {
     var searchInput = document.getElementById('searchInput');
     var stockToggle = document.getElementById('onlyInStock');
@@ -656,7 +673,7 @@ body.dark-mode .suggestion-meta{color:#aaa8c2}
     var itemsByKey = {};
     filtered.forEach(function (it, i) { itemsByKey[i] = it; });
     var featuredCount = filtered.filter(function(it){ return it.featuredOrder != null && it.qty > 0; }).length;
-    root.innerHTML = '<section class="catalog-intro"><div><div class="eyebrow">THE COLLECTION</div><h2>เลือก Pokémon ที่ใช่</h2></div><p>แตะสินค้าที่สนใจเพื่อดูรายละเอียดเพิ่มเติม</p></section><div style="display:flex;gap:8px;margin:0 0 16px;flex-wrap:wrap"><button type="button" class="filter-chip '+(!upgrade50Only&&!orbOnly?'active':'')+'" id="allCategory">สินค้าทั้งหมด</button><button type="button" class="filter-chip '+(upgrade50Only?'active':'')+'" id="upgrade50Category">✨ อัปเวล 50</button><button type="button" class="filter-chip '+(orbOnly?'active':'')+'" id="orbCategory">🟣 ลูกแก้ว</button></div><div class="grid">' + filtered.map(function (it, i) { return cardHtml(it, i); }).join('') + '</div>';
+    root.innerHTML = '<section class="catalog-intro"><div><div class="eyebrow">THE COLLECTION</div><h2>เลือก Pokémon ที่ใช่</h2></div><p>แตะสินค้าที่สนใจเพื่อดูรายละเอียดเพิ่มเติม</p></section><div style="display:flex;gap:8px;margin:0 0 16px;flex-wrap:wrap"><button type="button" class="filter-chip '+(!upgrade50Only&&!orbOnly?'active':'')+'" id="allCategory">สินค้าทั้งหมด</button><button type="button" class="filter-chip '+(upgrade50Only?'active':'')+'" id="upgrade50Category">✨ อัปเวล 50</button><button type="button" class="filter-chip '+(orbOnly?'active':'')+'" id="orbCategory">🟣 ลูกแก้ว</button></div>'+(orbOnly?'<div class="orb-month-banner"><span class="orb-month-icon">💎</span><span>ลูกแก้วประจำเดือน <b>'+formatOrbMonth(activeOrbMonth)+'</b></span></div>':'')+'<div class="grid">' + filtered.map(function (it, i) { return cardHtml(it, i); }).join('') + '</div>';
     var allBtn = document.getElementById('allCategory'), upBtn = document.getElementById('upgrade50Category'), orbBtn = document.getElementById('orbCategory');
     if (allBtn) allBtn.addEventListener('click', function(){ upgrade50Only=false; orbOnly=false; draw(); });
     if (upBtn) upBtn.addEventListener('click', function(){ upgrade50Only=true; orbOnly=false; draw(); });
