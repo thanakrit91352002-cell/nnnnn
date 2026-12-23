@@ -298,10 +298,17 @@ body.dark-mode .orb-month-banner b{color:#c8b8ff}
       try {
         var rawStockRows = stockResp.table.rows || [];
         activeOrbMonth = "";
+        activeOrbExtraPrice = 0;
         for (var oi = 0; oi < rawStockRows.length; oi++) {
           var oc = rawStockRows[oi].c || [];
           var om = oc[18] && oc[18].v != null ? String(oc[18].v).trim() : "";
-          if (om) { activeOrbMonth = om; break; }
+          var enabledCell = oc[20] && oc[20].v != null ? String(oc[20].v).trim().toUpperCase() : "";
+          var eventEnabled = enabledCell === "" || enabledCell === "TRUE" || enabledCell === "1";
+          if (om && eventEnabled) {
+            activeOrbMonth = om;
+            activeOrbExtraPrice = Number(oc[21] && oc[21].v != null ? oc[21].v : 0) || 0;
+            break;
+          }
         }
         var rows = parseTable(stockResp.table);
         // ชีต Orders โหลดไม่สำเร็จก็ไม่เป็นไร — แค่ "มาแรง" จะเรียงตามชื่อแทนแทนการนับยอดขาย และการ์ด Top 3 จะไม่โชว์
@@ -421,6 +428,7 @@ body.dark-mode .orb-month-banner b{color:#c8b8ff}
   }
 
   var activeOrbMonth = "";
+  var activeOrbExtraPrice = 0;
   var allItems = [];
   // สถานะของช่องค้นหา/คำแนะนำต้องอยู่ระดับเดียวกับฟังก์ชันที่เรียกใช้
   // เพื่อป้องกัน ReferenceError เมื่อเปิด/ปิดรายการคำแนะนำ
@@ -712,7 +720,11 @@ body.dark-mode .orb-month-banner b{color:#c8b8ff}
 
   function priceLabel(it) {
     if (it.maxPrice === null) return '';
-    return fmtNumber(it.maxPrice) + ' บาท';
+    var extra = orbOnly ? activeOrbExtraPrice : 0;
+    var min = it.minPrice === null ? it.maxPrice : it.minPrice;
+    var low = min + extra;
+    var high = it.maxPrice + extra;
+    return (low === high ? fmtNumber(high) : fmtNumber(low) + '-' + fmtNumber(high)) + ' บาท';
   }
 
   function cardHtml(it, key) {
