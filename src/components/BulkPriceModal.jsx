@@ -54,6 +54,7 @@ export default function BulkPriceModal({ data, onClose, onApply, showToast }) {
   function toggleName(name) {
     setSelectedNames(current => current.includes(name) ? current.filter(value => value !== name) : [...current, name]);
     setNameQuery("");
+    setNameListOpen(false);
   }
 
   function apply() {
