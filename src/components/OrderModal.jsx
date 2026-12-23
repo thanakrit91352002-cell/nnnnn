@@ -32,7 +32,7 @@ function computeHireTotal(form) {
 export default function OrderModal({ data, mode, item, onClose, onSave, onCancel, onRestore, onDelete, onReceipt }) {
   const [form, setForm] = useState(item || {
     id: genId(), customerId: data.customers[0]?.id || "", customerGameId: data.customers[0]?.gameIds?.[0]?.value || "",
-    type: "sell_pokemon", pokemonName: "", pokemonVariants: ["normal"], pokemonType: "ปกติ", pokemonRarity: "", pokemonBackground: "ไม่มีพื้นหลัง", pokemonSize: "ปกติ", quantity: 1, stockItemId: null,
+    type: "sell_pokemon", pokemonName: "", pokemonVariants: ["normal"], pokemonType: "ปกติ", pokemonRarity: "", pokemonBackground: "ไม่มีพื้นหลัง", pokemonSize: "ปกติ", quantity: 1, stockItemId: null, upgrade50: false,
     price: "", unitPrice: "", sourceAccountId: data.gameAccounts[0]?.id || "",
     paymentStatus: "pending", paidAmount: 0, tradeStatus: "waiting",
     hireMode: "anytime", rounds: [], hireTotal: 1, hireUsed: 0, hireStatus: "ongoing",
@@ -61,6 +61,10 @@ export default function OrderModal({ data, mode, item, onClose, onSave, onCancel
   const selectedCustomer = data.customers.find(c => c.id === form.customerId);
   const selectedAccount = data.gameAccounts.find(a => a.id === form.sourceAccountId);
   const stockOptions = selectedAccount?.stock || [];
+  const selectedStockItem = stockOptions.find(s => s.id === form.stockItemId);
+  const upgrade50Config = selectedStockItem?.upgrade50;
+  const availableUpgrade50 = clamp0(upgrade50Config?.quantity) + (item?.upgrade50 && item.stockItemId === form.stockItemId ? clamp0(item.quantity) : 0);
+  const canUpgrade50 = !!(upgrade50Config?.enabled && availableUpgrade50 >= clamp0(form.quantity));
 
   // เช็คว่า Pokémon ชื่อนี้ (ที่พิมพ์/เลือกไว้) มีของในสต๊อก "ของไอดีต้นทางที่เลือกไว้" จริงกี่ประเภท
   // (แก้บั๊กเดิม: ห้ามอ้างอิงสต๊อกของไอดีอื่น — ต้องเป็นของ selectedAccount เท่านั้น) เพื่อจำกัดตัวเลือก
@@ -117,10 +121,10 @@ export default function OrderModal({ data, mode, item, onClose, onSave, onCancel
   useEffect(() => {
     if (skipPriceCalcRef.current) { skipPriceCalcRef.current = false; return; }
     if (!isSell) return;
-    const computed = (Number(form.quantity) || 0) * (Number(form.unitPrice) || 0);
+    const computed = (Number(form.quantity) || 0) * ((Number(form.unitPrice) || 0) + (form.upgrade50 && canUpgrade50 ? (Number(upgrade50Config?.extraPrice) || 0) : 0));
     setForm(f => ({ ...f, price: String(computed) }));
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [isSell, form.quantity, form.unitPrice]);
+  }, [isSell, form.quantity, form.unitPrice, form.upgrade50]);
 
   function pickCustomer(id) {
     const c = data.customers.find(x => x.id === id);
@@ -373,6 +377,15 @@ export default function OrderModal({ data, mode, item, onClose, onSave, onCancel
               </div>
             )}
           </div>
+          {selectedStockItem?.upgrade50?.enabled && (
+            <div className="pgs-field" style={{padding:10,border:"1px solid var(--border)",borderRadius:10}}>
+              <label style={{display:"flex",gap:8,alignItems:"center",fontWeight:700}}>
+                <input type="checkbox" checked={!!form.upgrade50} disabled={!canUpgrade50} onChange={e=>set("upgrade50",e.target.checked)}/>
+                ✨ ซื้อพร้อมบริการอัปเวล 50
+              </label>
+              <div style={{fontSize:11,color:"var(--muted)",marginTop:5}}>เหลือ {clamp0(upgrade50Config.quantity)} ตัว · เพิ่ม ฿{fmtMoney(upgrade50Config.extraPrice)} / ตัว · {canUpgrade50 ? "ราคารวมจะบวกค่าบริการอัตโนมัติ" : "จำนวนอัปเวล 50 ไม่เพียงพอ"}</div>
+            </div>
+          )}
           <div className="pgs-field">
             <label className="pgs-label">ราคาต่อตัว (บาท) *</label>
             <input
