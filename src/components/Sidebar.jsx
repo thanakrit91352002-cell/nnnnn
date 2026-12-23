@@ -1,4 +1,4 @@
-import { Home, ClipboardList, Wallet, Users, Gamepad2, BarChart3, Settings, Trash2, Boxes, PlusCircle, Sparkles } from 'lucide-react';
+import { Home, ClipboardList, Wallet, Users, Gamepad2, BarChart3, Settings, Trash2, Boxes, PlusCircle, Sparkles, Gem } from 'lucide-react';
 
 const items = [
   { id: 'dashboard', label: 'หน้าหลัก', icon: Home },
@@ -8,6 +8,7 @@ const items = [
   { id: 'accounts', label: 'ไอดีเกม', icon: Gamepad2 },
   { id: 'stock', label: 'สต๊อก Pokémon', icon: Boxes },
   { id: 'upgrade50', label: 'อัปเวล 50', icon: Sparkles },
+  { id: 'orb', label: 'เพิ่มลูกแก้ว', icon: Gem },
   { id: 'addstock', label: 'เพิ่มสต๊อก Pokémon', icon: PlusCircle },
   { id: 'reports', label: 'สถิติ', icon: BarChart3 },
   { id: 'settings', label: 'ตั้งค่า', icon: Settings },

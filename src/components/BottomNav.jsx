@@ -1,6 +1,6 @@
 import {
   Home, Package, Boxes, PlusCircle, Users, Gamepad2, Wallet,
-  BarChart3, Settings, Star, Trash2, Tag, Tags, Sparkles,
+  BarChart3, Settings, Star, Trash2, Tag, Tags, Sparkles, Gem,
 } from "lucide-react";
 
 export default function BottomNav({ tab, setTab }) {
@@ -11,6 +11,7 @@ export default function BottomNav({ tab, setTab }) {
     { id: "accounts", label: "ไอดีเกม", icon: Gamepad2 },
     { id: "stock", label: "สต๊อก Pokémon", icon: Boxes },
     { id: "upgrade50", label: "อัปเวล 50", icon: Sparkles },
+    { id: "orb", label: "เพิ่มลูกแก้ว", icon: Gem },
     { id: "addstock", label: "เพิ่มสต๊อก Pokémon", icon: PlusCircle },
     { id: "customers", label: "ลูกค้า", icon: Users },
     { id: "featured", label: "สินค้าแนะนำ", icon: Star },
