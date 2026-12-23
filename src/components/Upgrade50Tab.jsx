@@ -5,6 +5,7 @@ import { clamp0, fmtMoney } from "../utils.js";
 
 export default function Upgrade50Tab({ data, onSave, back }) {
   const [q, setQ] = useState("");
+  const [showAll, setShowAll] = useState(false);
   const items = useMemo(() => (data.gameAccounts || []).flatMap(a =>
     (a.stock || []).map(s => ({ ...s, accountId: a.id, accountName: a.name || "ไม่ระบุไอดี" }))
   ), [data.gameAccounts]);
@@ -14,7 +15,11 @@ export default function Upgrade50Tab({ data, onSave, back }) {
     quantity: item.upgrade50?.quantity ?? 0,
     extraPrice: item.upgrade50?.extraPrice ?? 0
   };
-  const filtered = items.filter(s => `${s.name} ${s.accountName} ${s.productCode || ""}`.toLowerCase().includes(q.toLowerCase()));
+  const filtered = items.filter(s => {
+    const available = !!s.upgrade50?.enabled && Math.min(clamp0(s.quantity), clamp0(s.upgrade50?.quantity)) > 0;
+    const matchesSearch = `${s.name} ${s.accountName} ${s.productCode || ""}`.toLowerCase().includes(q.toLowerCase());
+    return (showAll || available) && matchesSearch;
+  });
   return <div>
     <SubHeader title="อัปเวล 50" back={back}/>
     <div style={{padding:"0 14px 20px"}}>
@@ -22,10 +27,14 @@ export default function Upgrade50Tab({ data, onSave, back }) {
         <Sparkles size={15} style={{verticalAlign:"middle",marginRight:6}}/>
         ตั้งค่าจากสต๊อกเดิม สต๊อกอัปเวล 50 จะเป็นส่วนหนึ่งของจำนวนสินค้าปกติ
       </div>
-      <div style={{position:"relative",marginBottom:10}}>
+      <div style={{position:"relative",marginBottom:8}}>
         <Search size={14} style={{position:"absolute",left:12,top:12,color:"var(--muted)"}}/>
         <input className="pgs-input" style={{paddingLeft:34}} placeholder="ค้นหา Pokémon / ไอดี / รหัสสินค้า" value={q} onChange={e=>setQ(e.target.value)}/>
       </div>
+      <label style={{display:"flex",alignItems:"center",gap:7,fontSize:12,color:"var(--muted)",margin:"0 2px 10px"}}>
+        <input type="checkbox" checked={showAll} onChange={e=>setShowAll(e.target.checked)}/>
+        แสดงสินค้าทั้งหมด (รวมตัวที่ยังไม่ได้เปิดบริการ)
+      </label>
       {filtered.map(item=>{
         const v=value(item), qty=clamp0(item.quantity), cap=Math.min(qty,clamp0(v.quantity));
         return <div className="pgs-card" key={item.id} style={{padding:12,marginBottom:9}}>
@@ -53,7 +62,7 @@ export default function Upgrade50Tab({ data, onSave, back }) {
           </div>
         </div>
       })}
-      {!filtered.length && <div className="pgs-card" style={{padding:20,textAlign:"center",color:"var(--muted)"}}>ไม่พบสินค้าในสต๊อก</div>}
+      {!filtered.length && <div className="pgs-card" style={{padding:20,textAlign:"center",color:"var(--muted)"}}>{showAll || q ? "ไม่พบสินค้าในสต๊อก" : "ยังไม่มี Pokémon ที่เปิดบริการอัปเวล 50 และมีจำนวนพร้อมให้บริการ"}</div>}
     </div>
   </div>;
 }
