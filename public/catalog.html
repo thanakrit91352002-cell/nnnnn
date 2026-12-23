@@ -129,7 +129,7 @@ body.dark-mode .suggestion-meta{color:#aaa8c2}
     <div class="search-box"><input type="text" id="searchInput" placeholder="ค้นหาชื่อ Pokémon หรือรหัสสินค้า..." autocomplete="off" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="searchSuggestions"><div class="search-suggestions" id="searchSuggestions" role="listbox"></div></div>
     <label class="toggle-stock"><input type="checkbox" id="onlyInStock"> เฉพาะที่มีของ</label>
     <div class="catalog-filters" id="catalogFilters"></div>
-    <select class="sort-select" id="sortSelect"><option value="trending">สินค้าขายดี</option><option value="price_asc">ราคาน้อยไปมาก</option><option value="price_desc">ราคามากไปน้อย</option></select>
+    <select class="sort-select" id="sortSelect"><option value="trending">สินค้าขายดี</option><option value="name_asc">ชื่อ Pokémon ก-ฮ</option><option value="price_asc">ราคาน้อยไปมาก</option><option value="price_desc">ราคามากไปน้อย</option></select>
   </div>
   <div class="status-line" id="statusLine"></div>
 </header>
@@ -599,6 +599,11 @@ body.dark-mode .suggestion-meta{color:#aaa8c2}
       return true;
     });
     filtered = filtered.slice().sort(function (a, b) {
+      // เรียงชื่อ Pokémon ตามลำดับอักษรไทย ก-ฮ โดยไม่แทรกลำดับสินค้าแนะนำ/สินค้าหมด
+      if (sortMode === 'name_asc') {
+        return String(a.name || '').localeCompare(String(b.name || ''), 'th', { numeric: true, sensitivity: 'base' });
+      }
+
       // 1) สินค้าแนะนำ (ที่ยังมีของขาย) ขึ้นก่อนสุดเสมอ ไม่ว่าจะเรียงด้วยโหมดไหน เรียงตามลำดับที่ตั้งไว้ในแอป
       var aFeat = a.featuredOrder != null && a.qty > 0;
       var bFeat = b.featuredOrder != null && b.qty > 0;
