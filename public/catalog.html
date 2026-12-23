@@ -665,11 +665,13 @@ body.dark-mode .suggestion-meta{color:#aaa8c2}
   }
 
   function cardHtml(it, key) {
-    var isOut = it.qty <= 0;
-    var isLow = !isOut && it.threshold != null && it.qty <= it.threshold;
+    // ในหมวดอัปเวล 50 ให้แสดงจำนวนสิทธิ์อัปเวล 50 ไม่ใช่สต๊อกปกติ
+    var displayQty = upgrade50Only ? Number(it.upgrade50Qty || 0) : Number(it.qty || 0);
+    var isOut = displayQty <= 0;
+    var isLow = !upgrade50Only && !isOut && it.threshold != null && it.qty <= it.threshold;
     var qtyClass = isOut ? 'qty-out' : (isLow ? 'qty-low' : 'qty-in');
     var dots = [0, 1, 2].map(function (i) {
-      var on = !isOut && i < Math.min(3, it.qty);
+      var on = !isOut && i < Math.min(3, displayQty);
       return '<span class="dot' + (on ? ' on' + (isLow ? ' low' : '') : '') + '"></span>';
     }).join('');
     var thumb = it.photoUrl
@@ -694,7 +696,7 @@ body.dark-mode .suggestion-meta{color:#aaa8c2}
           (it.sold > 0 ? '<div class="sold-label">ขายแล้ว <b>' + fmtNumber(it.sold) + '</b> ชิ้น</div>' : '') +
           '<div class="qty-row">' +
             '<div>' +
-              '<div class="qty-readout ' + qtyClass + '">' + (isOut ? 'หมด' : it.qty) + '</div>' +
+              '<div class="qty-readout ' + qtyClass + '">' + (isOut ? 'หมด' : fmtNumber(displayQty)) + '</div>' +
               '<div class="qty-label">คงเหลือ</div>' +
             '</div>' +
             '<div class="dots">' + dots + '</div>' +
