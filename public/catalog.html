@@ -605,9 +605,23 @@ body.dark-mode .orb-month-banner b{color:#c8b8ff}
 
   function formatOrbMonth(month) {
     if (!month) return "";
-    var parts = String(month).split("-");
-    if (parts.length !== 2) return month;
-    var date = new Date(Number(parts[0]), Number(parts[1]) - 1, 1);
+    var date = null;
+    if (month instanceof Date && !isNaN(month.getTime())) {
+      date = month;
+    } else {
+      var value = String(month).trim();
+      var googleDate = value.match(/^Date\s*\(\s*(\d{4})\s*,\s*(\d{1,2})\s*,\s*(\d{1,2})\s*\)$/i);
+      var isoMonth = value.match(/^(\d{4})-(\d{1,2})(?:-(\d{1,2}))?$/);
+      if (googleDate) {
+        date = new Date(Number(googleDate[1]), Number(googleDate[2]), Number(googleDate[3]));
+      } else if (isoMonth) {
+        date = new Date(Number(isoMonth[1]), Number(isoMonth[2]) - 1, Number(isoMonth[3] || 1));
+      } else {
+        var parsed = new Date(value);
+        if (!isNaN(parsed.getTime())) date = parsed;
+      }
+    }
+    if (!date || isNaN(date.getTime())) return String(month);
     return new Intl.DateTimeFormat("th-TH", { month: "long", year: "numeric" }).format(date);
   }
 
