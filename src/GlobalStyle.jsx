@@ -581,6 +581,76 @@ export default function GlobalStyle() {
     @media (prefers-reduced-motion:reduce) {
       .pgs-root *, .pgs-root *::before, .pgs-root *::after { animation-duration:.01ms!important; transition-duration:.01ms!important; scroll-behavior:auto!important; }
     }
+
+    /* Mobile-first usability overrides: keep desktop layout unchanged. */
+    @media (max-width: 640px) {
+      .pgs-root {
+        width:100%!important; max-width:none!important; min-width:0!important;
+        height:100dvh!important; min-height:100dvh!important; overflow:hidden!important;
+      }
+      /* Replace the narrow left icon rail with a thumb-friendly bottom menu. */
+      .pgs-bottomnav.pgs-leftnav {
+        position:fixed!important; inset:auto 0 0 0!important;
+        width:100%!important; max-width:none!important; height:calc(68px + env(safe-area-inset-bottom))!important;
+        min-height:calc(68px + env(safe-area-inset-bottom))!important;
+        padding:6px 6px calc(6px + env(safe-area-inset-bottom))!important;
+        margin:0!important; display:flex!important; flex-direction:row!important;
+        align-items:stretch!important; justify-content:flex-start!important; gap:4px!important;
+        overflow-x:auto!important; overflow-y:hidden!important; overscroll-behavior-x:contain;
+        -webkit-overflow-scrolling:touch; scrollbar-width:none!important;
+        background:rgba(17,17,17,.97)!important; border-right:0!important;
+        border-top:1px solid #303030!important; box-shadow:0 -8px 28px rgba(0,0,0,.3)!important;
+      }
+      .pgs-bottomnav.pgs-leftnav::-webkit-scrollbar { display:none!important; }
+      .pgs-leftnav-title { display:none!important; }
+      .pgs-leftnav .pgs-navitem {
+        flex:0 0 66px!important; width:66px!important; min-width:66px!important;
+        height:54px!important; min-height:54px!important; margin:0!important;
+        padding:5px 3px!important; display:flex!important; flex-direction:column!important;
+        align-items:center!important; justify-content:center!important; gap:3px!important;
+        border:1px solid transparent!important; border-radius:11px!important;
+        font-size:9px!important; line-height:1.15!important; text-align:center!important;
+        white-space:normal!important;
+      }
+      .pgs-leftnav .pgs-navitem span {
+        display:block!important; max-width:60px!important; overflow:hidden!important;
+        text-overflow:ellipsis!important; white-space:nowrap!important;
+      }
+      .pgs-leftnav .pgs-navitem svg { width:19px!important; height:19px!important; flex:0 0 auto!important; }
+      .pgs-leftnav .pgs-navitem.active { box-shadow:inset 0 2px 0 #9b7bff!important; }
+      .pgs-scroll {
+        position:fixed!important; inset:0 0 calc(68px + env(safe-area-inset-bottom)) 0!important;
+        width:100%!important; max-width:none!important; margin:0!important;
+        padding:16px 12px 24px!important; overflow-x:hidden!important; overflow-y:auto!important;
+        -webkit-overflow-scrolling:touch;
+      }
+      .pgs-scroll > * { width:100%!important; max-width:100%!important; min-width:0!important; }
+      .pgs-card,.pgs-statcard { min-width:0!important; }
+      .pgs-root input,.pgs-root select,.pgs-root textarea { max-width:100%; font-size:16px!important; }
+      .pgs-root button { touch-action:manipulation; }
+      .pgs-root table { display:block!important; max-width:100%!important; overflow-x:auto!important; -webkit-overflow-scrolling:touch; }
+      .pgs-root img { max-width:100%; height:auto; }
+      .finance-page { width:100%!important; max-width:100%!important; }
+      .finance-heading { gap:8px; flex-wrap:wrap; }
+      .finance-filter-grid { grid-template-columns:repeat(2,minmax(0,1fr))!important; }
+      .finance-filter-grid select { min-width:0!important; width:100%!important; }
+      .finance-row { min-width:0; }
+      .finance-row-info { min-width:0; }
+      .finance-amount { white-space:nowrap; }
+      .pgs-overlay { padding:10px!important; }
+      .pgs-overlay > * { max-width:100%!important; max-height:calc(100dvh - 20px)!important; overflow-y:auto!important; }
+    }
+    @media (max-width:380px) {
+      .pgs-scroll { padding-left:9px!important; padding-right:9px!important; }
+      .pgs-leftnav .pgs-navitem { flex-basis:61px!important; min-width:61px!important; width:61px!important; }
+      .pgs-leftnav .pgs-navitem span { max-width:56px!important; font-size:8px!important; }
+      .finance-filter-grid { grid-template-columns:minmax(0,1fr)!important; }
+    }
+    @media (max-width:640px) and (orientation:landscape) {
+      .pgs-bottomnav.pgs-leftnav { height:58px!important; min-height:58px!important; }
+      .pgs-leftnav .pgs-navitem { height:46px!important; min-height:46px!important; }
+      .pgs-scroll { inset:0 0 58px 0!important; }
+    }
   `}</style>
 );
 }
