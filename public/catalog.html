@@ -252,6 +252,7 @@ body.dark-mode .suggestion-meta{color:#aaa8c2}
   }
 
   var upgrade50Only = false;
+  var orbOnly = false;
   var trendingMap = {};
   var catalogCategories = { variant: [], rarity: [], background: [], size: [] };
   function parseCategories(table) {
@@ -286,6 +287,13 @@ body.dark-mode .suggestion-meta{color:#aaa8c2}
         return;
       }
       try {
+        var rawStockRows = stockResp.table.rows || [];
+        activeOrbMonth = "";
+        for (var oi = 0; oi < rawStockRows.length; oi++) {
+          var oc = rawStockRows[oi].c || [];
+          var om = oc[18] && oc[18].v != null ? String(oc[18].v).trim() : "";
+          if (om) { activeOrbMonth = om; break; }
+        }
         var rows = parseTable(stockResp.table);
         // ชีต Orders โหลดไม่สำเร็จก็ไม่เป็นไร — แค่ "มาแรง" จะเรียงตามชื่อแทนแทนการนับยอดขาย และการ์ด Top 3 จะไม่โชว์
         trendingMap = ordersResp && ordersResp.table ? parseTrendingMap(ordersResp.table) : {};
@@ -361,7 +369,10 @@ body.dark-mode .suggestion-meta{color:#aaa8c2}
         featuredOrder: (function () { var n = Number(val(9)); return val(9) !== '' && !isNaN(n) ? n - 1 : null; })(),
         upgrade50Qty: Number(val(16)) || 0,
         upgrade50ExtraPrice: Number(val(17)) || 0,
-        upgrade50Enabled: String(val(15)).toUpperCase() === "TRUE" || String(val(15)) === "1"
+        upgrade50Enabled: String(val(15)).toUpperCase() === "TRUE" || String(val(15)) === "1",
+        accountName: String(val(0) || "").trim(),
+        orbEventMonth: String(val(18) || "").trim(),
+        orbUsedMonths: String(val(19) || "").split(",").map(function(x){return x.trim();}).filter(Boolean)
       };
     }).filter(function (r) { return r.name; });
 
@@ -373,10 +384,11 @@ body.dark-mode .suggestion-meta{color:#aaa8c2}
     rows.forEach(function (r) {
       var key = r.name + '|' + r.variant + '|' + r.rarity + '|' + r.background + '|' + r.size;
       if (!map[key]) {
-        map[key] = { name: r.name, variant: r.variant, rarity: r.rarity, background: r.background, size: r.size, qty: 0, threshold: r.threshold, photoUrl: r.photoUrl, minPrice: null, maxPrice: null, code: r.code, featuredOrder: null, upgrade50Qty: 0, upgrade50ExtraPrice: 0, upgrade50Enabled: false };
+        map[key] = { name: r.name, variant: r.variant, rarity: r.rarity, background: r.background, size: r.size, qty: 0, orbQty: 0, threshold: r.threshold, photoUrl: r.photoUrl, minPrice: null, maxPrice: null, code: r.code, featuredOrder: null, upgrade50Qty: 0, upgrade50ExtraPrice: 0, upgrade50Enabled: false };
         order.push(key);
       }
       map[key].qty += r.qty;
+      if (r.orbEventMonth && r.orbEventMonth === activeOrbMonth && r.orbUsedMonths.indexOf(activeOrbMonth) === -1) map[key].orbQty += r.qty;
       if (!map[key].photoUrl && r.photoUrl) map[key].photoUrl = r.photoUrl;
       // ชื่อ+ชนิดเดียวกันได้รหัสเดียวกันเสมออยู่แล้ว (ดู ensureProductCode ในแอปจัดการร้าน) แต่เผื่อไว้ —
       // ถ้าแถวแรกที่เจอดันไม่มีรหัส (ของเก่าก่อนอัปเดต) ก็ยังรับรหัสจากแถวถัดไปได้
@@ -399,6 +411,7 @@ body.dark-mode .suggestion-meta{color:#aaa8c2}
       .sort(function (a, b) { return a.name.localeCompare(b.name, 'th'); });
   }
 
+  var activeOrbMonth = "";
   var allItems = [];
   // สถานะของช่องค้นหา/คำแนะนำต้องอยู่ระดับเดียวกับฟังก์ชันที่เรียกใช้
   // เพื่อป้องกัน ReferenceError เมื่อเปิด/ปิดรายการคำแนะนำ
@@ -590,6 +603,7 @@ body.dark-mode .suggestion-meta{color:#aaa8c2}
     var sortMode = sortSelect ? sortSelect.value : 'trending';
     var filtered = allItems.filter(function (it) {
       if (upgrade50Only && !(it.upgrade50Enabled && it.upgrade50Qty > 0)) return false;
+      if (orbOnly && !(it.orbQty > 0)) return false;
       if (onlyStock && it.qty <= 0) return false;
       if (activeFilters.variant && it.variant !== activeFilters.variant) return false;
       if (activeFilters.rarity && it.rarity !== activeFilters.rarity) return false;
@@ -642,10 +656,11 @@ body.dark-mode .suggestion-meta{color:#aaa8c2}
     var itemsByKey = {};
     filtered.forEach(function (it, i) { itemsByKey[i] = it; });
     var featuredCount = filtered.filter(function(it){ return it.featuredOrder != null && it.qty > 0; }).length;
-    root.innerHTML = '<section class="catalog-intro"><div><div class="eyebrow">THE COLLECTION</div><h2>เลือก Pokémon ที่ใช่</h2></div><p>แตะสินค้าที่สนใจเพื่อดูรายละเอียดเพิ่มเติม</p></section><div style="display:flex;gap:8px;margin:0 0 16px;flex-wrap:wrap"><button type="button" class="filter-chip '+(!upgrade50Only?'active':'')+'" id="allCategory">สินค้าทั้งหมด</button><button type="button" class="filter-chip '+(upgrade50Only?'active':'')+'" id="upgrade50Category">✨ อัปเวล 50</button></div><div class="grid">' + filtered.map(function (it, i) { return cardHtml(it, i); }).join('') + '</div>';
-    var allBtn = document.getElementById('allCategory'), upBtn = document.getElementById('upgrade50Category');
-    if (allBtn) allBtn.addEventListener('click', function(){ upgrade50Only=false; draw(); });
-    if (upBtn) upBtn.addEventListener('click', function(){ upgrade50Only=true; draw(); });
+    root.innerHTML = '<section class="catalog-intro"><div><div class="eyebrow">THE COLLECTION</div><h2>เลือก Pokémon ที่ใช่</h2></div><p>แตะสินค้าที่สนใจเพื่อดูรายละเอียดเพิ่มเติม</p></section><div style="display:flex;gap:8px;margin:0 0 16px;flex-wrap:wrap"><button type="button" class="filter-chip '+(!upgrade50Only&&!orbOnly?'active':'')+'" id="allCategory">สินค้าทั้งหมด</button><button type="button" class="filter-chip '+(upgrade50Only?'active':'')+'" id="upgrade50Category">✨ อัปเวล 50</button><button type="button" class="filter-chip '+(orbOnly?'active':'')+'" id="orbCategory">🟣 ลูกแก้ว</button></div><div class="grid">' + filtered.map(function (it, i) { return cardHtml(it, i); }).join('') + '</div>';
+    var allBtn = document.getElementById('allCategory'), upBtn = document.getElementById('upgrade50Category'), orbBtn = document.getElementById('orbCategory');
+    if (allBtn) allBtn.addEventListener('click', function(){ upgrade50Only=false; orbOnly=false; draw(); });
+    if (upBtn) upBtn.addEventListener('click', function(){ upgrade50Only=true; orbOnly=false; draw(); });
+    if (orbBtn) orbBtn.addEventListener('click', function(){ upgrade50Only=false; orbOnly=true; draw(); });
     root.querySelectorAll('.card').forEach(function (el) {
       el.addEventListener('click', function () {
         var it = itemsByKey[el.getAttribute('data-key')];
@@ -671,9 +686,9 @@ body.dark-mode .suggestion-meta{color:#aaa8c2}
 
   function cardHtml(it, key) {
     // ในหมวดอัปเวล 50 ให้แสดงจำนวนสิทธิ์อัปเวล 50 ไม่ใช่สต๊อกปกติ
-    var displayQty = upgrade50Only ? Number(it.upgrade50Qty || 0) : Number(it.qty || 0);
+    var displayQty = orbOnly ? Number(it.orbQty || 0) : (upgrade50Only ? Number(it.upgrade50Qty || 0) : Number(it.qty || 0));
     var isOut = displayQty <= 0;
-    var isLow = !upgrade50Only && !isOut && it.threshold != null && it.qty <= it.threshold;
+    var isLow = !upgrade50Only && !orbOnly && !isOut && it.threshold != null && it.qty <= it.threshold;
     var qtyClass = isOut ? 'qty-out' : (isLow ? 'qty-low' : 'qty-in');
     var dots = [0, 1, 2].map(function (i) {
       var on = !isOut && i < Math.min(3, displayQty);
@@ -687,7 +702,7 @@ body.dark-mode .suggestion-meta{color:#aaa8c2}
         '<div class="thumb' + (thumb ? '' : ' empty') + '">' +
           (it.variant ? '<span class="variant-pill">' + escapeHtml(it.variant) + '</span>' : '') +
           (it.featuredOrder != null && !isOut ? '<span class="featured-pill">&#9733; แนะนำ</span>' : '') +
-          (it.upgrade50Enabled && it.upgrade50Qty > 0 ? '<span class="variant-pill" style="top:auto;bottom:10px;background:#6d4acb">✨ อัปเวล 50</span>' : '') +
+          (!orbOnly && it.upgrade50Enabled && it.upgrade50Qty > 0 ? '<span class="variant-pill" style="top:auto;bottom:10px;background:#6d4acb">✨ อัปเวล 50</span>' : '') +
           thumb +
           (isOut ? '<span class="stamp-out small">หมด</span>' : '') +
         '</div>' +
@@ -711,8 +726,9 @@ body.dark-mode .suggestion-meta{color:#aaa8c2}
   }
 
   function openModal(it) {
-    var isOut = it.qty <= 0;
-    var isLow = !isOut && it.threshold != null && it.qty <= it.threshold;
+    var modalQty = orbOnly ? Number(it.orbQty || 0) : (upgrade50Only ? Number(it.upgrade50Qty || 0) : Number(it.qty || 0));
+    var isOut = modalQty <= 0;
+    var isLow = !upgrade50Only && !orbOnly && !isOut && it.threshold != null && it.qty <= it.threshold;
     var qtyClass = isOut ? 'qty-out' : (isLow ? 'qty-low' : 'qty-in');
     var photo = it.photoUrl
       ? '<img src="' + escapeAttr(it.photoUrl) + '" alt="' + escapeAttr(it.name) + '">'
@@ -745,7 +761,7 @@ body.dark-mode .suggestion-meta{color:#aaa8c2}
             ) : '') +
             '<div class="modal-stat-row">' +
               '<span class="modal-stat-label">จำนวนคงเหลือ</span>' +
-              '<span class="modal-stat-value ' + qtyClass + '">' + (isOut ? 'หมด' : (upgrade50Only ? it.upgrade50Qty : it.qty) + ' ตัว') + '</span>' +
+              '<span class="modal-stat-value ' + qtyClass + '">' + (isOut ? 'หมด' : (orbOnly ? it.orbQty : (upgrade50Only ? it.upgrade50Qty : it.qty)) + ' ตัว') + '</span>' +
             '</div>' +
             (it.sold > 0 ? (
               '<div class="modal-stat-row">' +
