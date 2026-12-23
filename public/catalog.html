@@ -687,8 +687,10 @@ body.dark-mode .suggestion-meta{color:#aaa8c2}
         '<div class="card-body">' +
           '<div class="card-name">' + escapeHtml(it.name) + '</div>' +
           (it.code ? '<div class="card-code">รหัส ' + escapeHtml(it.code) + '</div>' : '') +
-          (priceLabel(it) ? '<div class="card-price">' + escapeHtml(priceLabel(it)) + '</div>' : '') +
-          (it.upgrade50Enabled && it.upgrade50Qty > 0 ? '<div style="font-size:11px;color:#6d4acb;font-weight:700">อัปเวล 50 เพิ่ม ฿'+fmtNumber(it.upgrade50ExtraPrice)+' · รวม ฿'+fmtNumber((it.maxPrice||0)+it.upgrade50ExtraPrice)+' · เหลือ '+fmtNumber(it.upgrade50Qty)+'</div>' : '') +
+          (upgrade50Only && it.upgrade50Enabled && it.upgrade50Qty > 0
+            ? '<div class="card-price">฿' + fmtNumber((it.maxPrice || 0) + it.upgrade50ExtraPrice) + ' <span style="font:600 11px Kanit,sans-serif;color:#6d4acb;letter-spacing:0">· เหลือ ' + fmtNumber(it.upgrade50Qty) + '</span></div>'
+            : (priceLabel(it) ? '<div class="card-price">' + escapeHtml(priceLabel(it)) + '</div>' : '')) +
+          (!upgrade50Only && it.upgrade50Enabled && it.upgrade50Qty > 0 ? '<div style="font-size:11px;color:#6d4acb;font-weight:700">อัปเวล 50 เพิ่ม ฿'+fmtNumber(it.upgrade50ExtraPrice)+' · รวม ฿'+fmtNumber((it.maxPrice||0)+it.upgrade50ExtraPrice)+' · เหลือ '+fmtNumber(it.upgrade50Qty)+'</div>' : '') +
           (it.sold > 0 ? '<div class="sold-label">ขายแล้ว <b>' + fmtNumber(it.sold) + '</b> ชิ้น</div>' : '') +
           '<div class="qty-row">' +
             '<div>' +
