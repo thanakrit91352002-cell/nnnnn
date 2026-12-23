@@ -724,14 +724,14 @@ body.dark-mode .suggestion-meta{color:#aaa8c2}
             (it.variant ? '<div class="modal-variant-pill">' + escapeHtml(it.variant) + '</div>' : '') +
             (it.featuredOrder != null && !isOut ? '<div class="featured-pill" style="position:static;display:inline-flex;margin-bottom:8px;">&#9733; แนะนำ</div>' : '') +
             '<h2 class="modal-name">' + escapeHtml(it.name) + '</h2>' +
-            (it.upgrade50Enabled && it.upgrade50Qty > 0 ? '<div class="modal-stat-row"><span class="modal-stat-label">บริการอัปเวล 50</span><span class="modal-stat-value" style="color:#6d4acb">เพิ่ม ฿'+fmtNumber(it.upgrade50ExtraPrice)+' · รวม ฿'+fmtNumber((it.maxPrice||0)+it.upgrade50ExtraPrice)+' · เหลือ '+fmtNumber(it.upgrade50Qty)+'</span></div>' : '') +
+            (it.upgrade50Enabled && it.upgrade50Qty > 0 ? '<div class="modal-stat-row"><span class="modal-stat-label">บริการอัปเวล 50</span><span class="modal-stat-value" style="color:#6d4acb">'+(upgrade50Only ? 'รวม ฿'+fmtNumber((it.maxPrice||0)+it.upgrade50ExtraPrice) : 'เพิ่ม ฿'+fmtNumber(it.upgrade50ExtraPrice)+' · รวม ฿'+fmtNumber((it.maxPrice||0)+it.upgrade50ExtraPrice)+' · เหลือ '+fmtNumber(it.upgrade50Qty))+'</span></div>' : '') +
             (it.code ? (
               '<div class="modal-stat-row">' +
                 '<span class="modal-stat-label">รหัสสินค้า</span>' +
                 '<span class="modal-stat-value modal-code">' + escapeHtml(it.code) + '</span>' +
               '</div>'
             ) : '') +
-            (priceLabel(it) ? (
+            (!upgrade50Only && priceLabel(it) ? (
               '<div class="modal-stat-row">' +
                 '<span class="modal-stat-label">ราคา</span>' +
                 '<span class="modal-stat-value price">' + escapeHtml(priceLabel(it)) + '</span>' +
@@ -739,7 +739,7 @@ body.dark-mode .suggestion-meta{color:#aaa8c2}
             ) : '') +
             '<div class="modal-stat-row">' +
               '<span class="modal-stat-label">จำนวนคงเหลือ</span>' +
-              '<span class="modal-stat-value ' + qtyClass + '">' + (isOut ? 'หมด' : it.qty + ' ตัว') + '</span>' +
+              '<span class="modal-stat-value ' + qtyClass + '">' + (isOut ? 'หมด' : (upgrade50Only ? it.upgrade50Qty : it.qty) + ' ตัว') + '</span>' +
             '</div>' +
             (it.sold > 0 ? (
               '<div class="modal-stat-row">' +
