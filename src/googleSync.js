@@ -114,7 +114,7 @@ const SHEETS = {
   // = ถูกตั้งเป็น "สินค้าแนะนำ" จากเมนูในแอป ผูกกับ "รหัสสินค้า" (เหมือน "รหัสสินค้า" คอลัมน์ก่อนหน้า) ไม่ใช่
   // หน่วยสต๊อกในไอดีใดไอดีหนึ่ง — ของชนิดเดียวกันจากคนละไอดีเลยได้เลขลำดับแนะนำเดียวกันเสมอ (มาจาก
   // data.productCodes ไม่ใช่จากตัวหน่วยสต๊อกเอง ดู syncAll()) หน้า catalog อ่านคอลัมน์นี้ไปดันสินค้าขึ้นแสดงก่อน
-  stock: { title: "Stock", headers: ["ชื่อไอดี", "ชื่อสินค้า (Pokémon)", "ชนิด", "จำนวนคงเหลือ", "แจ้งเตือนเมื่อเหลือ ≤", "รูปสินค้า", "ลิงก์รูป (ห้ามลบ)", "ราคาต่อตัว", "รหัสสินค้า", "ลำดับแนะนำ", "ราคาหน้าแคตตาล็อก", "CatalogType", "CatalogRarity", "CatalogBackground", "CatalogSize", "Upgrade50Enabled", "Upgrade50Qty", "Upgrade50ExtraPrice"] },
+  stock: { title: "Stock", headers: ["ชื่อไอดี", "ชื่อสินค้า (Pokémon)", "ชนิด", "จำนวนคงเหลือ", "แจ้งเตือนเมื่อเหลือ ≤", "รูปสินค้า", "ลิงก์รูป (ห้ามลบ)", "ราคาต่อตัว", "รหัสสินค้า", "ลำดับแนะนำ", "ราคาหน้าแคตตาล็อก", "CatalogType", "CatalogRarity", "CatalogBackground", "CatalogSize", "Upgrade50Enabled", "Upgrade50Qty", "Upgrade50ExtraPrice", "OrbEventMonth", "OrbUsedMonth"] },
   finance: { title: "Finance", headers: ["วันที่", "ประเภท", "จำนวนเงิน", "หมายเหตุ"] },
 };
 
@@ -355,7 +355,7 @@ function accountSummaryRow(a, data) {
 //   MEGUMINLUCK   Mewtwo     ปกติ    5   2
 // Kept separate from Accounts so an account with hundreds of products doesn't bury the
 // account-level totals; filter/sort by "ชื่อไอดี" in this tab to find one account's products.
-function stockRows(a, featuredByCode) {
+function stockRows(a, featuredByCode, orbEventMonth = "") {
   const stock = a.stock || [];
   return stock.map((s) => {
     const fo = s.productCode ? featuredByCode?.[s.productCode] : null;
@@ -384,6 +384,8 @@ function stockRows(a, featuredByCode) {
       s.upgrade50?.enabled ? "TRUE" : "",
       s.upgrade50?.enabled ? Math.min(Number(s.quantity) || 0, Number(s.upgrade50.quantity) || 0) : "",
       s.upgrade50?.enabled ? Number(s.upgrade50.extraPrice) || 0 : "",
+      orbEventMonth,
+      (a.orbUsedMonths || []).join(","),
     ];
   });
 }
@@ -521,7 +523,7 @@ export async function syncAll({ token, spreadsheetId, folderId, data, onStatus }
   // sorted by Pokémon name (then account name) so every account holding the same product is
   // grouped together — answers "which account(s) have Rayquaza?" at a glance, no filter needed.
   const stockSheetRows = gameAccounts
-    .flatMap((a) => stockRows(a, featuredByCode))
+    .flatMap((a) => stockRows(a, featuredByCode, data.settings?.orbEventMonth || ""))
     .sort((x, y) => (x[1] || "").localeCompare(y[1] || "", "th") || (x[0] || "").localeCompare(y[0] || "", "th"));
   const financeRows = [
     ...data.investmentHistory.map((h) => [h.date, "ลงทุน", -(Number(h.amount) || 0), h.note || ""]),

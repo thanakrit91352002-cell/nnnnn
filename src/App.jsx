@@ -34,6 +34,7 @@ import AccountDetail from "./components/AccountDetail.jsx";
 import StockModal from "./components/StockModal.jsx";
 import StockTab from "./components/StockTab.jsx";
 import Upgrade50Tab from "./components/Upgrade50Tab.jsx";
+import OrbTab from "./components/OrbTab.jsx";
 import StockAddPage from "./components/StockAddPage.jsx";
 import CodeSearchModal from "./components/CodeSearchModal.jsx";
 import FeaturedModal from "./components/FeaturedModal.jsx";
@@ -491,6 +492,21 @@ export default function App() {
     });
     showToast("ย้ายออเดอร์ไปถังขยะแล้ว (กู้คืนได้ในตั้งค่า)");
   }
+  function setOrbEventMonth(month) {
+    setData(d => ({ ...d, settings: { ...d.settings, orbEventMonth: month || "" } }));
+  }
+  function toggleOrbUsed(accountId, used) {
+    setData(d => {
+      const month = d.settings?.orbEventMonth || "";
+      if (!month) return d;
+      return { ...d, gameAccounts: d.gameAccounts.map(a => {
+        if (a.id !== accountId) return a;
+        const months = new Set(a.orbUsedMonths || []);
+        if (used) months.add(month); else months.delete(month);
+        return { ...a, orbUsedMonths: [...months] };
+      }) };
+    });
+  }
   function saveStock(accountId, item) {
     setData(d => {
       const acc = d.gameAccounts.find(a => a.id === accountId);
@@ -890,6 +906,11 @@ export default function App() {
       {tab === "upgrade50" && (
         <div className="pgs-scroll" style={{ position: "fixed", inset: "60px 0 74px 0", maxWidth: 430, margin: "0 auto", background: "var(--bg)", zIndex: 10 }}>
           <Upgrade50Tab data={data} onSave={(accountId, item) => saveStock(accountId, item)} back={() => setTab("dashboard")} />
+        </div>
+      )}
+      {tab === "orb" && (
+        <div className="pgs-scroll" style={{ position: "fixed", inset: "60px 0 74px 0", maxWidth: 430, margin: "0 auto", background: "var(--bg)", zIndex: 10 }}>
+          <OrbTab data={data} onEventChange={setOrbEventMonth} onToggleUsed={toggleOrbUsed} back={() => setTab("dashboard")} />
         </div>
       )}
       {tab === "addstock" && (
