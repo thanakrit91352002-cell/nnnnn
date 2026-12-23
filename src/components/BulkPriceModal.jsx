@@ -1,5 +1,5 @@
 import { useMemo, useState } from "react";
-import { ArrowLeft, Save, Package, Filter } from "lucide-react";
+import { ArrowLeft, Check, Filter, Package, Save, Search, X } from "lucide-react";
 import { fmtMoney, clamp0 } from "../utils.js";
 
 const FIELDS = [
@@ -17,21 +17,44 @@ const DEFAULTS = {
 
 export default function BulkPriceModal({ data, onClose, onApply, showToast }) {
   const [filters, setFilters] = useState({ pokemonType: "", pokemonRarity: "", pokemonBackground: "", pokemonSize: "" });
+  const [selectedNames, setSelectedNames] = useState([]);
+  const [nameQuery, setNameQuery] = useState("");
+  const [nameListOpen, setNameListOpen] = useState(false);
   const [newPrice, setNewPrice] = useState("");
   const categories = { ...DEFAULTS, ...(data.pokemonCategories || {}) };
+
+  const allNames = useMemo(() => [...new Set((data.gameAccounts || []).flatMap(account =>
+    (account.stock || []).map(item => (item.name || "").trim()).filter(Boolean)
+  ))].sort((a, b) => a.localeCompare(b, "th")), [data.gameAccounts]);
+  const filteredNames = useMemo(() => {
+    const q = nameQuery.trim().toLocaleLowerCase();
+    return allNames.filter(name => !selectedNames.includes(name) && (!q || name.toLocaleLowerCase().includes(q))).slice(0, 80);
+  }, [allNames, nameQuery, selectedNames]);
 
   const matched = useMemo(() => {
     const result = [];
     (data.gameAccounts || []).forEach(account => (account.stock || []).forEach(item => {
-      const matches = FIELDS.every(({ key }) => !filters[key] || (item[key] || (key === "pokemonBackground" ? "ไม่มีพื้นหลัง" : "")) === filters[key]);
-      if (matches) result.push({ accountId: account.id, accountName: account.name || "ไม่มีชื่อไอดี", stockItemId: item.id, name: item.name || "ไม่มีชื่อสินค้า", price: Number(item.catalogPrice ?? item.price) || 0 });
+      const name = (item.name || "").trim();
+      const matchesName = selectedNames.length === 0 || selectedNames.includes(name);
+      const matchesFilters = FIELDS.every(({ key }) => !filters[key] ||
+        (item[key] || (key === "pokemonBackground" ? "ไม่มีพื้นหลัง" : "")) === filters[key]);
+      if (matchesName && matchesFilters) result.push({
+        accountId: account.id,
+        stockItemId: item.id,
+        price: Number(item.catalogPrice ?? item.price) || 0,
+      });
     }));
     return result;
-  }, [data.gameAccounts, filters]);
+  }, [data.gameAccounts, filters, selectedNames]);
 
   const valid = newPrice.trim() !== "" && Number.isFinite(Number(newPrice)) && Number(newPrice) >= 0;
   const currentPrices = [...new Set(matched.map(item => item.price))];
   const filterSummary = FIELDS.filter(({ key }) => filters[key]).map(({ title, key }) => `${title.replace(/^\d+\. /, "")}: ${filters[key]}`);
+
+  function toggleName(name) {
+    setSelectedNames(current => current.includes(name) ? current.filter(value => value !== name) : [...current, name]);
+    setNameQuery("");
+  }
 
   function apply() {
     if (!valid || matched.length === 0) return;
@@ -43,7 +66,19 @@ export default function BulkPriceModal({ data, onClose, onApply, showToast }) {
   return <div className="pgs-scroll">
     <div className="pgs-row" style={{ justifyContent: "flex-start", gap: 12, marginBottom: 18 }}>
       <button type="button" className="pgs-btn pgs-btn-outline" onClick={onClose} style={{ padding: 9 }} aria-label="ย้อนกลับ"><ArrowLeft size={16}/></button>
-      <div><h2 className="pgs-display" style={{ margin: 0, fontSize: 22 }}>ปรับราคาสินค้า</h2><div style={{ color: "var(--muted)", fontSize: 11, marginTop: 3 }}>เลือกหมวดหมู่เพื่อปรับราคาสินค้าหลายรายการพร้อมกัน</div></div>
+      <div><h2 className="pgs-display" style={{ margin: 0, fontSize: 22 }}>ปรับราคาสินค้า</h2><div style={{ color: "var(--muted)", fontSize: 11, marginTop: 3 }}>เลือกชื่อ Pokémon และหมวดหมู่เพื่อปรับราคาพร้อมกัน</div></div>
+    </div>
+
+    <div className="pgs-card" style={{ padding: 14, marginBottom: 14 }}>
+      <div style={{ display: "flex", alignItems: "center", gap: 7, fontSize: 13, fontWeight: 700, marginBottom: 12 }}><Search size={15}/> เลือกชื่อ Pokémon (เลือกได้หลายชื่อ)</div>
+      <div style={{ position: "relative" }}>
+        <input className="pgs-input" value={nameQuery} onFocus={() => setNameListOpen(true)} onChange={e => { setNameQuery(e.target.value); setNameListOpen(true); }} placeholder="พิมพ์ค้นหาชื่อ เช่น พิคาจู หรือ คิวเรม" />
+        {nameListOpen && <div className="pgs-card" style={{ position: "absolute", top: "calc(100% + 3px)", left: 0, right: 0, zIndex: 40, maxHeight: 190, overflowY: "auto", padding: 5 }}>
+          {filteredNames.length ? filteredNames.map(name => <button key={name} type="button" onMouseDown={e => e.preventDefault()} onClick={() => toggleName(name)} style={{ width: "100%", border: 0, borderRadius: 7, padding: "9px 10px", display: "flex", alignItems: "center", gap: 8, textAlign: "left", background: "transparent", color: "var(--text)", cursor: "pointer" }}><span style={{ flex: 1 }}>{name}</span><Check size={14} color="var(--primary)"/></button>) : <div style={{ padding: 10, color: "var(--muted)", fontSize: 12, textAlign: "center" }}>ไม่พบชื่อ Pokémon</div>}
+        </div>}
+      </div>
+      {selectedNames.length > 0 ? <div style={{ display: "flex", flexWrap: "wrap", gap: 6, marginTop: 9 }}>{selectedNames.map(name => <span key={name} className="pgs-chip active" style={{ display: "inline-flex", alignItems: "center", gap: 5 }}>{name}<button type="button" aria-label={`นำ ${name} ออก`} onClick={() => setSelectedNames(current => current.filter(value => value !== name))} style={{ border: 0, padding: 0, background: "transparent", color: "inherit", display: "inline-flex", cursor: "pointer" }}><X size={12}/></button></span>)}<button type="button" className="pgs-btn pgs-btn-outline" style={{ padding: "4px 8px", fontSize: 10 }} onClick={() => setSelectedNames([])}>ล้างชื่อ</button></div> : <div style={{ fontSize: 10, color: "var(--muted)", marginTop: 7 }}>ไม่ได้เลือกชื่อ = ใช้กับ Pokémon ทุกชื่อที่ตรงกับหมวดหมู่</div>}
+      <button type="button" onClick={() => setNameListOpen(open => !open)} style={{ marginTop: 7, padding: 0, border: 0, background: "transparent", color: "var(--primary)", fontSize: 11, cursor: "pointer" }}>{nameListOpen ? "ซ่อนรายชื่อ" : `ดูรายชื่อทั้งหมด (${allNames.length})`}</button>
     </div>
 
     <div className="pgs-card" style={{ padding: 14, marginBottom: 14 }}>
@@ -56,7 +91,7 @@ export default function BulkPriceModal({ data, onClose, onApply, showToast }) {
         </div>
       </section>)}
       <div style={{ borderTop: "1px solid var(--border)", paddingTop: 12, fontSize: 11, color: "var(--muted)" }}>
-        {filterSummary.length ? `เงื่อนไข: ${filterSummary.join(" + ")}` : "ยังไม่ได้เลือกหมวดหมู่ ระบบจะแสดงสินค้าทั้งหมด"}
+        {filterSummary.length ? `เงื่อนไขหมวดหมู่: ${filterSummary.join(" + ")}` : "ยังไม่ได้เลือกหมวดหมู่ ระบบจะไม่กรองตามหมวดหมู่"}
       </div>
     </div>
 
@@ -68,6 +103,6 @@ export default function BulkPriceModal({ data, onClose, onApply, showToast }) {
     </div>
 
     <button type="button" className="pgs-btn pgs-btn-primary" style={{ width: "100%", justifyContent: "center", padding: 13 }} disabled={!valid || matched.length === 0} onClick={apply}><Save size={15}/> กำหนดราคาใหม่ให้ {matched.length} ชิ้น</button>
-    <div style={{ fontSize: 10, color: "var(--muted)", textAlign: "center", marginTop: 8 }}>ระบบจะปรับเฉพาะสินค้าที่ตรงกับทุกหมวดหมู่ที่เลือก · ช่องที่เลือกทั้งหมดจะไม่ใช้กรองสินค้า</div>
+    <div style={{ fontSize: 10, color: "var(--muted)", textAlign: "center", marginTop: 8 }}>ระบบจะปรับเฉพาะสินค้าที่ตรงกับชื่อ Pokémon และทุกหมวดหมู่ที่เลือก · ช่องที่เลือกทั้งหมดจะไม่ใช้กรองสินค้า</div>
   </div>;
 }
