@@ -26,7 +26,7 @@ export default function OrbTab({ data, onEventChange, onToggleUsed, back }) {
         return <div className="pgs-card" key={a.id} style={{padding:12,marginBottom:8,display:"flex",alignItems:"center",gap:10}}>
           <div style={{flex:1,minWidth:0}}><b>{a.name || "ไม่ระบุชื่อไอดี"}</b><div style={{fontSize:11,color:"var(--muted)"}}>{(a.stock||[]).length} รายการสินค้า</div></div>
           <span style={{fontSize:11,color:!active?"var(--muted)":isUsed?"#d97706":"#16a34a",whiteSpace:"nowrap"}}>{!active?"ปิดกิจกรรม":isUsed?"ใช้แล้ว":"ยังไม่ใช้"}</span>
-          <button className="pgs-btn" disabled={!active} onClick={()=>onToggleUsed(a.id,!isUsed)}>{isUsed?<><RotateCcw size={13}/> คืนสิทธิ์</>:<><CheckCircle2 size={13}/> ใช้แล้ว</>}</button>
+          <button className="pgs-btn pgs-btn-outline" disabled={!active} onClick={()=>onToggleUsed(a.id,!isUsed)}>{isUsed?<><RotateCcw size={13}/> คืนสิทธิ์</>:<><CheckCircle2 size={13}/> ใช้แล้ว</>}</button>
         </div>;
       })}
       <div style={{fontSize:11,color:"var(--muted)",padding:"8px 2px"}}>การเปลี่ยนเดือนจะเริ่มสิทธิ์ใหม่ให้ทุกไอดีโดยอัตโนมัติ และยังเก็บประวัติเดือนก่อนหน้าไว้</div>
