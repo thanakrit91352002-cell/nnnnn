@@ -1,12 +1,21 @@
 import { useMemo, useState } from "react";
-import { Search, Package, AlertTriangle, Image as ImageIcon } from "lucide-react";
+import { Search, Package, AlertTriangle, Image as ImageIcon, FileDown } from "lucide-react";
+import ExcelJS from "exceljs";
 import { clamp0, variantLabel, pokemonAttributeKey, fmtMoney } from "../utils.js";
 import EmptyState from "./EmptyState.jsx";
 import SubHeader from "./SubHeader.jsx";
 
+function dataUrlToBase64(dataUrl) {
+  const match = String(dataUrl || "").match(/^data:image\/(png|jpeg|jpg);base64,(.+)$/i);
+  if (!match) return null;
+  return { extension: match[1].toLowerCase() === "jpeg" ? "jpg" : match[1].toLowerCase(), base64: match[2] };
+}
+
 export default function StockTab({ data, openEdit, back }) {
   const [q, setQ] = useState("");
   const [accountFilter, setAccountFilter] = useState("all");
+  const [exporting, setExporting] = useState(false);
+  const [exportError, setExportError] = useState("");
   const items = useMemo(() => (data.gameAccounts || []).flatMap(account =>
     (account.stock || []).map(item => ({ ...item, accountId: account.id, accountName: account.name || "ไม่ระบุชื่อไอดี" }))
   ), [data.gameAccounts]);
@@ -16,8 +25,79 @@ export default function StockTab({ data, openEdit, back }) {
   );
   const units = items.reduce((sum, item) => sum + clamp0(item.quantity), 0);
   const low = items.filter(item => clamp0(item.quantity) <= (item.lowStockThreshold ?? 2)).length;
+
+  const exportExcel = async () => {
+    if (!items.length || exporting) return;
+    setExporting(true);
+    setExportError("");
+    try {
+      const workbook = new ExcelJS.Workbook();
+      workbook.creator = "Pokémon Stock";
+      workbook.created = new Date();
+      const sheet = workbook.addWorksheet("นำเข้าสินค้า");
+      sheet.columns = [
+        { header: "ชื่อ Pokémon", key: "name", width: 28 },
+        { header: "ประเภท", key: "type", width: 16 },
+        { header: "พื้นหลัง", key: "background", width: 18 },
+        { header: "ขนาด", key: "size", width: 12 },
+        { header: "ราคา", key: "price", width: 14 },
+        { header: "จำนวน", key: "quantity", width: 12 },
+        { header: "รูปภาพสินค้า", key: "image", width: 18 },
+        { header: "ความแรร์", key: "rarity", width: 16 },
+        { header: "ไอดีเกม", key: "account", width: 24 },
+        { header: "รหัสสินค้า", key: "productCode", width: 20 },
+        { header: "แจ้งเตือนเมื่อเหลือ", key: "lowStockThreshold", width: 20 },
+      ];
+      sheet.getRow(1).font = { bold: true };
+      for (const item of items) {
+        const row = sheet.addRow({
+          name: item.name || "",
+          type: item.pokemonType || "",
+          background: item.pokemonBackground || "ไม่มีพื้นหลัง",
+          size: item.pokemonSize || "",
+          price: Number(item.price) || 0,
+          quantity: Number(item.quantity) || 0,
+          rarity: item.pokemonRarity || "",
+          account: item.accountName,
+          productCode: item.productCode || "",
+          lowStockThreshold: item.lowStockThreshold ?? 2,
+        });
+        row.height = item.photoDataUrl ? 58 : 22;
+        if (item.photoDataUrl) {
+          const image = dataUrlToBase64(item.photoDataUrl);
+          if (image) {
+            const imageId = workbook.addImage({ base64: image.base64, extension: image.extension });
+            sheet.addImage(imageId, { tl: { col: 6, row: row.number - 1 }, br: { col: 7, row: row.number } });
+          }
+        }
+      }
+      sheet.views = [{ state: "frozen", ySplit: 1 }];
+      sheet.autoFilter = { from: "A1", to: "K1" };
+      const buffer = await workbook.xlsx.writeBuffer();
+      const blob = new Blob([buffer], { type: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" });
+      const url = URL.createObjectURL(blob);
+      const link = document.createElement("a");
+      link.href = url;
+      link.download = `Pokemon_Stock_Export_${new Date().toISOString().slice(0, 10)}.xlsx`;
+      document.body.appendChild(link);
+      link.click();
+      link.remove();
+      URL.revokeObjectURL(url);
+    } catch (error) {
+      setExportError(error?.message || "ส่งออก Excel ไม่สำเร็จ");
+    } finally {
+      setExporting(false);
+    }
+  };
+
   return <div>
     <SubHeader title="สต๊อก Pokémon" back={back} />
+    <div style={{ display: "flex", flexWrap: "wrap", gap: 8, marginBottom: 12 }}>
+      <button type="button" className="pgs-btn pgs-btn-primary" onClick={exportExcel} disabled={!items.length || exporting} style={{ display: "inline-flex", alignItems: "center", gap: 7 }}>
+        <FileDown size={15} /> {exporting ? "กำลังส่งออก..." : "ส่งออกสินค้าทั้งหมด Excel"}
+      </button>
+    </div>
+    {exportError && <div role="alert" style={{ color: "#ff7777", fontSize: 12, marginBottom: 10 }}>{exportError}</div>}
     <div style={{ display: "grid", gridTemplateColumns: "repeat(3,minmax(0,1fr))", gap: 8, marginBottom: 12 }}>
       <div className="pgs-statcard"><div style={{ color: "var(--muted)", fontSize: 10 }}>รายการสินค้า</div><strong className="pgs-mono" style={{ display: "block", fontSize: 19, marginTop: 5 }}>{items.length}</strong></div>
       <div className="pgs-statcard"><div style={{ color: "var(--muted)", fontSize: 10 }}>จำนวนคงเหลือ</div><strong className="pgs-mono" style={{ display: "block", fontSize: 19, marginTop: 5 }}>{units}</strong></div>

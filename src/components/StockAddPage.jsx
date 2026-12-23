@@ -261,6 +261,10 @@ export default function StockAddPage({ data, onSave, back }) {
         const price = Number(get(5) ?? 0);
         const quantity = Number(get(6) ?? 1);
         const rarity = String(get(8) ?? "").trim();
+        const productCode = String(get(10) ?? "").trim();
+        const lowStockThresholdRaw = get(11);
+        const lowStockThreshold = lowStockThresholdRaw === null || lowStockThresholdRaw === undefined || lowStockThresholdRaw === ""
+          ? 2 : Number(lowStockThresholdRaw);
         const errors = [];
         if (!(data.pokemonCategories?.type || ["ปกติ", "Shiny"]).includes(type)) errors.push(type ? `ไม่พบประเภท “${type}” ในตั้งค่า` : "กรุณาระบุประเภท");
         if (!(data.pokemonCategories?.rarity || []).includes(rarity)) errors.push(rarity ? `ไม่พบความแรร์ “${rarity}” ในตั้งค่า` : "กรุณาระบุความแรร์ (คอลัมน์ที่ 8)");
@@ -268,13 +272,27 @@ export default function StockAddPage({ data, onSave, back }) {
         if (!(data.pokemonCategories?.size || ["ปกติ", "XXL", "XXS"]).includes(size)) errors.push(size ? `ไม่พบขนาด “${size}” ในตั้งค่า` : "กรุณาระบุขนาด");
         if (!Number.isFinite(price) || price < 0) errors.push("ราคาไม่ถูกต้อง");
         if (!Number.isFinite(quantity) || quantity < 0) errors.push("จำนวนไม่ถูกต้อง");
+        if (!Number.isFinite(lowStockThreshold) || lowStockThreshold < 0) errors.push("ค่าแจ้งเตือนสต๊อกไม่ถูกต้อง");
         const item = {
           id: genId(), name, pokemonType: type, pokemonRarity: rarity, pokemonBackground: background,
-          pokemonSize: size, variants: [], quantity: Math.floor(quantity), lowStockThreshold: 2,
-          photoDataUrl: imageByRow.get(row) || "", price,
+          pokemonSize: size, variants: [], quantity: Math.floor(quantity), lowStockThreshold: Math.floor(lowStockThreshold),
+          productCode, photoDataUrl: imageByRow.get(row) || "", price,
         };
         item.variants = [pokemonAttributeKey(item)];
-        rows.push({ row, item, errors });
+        const exportedAccountName = String(get(9) ?? "").trim();
+        const matchedAccount = exportedAccountName
+          ? accounts.find(account => (account.name || "ไม่ระบุชื่อไอดี") === exportedAccountName)
+          : null;
+        const destinationAccountId = matchedAccount?.id || accountId;
+        const destinationStock = accounts.find(account => account.id === destinationAccountId)?.stock || [];
+        const duplicate = productCode
+          ? destinationStock.some(existing => existing.productCode === productCode)
+          : destinationStock.some(existing =>
+              (existing.name || "").trim().toLowerCase() === name.toLowerCase() &&
+              (existing.variants || ["normal"])[0] === item.variants[0]
+            );
+        if (duplicate) errors.push("มีสินค้านี้ในไอดีปลายทางแล้ว");
+        rows.push({ row, item, errors, accountId: destinationAccountId, accountName: matchedAccount?.name || targetAccount?.name || "ไอดีที่เลือก" });
       }
       if (!rows.length) throw new Error("ไม่พบรายการสินค้า กรุณาใส่ข้อมูลตั้งแต่แถวที่ 2 เป็นต้นไป");
       setImportRows(rows);
@@ -288,7 +306,7 @@ export default function StockAddPage({ data, onSave, back }) {
     if (!validRows.length || !accountId) return;
     setImporting(true);
     try {
-      validRows.forEach(({ item }) => onSave(accountId, item));
+      validRows.forEach(({ item, accountId: destinationAccountId }) => onSave(destinationAccountId || accountId, item));
       setImportRows([]);
       setImportFileName("");
       back();
@@ -338,7 +356,7 @@ export default function StockAddPage({ data, onSave, back }) {
               <strong style={{ fontSize: 13 }}>นำเข้าสินค้าจาก Excel</strong>
             </div>
             <div style={{ color: "var(--muted)", fontSize: 11, lineHeight: 1.6, marginBottom: 10 }}>
-              เพิ่ม Pokémon หลายรายการเข้าไอดีที่เลือก พร้อมรูปภาพที่แทรกไว้ในคอลัมน์ G โดยไม่ต้องกรอกทีละตัว
+              เพิ่ม Pokémon หลายรายการจาก Excel พร้อมรูปภาพสินค้าได้ และหากเป็นไฟล์ที่ส่งออกจากระบบ ระบบจะจับคู่ไอดีเกมจากชื่อไอดีให้อัตโนมัติ
             </div>
             <div style={{ display: "flex", flexWrap: "wrap", gap: 8 }}>
               <a className="pgs-btn pgs-btn-outline" href="/Pokemon_Stock_Import_Template.xlsx" download="Pokemon_Stock_Import_Template.xlsx" style={{ textDecoration: "none", display: "inline-flex", alignItems: "center" }}>ดาวน์โหลด Template Excel</a>
@@ -356,11 +374,12 @@ export default function StockAddPage({ data, onSave, back }) {
                   <span style={{ fontSize: 11, color: "var(--muted)" }}>พร้อม {importRows.filter(r => !r.errors.length).length} · มีปัญหา {importRows.filter(r => r.errors.length).length}</span>
                 </div>
                 <div style={{ maxHeight: 300, overflow: "auto", border: "1px solid var(--border)", borderRadius: 9 }}>
-                  {importRows.map(({ row, item, errors }) => (
+                  {importRows.map(({ row, item, errors, accountName }) => (
                     <div key={row} style={{ display: "flex", alignItems: "center", gap: 9, padding: 9, borderBottom: "1px solid var(--border)", opacity: errors.length ? .65 : 1 }}>
                       {item.photoDataUrl ? <img src={item.photoDataUrl} alt="" style={{ width: 42, height: 42, borderRadius: 7, objectFit: "cover" }} /> : <div style={{ width: 42, height: 42, borderRadius: 7, background: "var(--surface-2)", display: "grid", placeItems: "center", color: "var(--muted)", fontSize: 9 }}>ไม่มีรูป</div>}
                       <div style={{ flex: 1, minWidth: 0, fontSize: 11 }}>
                         <strong>{item.name}</strong><div style={{ color: "var(--muted)" }}>{item.pokemonType} · {item.pokemonBackground} · {item.pokemonSize} · {item.quantity} ตัว · ฿{item.price}</div>
+                        <div style={{ color: "var(--muted)" }}>ไอดีปลายทาง: {accountName || "ไอดีที่เลือก"}</div>
                         {errors.map(err => <div key={err} style={{ color: "#ff7777" }}>{err}</div>)}
                       </div>
                       <span style={{ fontSize: 10, color: errors.length ? "#ff7777" : "#5bd49a" }}>{errors.length ? "ตรวจสอบ" : "พร้อม"}</span>
