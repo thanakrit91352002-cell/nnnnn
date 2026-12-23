@@ -33,6 +33,7 @@ import AccountModal from "./components/AccountModal.jsx";
 import AccountDetail from "./components/AccountDetail.jsx";
 import StockModal from "./components/StockModal.jsx";
 import StockTab from "./components/StockTab.jsx";
+import Upgrade50Tab from "./components/Upgrade50Tab.jsx";
 import StockAddPage from "./components/StockAddPage.jsx";
 import CodeSearchModal from "./components/CodeSearchModal.jsx";
 import FeaturedModal from "./components/FeaturedModal.jsx";
@@ -314,6 +315,14 @@ export default function App() {
       return { ...d, gameAccounts: arr };
     });
   }
+  function adjustUpgrade50(gameAccounts, accountId, stockItemId, delta) {
+    if (!delta) return gameAccounts;
+    return gameAccounts.map(a => a.id !== accountId ? a : {
+      ...a, stock: (a.stock || []).map(s => s.id !== stockItemId ? s : {
+        ...s, upgrade50: s.upgrade50 ? { ...s.upgrade50, quantity: Math.max(0, Math.min(clamp0(s.quantity), clamp0(s.upgrade50.quantity) + delta)) } : s.upgrade50
+      })
+    });
+  }
   function saveOrder(item, isNew) {
     setData(d => {
       let counters = d.counters;
@@ -342,7 +351,13 @@ export default function App() {
         orders = [item, ...d.orders];
         if (!item.cancelled && item.type === "sell_pokemon" && item.stockItemId) {
           const delta = -clamp0(item.quantity);
+          const source = gameAccounts.find(a => a.id === item.sourceAccountId)?.stock?.find(s => s.id === item.stockItemId);
+          if (clamp0(source?.quantity) < clamp0(item.quantity) || (item.upgrade50 && clamp0(source?.upgrade50?.quantity) < clamp0(item.quantity))) {
+            showToast("สต๊อกไม่เพียงพอ ไม่สามารถบันทึกออเดอร์ได้");
+            return d;
+          }
           gameAccounts = adjustStock(gameAccounts, item.sourceAccountId, item.stockItemId, delta);
+          if (item.upgrade50) gameAccounts = adjustUpgrade50(gameAccounts, item.sourceAccountId, item.stockItemId, -clamp0(item.quantity));
           logMove(item.sourceAccountId, item.stockItemId, delta, "ขายออเดอร์ใหม่");
         }
       } else {
@@ -353,11 +368,18 @@ export default function App() {
           if (old.type === "sell_pokemon" && old.stockItemId) {
             const delta = clamp0(old.quantity);
             gameAccounts = adjustStock(gameAccounts, old.sourceAccountId, old.stockItemId, delta);
+            if (old.upgrade50) gameAccounts = adjustUpgrade50(gameAccounts, old.sourceAccountId, old.stockItemId, clamp0(old.quantity));
             logMove(old.sourceAccountId, old.stockItemId, delta, "แก้ไขออเดอร์ (คืนสต๊อกเดิม)");
           }
           if (item.type === "sell_pokemon" && item.stockItemId) {
             const delta = -clamp0(item.quantity);
+            const source = gameAccounts.find(a => a.id === item.sourceAccountId)?.stock?.find(s => s.id === item.stockItemId);
+            if (clamp0(source?.quantity) < clamp0(item.quantity) || (item.upgrade50 && clamp0(source?.upgrade50?.quantity) < clamp0(item.quantity))) {
+              showToast("สต๊อกไม่เพียงพอ ไม่สามารถบันทึกออเดอร์ได้");
+              return d;
+            }
             gameAccounts = adjustStock(gameAccounts, item.sourceAccountId, item.stockItemId, delta);
+            if (item.upgrade50) gameAccounts = adjustUpgrade50(gameAccounts, item.sourceAccountId, item.stockItemId, -clamp0(item.quantity));
             logMove(item.sourceAccountId, item.stockItemId, delta, "แก้ไขออเดอร์ (ตัดสต๊อกใหม่)");
           }
         }
@@ -396,6 +418,7 @@ export default function App() {
       if (order.type === "sell_pokemon" && order.stockItemId) {
         const delta = clamp0(order.quantity);
         gameAccounts = adjustStock(gameAccounts, order.sourceAccountId, order.stockItemId, delta);
+        if (order.upgrade50) gameAccounts = adjustUpgrade50(gameAccounts, order.sourceAccountId, order.stockItemId, delta);
         const acc = gameAccounts.find(a => a.id === order.sourceAccountId);
         const stockItem = acc?.stock?.find(s => s.id === order.stockItemId);
         stockMovements = pushStockMovement(stockMovements, {
@@ -428,6 +451,7 @@ export default function App() {
       if (order.type === "sell_pokemon" && order.stockItemId) {
         const delta = -clamp0(order.quantity);
         gameAccounts = adjustStock(gameAccounts, order.sourceAccountId, order.stockItemId, delta);
+        if (order.upgrade50) gameAccounts = adjustUpgrade50(gameAccounts, order.sourceAccountId, order.stockItemId, delta);
         const acc = gameAccounts.find(a => a.id === order.sourceAccountId);
         const stockItem = acc?.stock?.find(s => s.id === order.stockItemId);
         stockMovements = pushStockMovement(stockMovements, {
@@ -451,6 +475,7 @@ export default function App() {
       if (!order.cancelled && order.type === "sell_pokemon" && order.stockItemId) {
         const delta = clamp0(order.quantity);
         gameAccounts = adjustStock(gameAccounts, order.sourceAccountId, order.stockItemId, delta);
+        if (order.upgrade50) gameAccounts = adjustUpgrade50(gameAccounts, order.sourceAccountId, order.stockItemId, delta);
         const acc = gameAccounts.find(a => a.id === order.sourceAccountId);
         const stockItem = acc?.stock?.find(s => s.id === order.stockItemId);
         stockMovements = pushStockMovement(stockMovements, {
@@ -492,7 +517,7 @@ export default function App() {
       // อยู่แล้ว (จากไอดีอื่นหรือของเดิม) ใช้รหัสเดิมซ้ำ ถ้ายังไม่เคยมีจะสร้างรหัสใหม่ให้ตรงนี้เลย
       const variantKey = (item.variants && item.variants[0]) || "normal";
       const { code, productCodes, counters } = ensureProductCode(d, item.name, variantKey);
-      const itemWithCode = { ...item, productCode: code };
+      const itemWithCode = { ...item, upgrade50: item.upgrade50 ? { ...item.upgrade50, quantity: Math.min(newQty, clamp0(item.upgrade50.quantity)) } : item.upgrade50, productCode: code };
       return {
         ...d,
         gameAccounts: d.gameAccounts.map(a => {
@@ -860,6 +885,11 @@ export default function App() {
       {tab === "stock" && (
         <div className="pgs-scroll" style={{ position: "fixed", inset: "60px 0 74px 0", maxWidth: 430, margin: "0 auto", background: "var(--bg)", zIndex: 10 }}>
           <StockTab data={data} openEdit={(accountId, item) => setModal({ type: "stock", mode: "edit", item, accountId })} back={() => setTab("dashboard")} />
+        </div>
+      )}
+      {tab === "upgrade50" && (
+        <div className="pgs-scroll" style={{ position: "fixed", inset: "60px 0 74px 0", maxWidth: 430, margin: "0 auto", background: "var(--bg)", zIndex: 10 }}>
+          <Upgrade50Tab data={data} onSave={(accountId, item) => saveStock(accountId, item)} back={() => setTab("dashboard")} />
         </div>
       )}
       {tab === "addstock" && (
