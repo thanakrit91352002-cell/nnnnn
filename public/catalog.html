@@ -144,6 +144,16 @@ body.dark-mode .orb-month-banner b{color:#c8b8ff}
 </header>
 
 <div class="wrap">
+  <!-- การ์ดอวยพรด้านบน: ถ้าต้องการปิด ให้ลบทั้งบล็อกนี้จนถึง "จบการ์ดอวยพร" -->
+<style>
+.greet-card{text-align:center;margin-top:22px;padding:18px 14px;border-radius:18px;border:2px dashed #ffd34e;background:linear-gradient(135deg,#8f1d32,#14523a);color:#fff}
+.greet-card .icon{font-size:28px;line-height:1.2}
+.greet-card b{display:block;font:400 clamp(18px,2.2vw,28px)/1.5 'Chonburi','Kanit',serif;color:#ffe58a}
+.greet-card span{display:block;font-size:12px;opacity:.9}
+.greet-card + #root .catalog-intro{padding-top:22px}
+</style>
+<div class="greet-card"><div class="icon">🎄🎁🎆</div><b>Merry Christmas &amp; Happy New Year</b><span>สุขสันต์วันคริสต์มาสและสวัสดีปีใหม่ ขอบคุณที่อุดหนุนร้านเรานะครับ</span></div>
+<!-- จบการ์ดอวยพร -->
   <div id="root"></div>
 </div>
 
@@ -1051,37 +1061,6 @@ body .grid .card:has(.featured-pill){border-color:#d9ac45}
 @media(max-width:620px){.grid .card .thumb::after{width:38px;height:30px}}
 </style>
 <!-- จบกรอบเทศกาล -->
-
-<!-- การ์ดอวยพรท้ายรายการ: ถ้าต้องการปิด ให้ลบทั้งบล็อกนี้จนถึง "จบการ์ดอวยพร" -->
-<style>
-.greet-card{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;text-align:center;min-height:150px;padding:18px 12px;border-radius:18px;border:2px dashed #ffd34e;background:linear-gradient(135deg,#8f1d32,#14523a);color:#fff}
-.greet-card .icon{font-size:34px;line-height:1.2}
-.greet-card b{font:400 clamp(16px,1.7vw,24px)/1.5 'Chonburi','Kanit',serif;color:#ffe58a}
-.greet-card span{font-size:12px;opacity:.9}
-</style>
-<script>
-(function () {
-  var root = document.getElementById('root');
-  function fill() {
-    var grid = root.querySelector('.grid');
-    if (!grid) return;
-    var card = grid.querySelector('.greet-card');
-    if (!card) {
-      card = document.createElement('div');
-      card.className = 'greet-card';
-      card.innerHTML = '<div class="icon">🎄🎁🎆</div><b>Merry Christmas<br>&amp; Happy New Year</b><span>สุขสันต์วันคริสต์มาสและสวัสดีปีใหม่ ขอบคุณที่อุดหนุนร้านเรานะครับ</span>';
-      grid.appendChild(card);
-    }
-    var cols = getComputedStyle(grid).gridTemplateColumns.split(' ').length;
-    var used = grid.querySelectorAll('.card').length % cols;
-    card.style.gridColumn = 'span ' + (cols - used); // แถวเต็มพอดี = กว้างเต็มแถว
-  }
-  new MutationObserver(fill).observe(root, { childList: true });
-  window.addEventListener('resize', fill);
-  fill();
-})();
-</script>
-<!-- จบการ์ดอวยพร -->
 
 </body>
 </html>
