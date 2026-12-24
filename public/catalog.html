@@ -1062,5 +1062,54 @@ body .grid .card:has(.featured-pill){border-color:#d9ac45}
 </style>
 <!-- จบกรอบเทศกาล -->
 
+<!-- ลูกเล่นตอนเปิดดูสินค้า: ถ้าต้องการปิด ให้ลบทั้งบล็อกนี้จนถึง "จบลูกเล่น" -->
+<style>
+.modal-backdrop{animation:fxFade .25s ease both}
+.modal-sheet{animation:fxPop .5s cubic-bezier(.2,1.4,.4,1) both;border:2px solid #ffd34e}
+.modal-photo-wrap{overflow:hidden;max-height:50vh}
+.modal-photo-wrap img{object-fit:contain;animation:fxZoom .7s ease both}
+.modal-photo-wrap::after{content:'';position:absolute;top:0;bottom:0;left:-60%;width:45%;pointer-events:none;background:linear-gradient(100deg,transparent,#ffffff8c,transparent);animation:fxShine 1s .35s ease forwards}
+.modal-body>*{animation:fxUp .4s ease both}
+.modal-body>*:nth-child(2){animation-delay:.07s}
+.modal-body>*:nth-child(3){animation-delay:.14s}
+.modal-body>*:nth-child(4){animation-delay:.21s}
+.modal-body>*:nth-child(5){animation-delay:.28s}
+.modal-body>*:nth-child(n+6){animation-delay:.35s}
+.fx-bit{position:fixed;left:50%;top:45%;z-index:60;pointer-events:none;line-height:1}
+@keyframes fxFade{from{opacity:0}}
+@keyframes fxPop{from{opacity:0;transform:scale(.7) translateY(40px)}}
+@keyframes fxZoom{from{transform:scale(.6);opacity:0}}
+@keyframes fxShine{to{left:130%}}
+@keyframes fxUp{from{opacity:0;transform:translateY(14px)}}
+@media(prefers-reduced-motion:reduce){.modal-backdrop,.modal-sheet,.modal-photo-wrap img,.modal-body>*{animation:none}.modal-photo-wrap::after{display:none}}
+</style>
+<script>
+(function () {
+  if (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  var icons = ['🎁','🎄','⭐','❄️','✨','🎉'];
+  function burst() {
+    for (var i = 0; i < 28; i++) {
+      var el = document.createElement('span');
+      el.className = 'fx-bit';
+      el.setAttribute('aria-hidden', 'true');
+      el.textContent = icons[i % icons.length];
+      el.style.fontSize = (14 + Math.random() * 18) + 'px';
+      document.body.appendChild(el);
+      if (!el.animate) { el.remove(); continue; }
+      var a = Math.random() * 6.28, d = 180 + Math.random() * 260;
+      var x = Math.cos(a) * d, y = Math.sin(a) * d;
+      el.animate([
+        { transform: 'translate(-50%,-50%) scale(.3)', opacity: 1 },
+        { transform: 'translate(' + x + 'px,' + y + 'px) rotate(' + (Math.random() * 360) + 'deg)', opacity: 1, offset: .65 },
+        { transform: 'translate(' + x + 'px,' + (y + 90) + 'px)', opacity: 0 }
+      ], { duration: 1100 + Math.random() * 500, easing: 'cubic-bezier(.15,.7,.4,1)' }).onfinish = (function (n) { return function () { n.remove(); }; })(el);
+    }
+  }
+  var host = document.getElementById('modalRoot');
+  new MutationObserver(function () { if (host.firstChild) burst(); }).observe(host, { childList: true });
+})();
+</script>
+<!-- จบลูกเล่น -->
+
 </body>
 </html>
