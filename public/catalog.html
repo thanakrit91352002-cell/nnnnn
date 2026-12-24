@@ -1038,25 +1038,17 @@ body{padding-bottom:96px}
 
 <!-- กรอบคริสต์มาส-ปีใหม่: ถ้าต้องการปิด ให้ลบทั้งบล็อกนี้จนถึง "จบกรอบเทศกาล" -->
 <style>
-body .grid .card{--fill:var(--white);border:5px solid transparent;border-radius:18px;
-  background:linear-gradient(var(--fill),var(--fill)) padding-box,
-  repeating-linear-gradient(45deg,#d92d45 0 9px,#fff 9px 14px,#1e7d55 14px 23px,#fff 23px 28px) border-box;
-  box-shadow:0 0 0 1px #d92d4533,0 8px 22px #30205d1f}
-body .grid .card:hover{border-color:transparent;box-shadow:0 0 0 2px #ffd34e,0 16px 34px #d92d4540}
-/* สินค้าแนะนำ: กรอบทองปีใหม่ มีประกายวิ่ง */
-body .grid .card:has(.featured-pill){
-  background:linear-gradient(var(--fill),var(--fill)) padding-box,
-  linear-gradient(115deg,#b9811c,#ffe58a 20%,#c9921f 40%,#fff6c4 50%,#c9921f 60%,#ffe58a 80%,#b9811c) border-box;
-  background-size:auto,250% 100%;animation:goldShine 3.5s linear infinite}
-@keyframes goldShine{from{background-position:0 0,250% 0}to{background-position:0 0,0 0}}
+body .grid .card{border:2px solid #c9566566;border-radius:17px;box-shadow:0 6px 18px #30205d12}
+body .grid .card:hover{border-color:#c95665;box-shadow:0 14px 30px #30205d24}
+/* สินค้าแนะนำ: กรอบทองเรียบ ๆ */
+body .grid .card:has(.featured-pill){border-color:#d9ac45}
 /* หิมะเกาะขอบบน */
 .grid .card::before{content:'';position:absolute;left:0;right:0;top:-1px;height:13px;z-index:2;pointer-events:none;background:url("data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A//www.w3.org/2000/svg%27%20width%3D%2780%27%20height%3D%2718%27%20viewBox%3D%270%200%2080%2018%27%3E%3Cpath%20d%3D%27M0%200H80V6C74%206%2074%2013%2068%2013S62%206%2054%207%2046%2017%2039%2016%2034%206%2026%207%2019%2012%2013%2011%207%205%200%206Z%27%20fill%3D%27%23fff%27/%3E%3C/svg%3E") repeat-x left top/58px 13px}
 /* ช่อฮอลลี่มุมรูป */
-.grid .card .thumb::after{content:'';position:absolute;right:3px;bottom:3px;width:34px;height:34px;z-index:2;pointer-events:none;background:url("data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A//www.w3.org/2000/svg%27%20viewBox%3D%270%200%2040%2040%27%3E%3Cpath%20d%3D%27M20%2022C14%2010%206%2010%202%208c2%205-1%208%203%2011-1%204%203%205%203%208%205-3%209%200%2012-5Z%27%20fill%3D%27%231e7d55%27/%3E%3Cpath%20d%3D%27M20%2022C26%2010%2034%2010%2038%208c-2%205%201%208-3%2011%201%204-3%205-3%208-5-3-9%200-12-5Z%27%20fill%3D%27%232f9d6c%27/%3E%3Cg%20fill%3D%27%23d92d45%27%3E%3Ccircle%20cx%3D%2716%27%20cy%3D%2723%27%20r%3D%275%27/%3E%3Ccircle%20cx%3D%2725%27%20cy%3D%2723%27%20r%3D%275%27/%3E%3Ccircle%20cx%3D%2720%27%20cy%3D%2730%27%20r%3D%275%27/%3E%3C/g%3E%3Cg%20fill%3D%27%23fff%27%20opacity%3D%27.7%27%3E%3Ccircle%20cx%3D%2714.5%27%20cy%3D%2721.5%27%20r%3D%271.3%27/%3E%3Ccircle%20cx%3D%2723.5%27%20cy%3D%2721.5%27%20r%3D%271.3%27/%3E%3Ccircle%20cx%3D%2718.5%27%20cy%3D%2728.5%27%20r%3D%271.3%27/%3E%3C/g%3E%3C/svg%3E") center/contain no-repeat}
+.grid .card .thumb::after{content:'';position:absolute;right:3px;bottom:3px;width:26px;height:26px;z-index:2;pointer-events:none;background:url("data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A//www.w3.org/2000/svg%27%20viewBox%3D%270%200%2040%2040%27%3E%3Cpath%20d%3D%27M20%2022C14%2010%206%2010%202%208c2%205-1%208%203%2011-1%204%203%205%203%208%205-3%209%200%2012-5Z%27%20fill%3D%27%231e7d55%27/%3E%3Cpath%20d%3D%27M20%2022C26%2010%2034%2010%2038%208c-2%205%201%208-3%2011%201%204-3%205-3%208-5-3-9%200-12-5Z%27%20fill%3D%27%232f9d6c%27/%3E%3Cg%20fill%3D%27%23d92d45%27%3E%3Ccircle%20cx%3D%2716%27%20cy%3D%2723%27%20r%3D%275%27/%3E%3Ccircle%20cx%3D%2725%27%20cy%3D%2723%27%20r%3D%275%27/%3E%3Ccircle%20cx%3D%2720%27%20cy%3D%2730%27%20r%3D%275%27/%3E%3C/g%3E%3Cg%20fill%3D%27%23fff%27%20opacity%3D%27.7%27%3E%3Ccircle%20cx%3D%2714.5%27%20cy%3D%2721.5%27%20r%3D%271.3%27/%3E%3Ccircle%20cx%3D%2723.5%27%20cy%3D%2721.5%27%20r%3D%271.3%27/%3E%3Ccircle%20cx%3D%2718.5%27%20cy%3D%2728.5%27%20r%3D%271.3%27/%3E%3C/g%3E%3C/svg%3E") center/contain no-repeat}
 .grid .card .variant-pill,.grid .card .featured-pill{z-index:3;top:14px}
 .grid .card .stamp-out{z-index:4}
-@media(max-width:620px){body .grid .card{border-width:4px;border-radius:15px}.grid .card .thumb::after{width:27px;height:27px}}
-@media(prefers-reduced-motion:reduce){body .grid .card:has(.featured-pill){animation:none}}
+@media(max-width:620px){.grid .card .thumb::after{width:22px;height:22px}}
 </style>
 <!-- จบกรอบเทศกาล -->
 
