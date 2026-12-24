@@ -840,5 +840,256 @@ body.dark-mode .orb-month-banner b{color:#c8b8ff}
 })();
 </script>
 
+<!-- หิมะตก: ถ้าต้องการปิด ให้ลบทั้งบล็อกนี้จนถึง "จบหิมะตก" -->
+<canvas id="snowCanvas" aria-hidden="true" style="position:fixed;left:0;top:0;width:100%;height:100%;pointer-events:none;z-index:40"></canvas>
+<script>
+(function () {
+  if (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  var canvas = document.getElementById('snowCanvas');
+  var ctx = canvas.getContext('2d');
+  var header = document.querySelector('.top');
+  var flakes = [], w = 0, h = 0, last = 0;
+
+  function makeFlake(y) {
+    var r = 1 + Math.random() * 2.8;
+    return { x: Math.random() * w, y: y, r: r, speed: 18 + r * 14, phase: Math.random() * 6.28, alpha: 0.5 + Math.random() * 0.4 };
+  }
+  function resize() {
+    var ratio = window.devicePixelRatio || 1;
+    w = canvas.clientWidth; h = canvas.clientHeight;
+    canvas.width = w * ratio; canvas.height = h * ratio;
+    ctx.setTransform(ratio, 0, 0, ratio, 0, 0);
+    var count = Math.min(120, Math.round(w / 11)); // จำนวนเกล็ดหิมะ
+    flakes = [];
+    for (var i = 0; i < count; i++) flakes.push(makeFlake(Math.random() * h));
+  }
+  function frame(t) {
+    var dt = Math.min((t - last) / 1000, 0.05); last = t;
+    ctx.clearRect(0, 0, w, h);
+    var dark = document.body.classList.contains('dark-mode');
+    var headerBottom = header ? header.getBoundingClientRect().bottom : 0;
+    flakes.forEach(function (f, i) {
+      f.y += f.speed * dt;
+      f.x += Math.sin(t / 1200 + f.phase) * 14 * dt;
+      if (f.y > h + 5) flakes[i] = f = makeFlake(-5);
+      // บนพื้นสว่างใช้สีฟ้าอมม่วง ไม่อย่างนั้นหิมะสีขาวจะมองไม่เห็น
+      ctx.fillStyle = (dark || f.y < headerBottom) ? '#ffffff' : '#9fb4e8';
+      ctx.globalAlpha = f.alpha;
+      ctx.beginPath(); ctx.arc(f.x, f.y, f.r, 0, 6.2832); ctx.fill();
+    });
+    requestAnimationFrame(frame);
+  }
+  window.addEventListener('resize', resize);
+  resize();
+  requestAnimationFrame(frame);
+})();
+</script>
+<!-- จบหิมะตก -->
+
+<!-- กล่องของขวัญ: ถ้าต้องการปิด ให้ลบทั้งบล็อกนี้จนถึง "จบกล่องของขวัญ" -->
+<style>
+.gift-row{position:fixed;left:0;right:0;bottom:0;height:96px;overflow:hidden;pointer-events:none;z-index:39}
+.gift-pile{display:flex;align-items:flex-end;pointer-events:none}
+.gift-pile svg{flex:none;display:block;margin-left:-6px;filter:drop-shadow(0 3px 3px rgba(20,15,50,.25))}
+.gift-pile.in-header{position:absolute;right:3%;bottom:-3px;z-index:1}
+.gift-pile .xmas-tree{margin:0 -4px}
+.xmas-tree .lamp{animation:lampBlink 1.2s ease-in-out infinite alternate}
+.xmas-tree .lamp:nth-of-type(2n){animation-delay:-.6s}
+.xmas-tree .lamp:nth-of-type(3n){animation-delay:-.9s}
+@keyframes lampBlink{from{opacity:.35}to{opacity:1}}
+@media(prefers-reduced-motion:reduce){.xmas-tree .lamp{animation:none}}
+.gift-pile.at-footer{justify-content:center;margin:0 0 6px}
+.gift-snowbank{position:absolute;left:0;bottom:0;width:100%;height:18px;display:block}
+.santa{position:absolute;left:0;bottom:6px;width:220px;height:90px;will-change:transform}
+.santa svg{display:block;width:100%;height:100%;overflow:visible;filter:drop-shadow(0 3px 3px rgba(20,15,50,.28))}
+.santa .leg{transform-box:view-box;animation:santaStep .4s ease-in-out infinite alternate}
+.santa .leg{transform-box:fill-box!important;transform-origin:50% 0!important}
+.santa .leg.b{animation-direction:alternate-reverse}
+.santa .body{animation:santaBob .35s ease-in-out infinite alternate}
+@keyframes santaStep{from{transform:rotate(24deg)}to{transform:rotate(-24deg)}}
+@keyframes santaBob{from{transform:translateY(0)}to{transform:translateY(-2px)}}
+body{padding-bottom:96px}
+@media(max-width:620px){.gift-row{height:76px}.santa{width:160px;height:65px}body{padding-bottom:76px}}
+@media(prefers-reduced-motion:reduce){.santa .leg,.santa .body{animation:none}}
+</style>
+<div class="gift-row" aria-hidden="true">
+  <svg class="gift-snowbank" viewBox="0 0 1200 18" preserveAspectRatio="none"><path d="M0 9Q75 0 150 8T300 8T450 7T600 9T750 7T900 8T1050 7T1200 8V18H0Z" fill="#dfe6fb"/></svg>
+  <div class="santa" id="santa">
+    <svg viewBox="0 -10 260 106">
+      <path d="M92 58Q140 70 176 56M176 56Q195 66 222 56" fill="none" stroke="#7b2f2f" stroke-width="2"/>
+      <g class="body">
+        <path d="M22 44C4 40 0 58 10 66h28c6-10 0-22-16-22z" fill="#a9713f"/><rect x="12" y="34" width="14" height="13" rx="2" fill="#43c389"/><path d="M19 34v13M12 40h14" stroke="#ffe36e" stroke-width="2.5"/>
+        <path d="M36 48q18-10 32 0l4 22H32z" fill="#dc3545"/>
+        <circle cx="54" cy="34" r="13" fill="#f6c7a3"/>
+        <path d="M41 36q0 22 15 22t15-21q-6 7-11 3-4 4-8 0-5 3-11-4z" fill="#fff"/>
+        <circle cx="62" cy="37" r="3.5" fill="#ee8f86"/><circle cx="59" cy="31" r="1.8" fill="#2b2233"/>
+        <path d="M40 26Q45 4 66 11q-12 2-2 15z" fill="#dc3545"/><rect x="38" y="22" width="31" height="8" rx="4" fill="#fff"/><circle cx="68" cy="12" r="5.5" fill="#fff"/>
+        <path d="M58 55q14 10 30 3" fill="none" stroke="#c92c3a" stroke-width="7" stroke-linecap="round"/><circle cx="90" cy="58" r="4.5" fill="#2f7d55"/>
+        <path d="M6 52q10 14 28 8t40 3q14 0 20-12 6 32-20 33H28Q6 82 6 52z" fill="#c4293a" stroke="#ffd34e" stroke-width="3"/>
+        <path d="M24 84v7M70 84v7" stroke="#ffd34e" stroke-width="3"/>
+        <path d="M10 91h80q12 0 10-11" fill="none" stroke="#ffd34e" stroke-width="4" stroke-linecap="round"/>
+      </g>
+      <g transform="translate(100 40)"><g class="deer">
+        <g class="leg b"><rect x="11" y="32" width="5" height="22" rx="2.5" fill="#7a4a26"/></g>
+        <g class="leg"><rect x="35" y="32" width="5" height="22" rx="2.5" fill="#7a4a26"/></g>
+        <ellipse cx="27" cy="31" rx="20" ry="11" fill="#a96b38"/><path d="M8 27l-6-5 9 0z" fill="#f4e3cf"/>
+        <g class="leg"><rect x="16" y="33" width="5" height="22" rx="2.5" fill="#a96b38"/></g>
+        <g class="leg b"><rect x="40" y="33" width="5" height="22" rx="2.5" fill="#a96b38"/></g>
+        <path d="M37 27L47 8l10 6-10 21z" fill="#a96b38"/>
+        <path d="M49 6q-6-8-2-14m-1 7l-7-4M54 6q2-9 9-12m-6 6l8 1" fill="none" stroke="#8a6a45" stroke-width="3" stroke-linecap="round"/>
+        <ellipse cx="55" cy="13" rx="11" ry="8" fill="#b9783f"/><path d="M47 8l-7-4 4 9z" fill="#8a5a30"/>
+        <circle cx="56" cy="11" r="1.8" fill="#2b2233"/><circle cx="66" cy="15" r="3" fill="#4a2c1d"/>
+        <path d="M39 24q6 7 13 5" fill="none" stroke="#2f7d55" stroke-width="4"/><circle cx="47" cy="30" r="3" fill="#ffd34e"/>
+      </g></g>
+      <g transform="translate(184 40)"><g class="deer">
+        <g class="leg b"><rect x="11" y="32" width="5" height="22" rx="2.5" fill="#7a4a26"/></g>
+        <g class="leg"><rect x="35" y="32" width="5" height="22" rx="2.5" fill="#7a4a26"/></g>
+        <ellipse cx="27" cy="31" rx="20" ry="11" fill="#a96b38"/><path d="M8 27l-6-5 9 0z" fill="#f4e3cf"/>
+        <g class="leg"><rect x="16" y="33" width="5" height="22" rx="2.5" fill="#a96b38"/></g>
+        <g class="leg b"><rect x="40" y="33" width="5" height="22" rx="2.5" fill="#a96b38"/></g>
+        <path d="M37 27L47 8l10 6-10 21z" fill="#a96b38"/>
+        <path d="M49 6q-6-8-2-14m-1 7l-7-4M54 6q2-9 9-12m-6 6l8 1" fill="none" stroke="#8a6a45" stroke-width="3" stroke-linecap="round"/>
+        <ellipse cx="55" cy="13" rx="11" ry="8" fill="#b9783f"/><path d="M47 8l-7-4 4 9z" fill="#8a5a30"/>
+        <circle cx="56" cy="11" r="1.8" fill="#2b2233"/><circle cx="66" cy="15" r="4" fill="#ff3b3b"/>
+        <path d="M39 24q6 7 13 5" fill="none" stroke="#2f7d55" stroke-width="4"/><circle cx="47" cy="30" r="3" fill="#ffd34e"/>
+      </g></g>
+    </svg>
+  </div>
+</div>
+<script>
+(function () {
+  function pile(where) {
+    var el = document.createElement('div');
+    el.className = 'gift-pile ' + where;
+    el.setAttribute('aria-hidden', 'true');
+    return el;
+  }
+  var headerPile = pile('in-header'), footerPile = pile('at-footer');
+  document.querySelector('.top').appendChild(headerPile);
+  document.querySelector('.wrap').insertAdjacentElement('afterend', footerPile);
+  // สีกล่อง (อ่อน, เข้ม), สีริบบิ้น, ลาย
+  var styles = [
+    ['#ff6b7f','#c92f4c','#ffe36e','dot'], ['#8d76ee','#4c36a8','#ffd1dc','stripe'],
+    ['#43c389','#1e7d55','#ffe36e','star'], ['#ffc15a','#e07f1f','#d63651','dot'],
+    ['#6db4ff','#2f6fc4','#ffffff','stripe']
+  ];
+  var sizes = [56, 44, 64, 48, 52];
+  function pattern(type) {
+    var out = '';
+    [[12,29],[18,39],[14,46],[34,30],[39,42],[31,45]].forEach(function (p) {
+      var x = p[0], y = p[1];
+      if (type === 'dot') out += '<circle cx="' + x + '" cy="' + y + '" r="2"/>';
+      else if (type === 'stripe') out += '<path d="M' + (x - 3) + ' ' + (y + 3) + 'l6-6" stroke="#fff" stroke-width="2.2" stroke-linecap="round"/>';
+      else out += '<path d="M' + x + ' ' + (y - 3) + 'l1 2 2 1-2 1-1 2-1-2-2-1 2-1z"/>';
+    });
+    return '<g fill="#fff" opacity=".6">' + out + '</g>';
+  }
+  function gift(i, size) {
+    var s = styles[i % styles.length], id = 'giftGrad' + i;
+    return '<svg width="' + size + '" height="' + size + '" viewBox="0 0 52 52">' +
+      '<defs><linearGradient id="' + id + '" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="' + s[0] + '"/><stop offset="1" stop-color="' + s[1] + '"/></linearGradient></defs>' +
+      '<rect x="6" y="22" width="40" height="29" rx="4" fill="url(#' + id + ')"/>' + pattern(s[3]) +
+      '<rect x="6" y="24" width="40" height="4" fill="#000" opacity=".18"/>' +
+      '<rect x="3" y="14" width="46" height="11" rx="4" fill="url(#' + id + ')"/>' +
+      '<rect x="6" y="15.5" width="40" height="2.5" rx="1" fill="#fff" opacity=".35"/>' +
+      '<rect x="22" y="14" width="8" height="37" fill="' + s[2] + '"/>' +
+      '<g fill="' + s[2] + '" stroke="' + s[1] + '" stroke-width="1"><path d="M25 14C19 1 6 3 10 11c2 4 9 3 15 3z"/><path d="M27 14C33 1 46 3 42 11c-2 4-9 3-15 3z"/><rect x="22" y="10" width="8" height="7" rx="3"/></g>' +
+    '</svg>';
+  }
+  function tree(height) {
+    var lamps = [[50,34,'#ffe36e'],[40,48,'#ff6b7f'],[61,50,'#6db4ff'],[33,70,'#ffe36e'],[52,66,'#ff9bd0'],[68,73,'#ffe36e'],[24,96,'#6db4ff'],[43,91,'#ff6b7f'],[62,97,'#ffe36e'],[77,95,'#ff9bd0']];
+    return '<svg class="xmas-tree" width="' + Math.round(height * 100 / 128) + '" height="' + height + '" viewBox="0 0 100 128">' +
+      '<rect x="42" y="106" width="16" height="20" rx="3" fill="#8a5a30"/>' +
+      '<path d="M50 52L92 108Q50 122 8 108z" fill="#1e7d55"/>' +
+      '<path d="M50 34L82 82Q50 94 18 82z" fill="#259565"/>' +
+      '<path d="M50 14L72 55Q50 65 28 55z" fill="#2fab75"/>' +
+      '<path d="M31 55q19 12 40-2M22 82q28 16 58-3M13 107q37 17 74-4" fill="none" stroke="#ffd34e" stroke-width="2" stroke-linecap="round"/>' +
+      lamps.map(function (l) { return '<circle class="lamp" cx="' + l[0] + '" cy="' + l[1] + '" r="3.8" fill="' + l[2] + '"/>'; }).join('') +
+      '<path d="M50 1l4 9 10 1-8 7 3 10-9-6-9 6 3-10-8-7 10-1z" fill="#ffd34e" stroke="#e8a81c" stroke-width="1"/>' +
+    '</svg>';
+  }
+  function draw() {
+    var small = window.innerWidth <= 620;
+    function build(list, offset) {
+      return list.map(function (size, i) { return gift(offset + i, Math.round(size * (small ? 0.7 : 1))); }).join('');
+    }
+    headerPile.innerHTML = tree(small ? 40 : 52) + build(small ? [34, 46] : [36, 50, 30], 0);
+    footerPile.innerHTML = build(small ? [44, 60] : [46, 64, 56], 3) + tree(small ? 140 : 210) + build(small ? [56, 42] : [60, 70, 44], 6);
+  }
+  window.addEventListener('resize', draw);
+  draw();
+
+  var santa = document.getElementById('santa');
+  var still = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  var x = 20, dir = 1, last = 0;
+  function walk(t) {
+    var dt = Math.min((t - last) / 1000, 0.05); last = t;
+    var max = Math.max(0, document.documentElement.clientWidth - santa.offsetWidth);
+    x += dir * 70 * dt; // ความเร็วรถเลื่อนซานต้า
+    if (x >= max) { x = max; dir = -1; }
+    if (x <= 0) { x = 0; dir = 1; }
+    santa.style.transform = 'translateX(' + x + 'px) scaleX(' + dir + ')';
+    if (!still) requestAnimationFrame(walk);
+  }
+  requestAnimationFrame(walk);
+})();
+</script>
+<!-- จบกล่องของขวัญ -->
+
+<!-- กรอบคริสต์มาส-ปีใหม่: ถ้าต้องการปิด ให้ลบทั้งบล็อกนี้จนถึง "จบกรอบเทศกาล" -->
+<style>
+body .grid .card{--fill:var(--white);border:5px solid transparent;border-radius:18px;
+  background:linear-gradient(var(--fill),var(--fill)) padding-box,
+  repeating-linear-gradient(45deg,#d92d45 0 9px,#fff 9px 14px,#1e7d55 14px 23px,#fff 23px 28px) border-box;
+  box-shadow:0 0 0 1px #d92d4533,0 8px 22px #30205d1f}
+body .grid .card:hover{border-color:transparent;box-shadow:0 0 0 2px #ffd34e,0 16px 34px #d92d4540}
+/* สินค้าแนะนำ: กรอบทองปีใหม่ มีประกายวิ่ง */
+body .grid .card:has(.featured-pill){
+  background:linear-gradient(var(--fill),var(--fill)) padding-box,
+  linear-gradient(115deg,#b9811c,#ffe58a 20%,#c9921f 40%,#fff6c4 50%,#c9921f 60%,#ffe58a 80%,#b9811c) border-box;
+  background-size:auto,250% 100%;animation:goldShine 3.5s linear infinite}
+@keyframes goldShine{from{background-position:0 0,250% 0}to{background-position:0 0,0 0}}
+/* หิมะเกาะขอบบน */
+.grid .card::before{content:'';position:absolute;left:0;right:0;top:-1px;height:13px;z-index:2;pointer-events:none;background:url("data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A//www.w3.org/2000/svg%27%20width%3D%2780%27%20height%3D%2718%27%20viewBox%3D%270%200%2080%2018%27%3E%3Cpath%20d%3D%27M0%200H80V6C74%206%2074%2013%2068%2013S62%206%2054%207%2046%2017%2039%2016%2034%206%2026%207%2019%2012%2013%2011%207%205%200%206Z%27%20fill%3D%27%23fff%27/%3E%3C/svg%3E") repeat-x left top/58px 13px}
+/* ช่อฮอลลี่มุมรูป */
+.grid .card .thumb::after{content:'';position:absolute;right:3px;bottom:3px;width:34px;height:34px;z-index:2;pointer-events:none;background:url("data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A//www.w3.org/2000/svg%27%20viewBox%3D%270%200%2040%2040%27%3E%3Cpath%20d%3D%27M20%2022C14%2010%206%2010%202%208c2%205-1%208%203%2011-1%204%203%205%203%208%205-3%209%200%2012-5Z%27%20fill%3D%27%231e7d55%27/%3E%3Cpath%20d%3D%27M20%2022C26%2010%2034%2010%2038%208c-2%205%201%208-3%2011%201%204-3%205-3%208-5-3-9%200-12-5Z%27%20fill%3D%27%232f9d6c%27/%3E%3Cg%20fill%3D%27%23d92d45%27%3E%3Ccircle%20cx%3D%2716%27%20cy%3D%2723%27%20r%3D%275%27/%3E%3Ccircle%20cx%3D%2725%27%20cy%3D%2723%27%20r%3D%275%27/%3E%3Ccircle%20cx%3D%2720%27%20cy%3D%2730%27%20r%3D%275%27/%3E%3C/g%3E%3Cg%20fill%3D%27%23fff%27%20opacity%3D%27.7%27%3E%3Ccircle%20cx%3D%2714.5%27%20cy%3D%2721.5%27%20r%3D%271.3%27/%3E%3Ccircle%20cx%3D%2723.5%27%20cy%3D%2721.5%27%20r%3D%271.3%27/%3E%3Ccircle%20cx%3D%2718.5%27%20cy%3D%2728.5%27%20r%3D%271.3%27/%3E%3C/g%3E%3C/svg%3E") center/contain no-repeat}
+.grid .card .variant-pill,.grid .card .featured-pill{z-index:3;top:14px}
+.grid .card .stamp-out{z-index:4}
+@media(max-width:620px){body .grid .card{border-width:4px;border-radius:15px}.grid .card .thumb::after{width:27px;height:27px}}
+@media(prefers-reduced-motion:reduce){body .grid .card:has(.featured-pill){animation:none}}
+</style>
+<!-- จบกรอบเทศกาล -->
+
+<!-- การ์ดอวยพรท้ายรายการ: ถ้าต้องการปิด ให้ลบทั้งบล็อกนี้จนถึง "จบการ์ดอวยพร" -->
+<style>
+.greet-card{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;text-align:center;min-height:150px;padding:18px 12px;border-radius:18px;border:2px dashed #ffd34e;background:linear-gradient(135deg,#8f1d32,#14523a);color:#fff}
+.greet-card .icon{font-size:34px;line-height:1.2}
+.greet-card b{font:400 clamp(16px,1.7vw,24px)/1.5 'Chonburi','Kanit',serif;color:#ffe58a}
+.greet-card span{font-size:12px;opacity:.9}
+</style>
+<script>
+(function () {
+  var root = document.getElementById('root');
+  function fill() {
+    var grid = root.querySelector('.grid');
+    if (!grid) return;
+    var card = grid.querySelector('.greet-card');
+    if (!card) {
+      card = document.createElement('div');
+      card.className = 'greet-card';
+      card.innerHTML = '<div class="icon">🎄🎁🎆</div><b>Merry Christmas<br>&amp; Happy New Year</b><span>สุขสันต์วันคริสต์มาสและสวัสดีปีใหม่ ขอบคุณที่อุดหนุนร้านเรานะครับ</span>';
+      grid.appendChild(card);
+    }
+    var cols = getComputedStyle(grid).gridTemplateColumns.split(' ').length;
+    var used = grid.querySelectorAll('.card').length % cols;
+    card.style.gridColumn = 'span ' + (cols - used); // แถวเต็มพอดี = กว้างเต็มแถว
+  }
+  new MutationObserver(fill).observe(root, { childList: true });
+  window.addEventListener('resize', fill);
+  fill();
+})();
+</script>
+<!-- จบการ์ดอวยพร -->
+
 </body>
 </html>
