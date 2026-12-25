@@ -128,6 +128,17 @@ body.dark-mode .orb-month-banner{background:linear-gradient(110deg,#292342,#211f
 body.dark-mode .orb-month-icon{background:#3a315c}
 body.dark-mode .orb-month-banner b{color:#c8b8ff}
 
+
+/* แถบราคาโปรโมชัน */
+.promo-bar{display:flex;align-items:center;gap:9px;min-height:58px;padding:9px 14px;background:linear-gradient(105deg,#ed174b,#d9003d);color:#fff}
+.promo-percent{flex:none;padding:5px 8px;border-radius:7px;background:#fff;color:#df1746;font:700 17px 'IBM Plex Mono',monospace;letter-spacing:-1px}
+.promo-prices{display:flex;align-items:baseline;gap:8px;min-width:0;flex-wrap:wrap}
+.promo-prices strong{font:700 21px 'IBM Plex Mono',monospace;letter-spacing:-.8px;color:#fff}
+.promo-prices del{font:500 12px 'IBM Plex Mono',monospace;color:rgba(255,255,255,.72)}
+.promo-caption{margin-left:auto;font-size:10px;font-weight:600;white-space:nowrap;color:#ffe5ec}
+.modal-body .promo-bar{margin:0 0 14px;border-radius:12px;min-height:62px}
+@media(max-width:700px){.promo-bar{gap:6px;padding:8px 9px;min-height:52px}.promo-percent{font-size:13px;padding:4px 6px}.promo-prices{gap:5px}.promo-prices strong{font-size:16px}.promo-prices del{font-size:10px}.promo-caption{font-size:9px}}
+@media(max-width:360px){.promo-prices strong{font-size:14px}.promo-prices del{font-size:9px}.promo-caption{display:none}}
 </style>
 </head>
 <body>
@@ -349,6 +360,8 @@ body.dark-mode .orb-month-banner b{color:#c8b8ff}
     var rarityCol = findCol(['ความแรร์','rarity'], -1);
     var backgroundCol = findCol(['พื้นหลัง','background'], -1);
     var sizeCol = findCol(['ขนาด','size'], -1);
+    // คอลัมน์เสริมสำหรับราคาเต็มก่อนจัดโปรโมชัน (ไม่บังคับ)
+    var originalPriceCol = findCol(['ราคาก่อนลด','ราคาเดิม','ราคาปกติ','originalprice','regularprice'], -1);
     var typeCol = cols.findIndex(function(c){return String(c.label || '').trim() === 'CatalogType';});
     var rarityExactCol = cols.findIndex(function(c){return String(c.label || '').trim() === 'CatalogRarity';});
     var backgroundExactCol = cols.findIndex(function(c){return String(c.label || '').trim() === 'CatalogBackground';});
@@ -391,6 +404,7 @@ body.dark-mode .orb-month-banner b{color:#c8b8ff}
         threshold: val(4) === '' ? null : Number(val(4)),
         photoUrl: String(val(6) || '').trim(),
         price: Number(val(7)) || 0,
+        originalPrice: originalPriceCol >= 0 ? (Number(val(originalPriceCol)) || 0) : 0,
         code: String(val(8) || '').trim(),
         featuredOrder: (function () { var n = Number(val(9)); return val(9) !== '' && !isNaN(n) ? n - 1 : null; })(),
         upgrade50Qty: Number(val(16)) || 0,
@@ -410,7 +424,7 @@ body.dark-mode .orb-month-banner b{color:#c8b8ff}
     rows.forEach(function (r) {
       var key = r.name + '|' + r.variant + '|' + r.rarity + '|' + r.background + '|' + r.size;
       if (!map[key]) {
-        map[key] = { name: r.name, variant: r.variant, rarity: r.rarity, background: r.background, size: r.size, qty: 0, orbQty: 0, threshold: r.threshold, photoUrl: r.photoUrl, minPrice: null, maxPrice: null, code: r.code, featuredOrder: null, upgrade50Qty: 0, upgrade50ExtraPrice: 0, upgrade50Enabled: false };
+        map[key] = { name: r.name, variant: r.variant, rarity: r.rarity, background: r.background, size: r.size, qty: 0, orbQty: 0, threshold: r.threshold, photoUrl: r.photoUrl, minPrice: null, maxPrice: null, minOriginalPrice: null, maxOriginalPrice: null, code: r.code, featuredOrder: null, upgrade50Qty: 0, upgrade50ExtraPrice: 0, upgrade50Enabled: false };
         order.push(key);
       }
       map[key].qty += r.qty;
@@ -431,6 +445,10 @@ body.dark-mode .orb-month-banner b{color:#c8b8ff}
       if (r.price > 0) {
         if (map[key].minPrice === null || r.price < map[key].minPrice) map[key].minPrice = r.price;
         if (map[key].maxPrice === null || r.price > map[key].maxPrice) map[key].maxPrice = r.price;
+      }
+      if (r.originalPrice > 0) {
+        if (map[key].minOriginalPrice === null || r.originalPrice < map[key].minOriginalPrice) map[key].minOriginalPrice = r.originalPrice;
+        if (map[key].maxOriginalPrice === null || r.originalPrice > map[key].maxOriginalPrice) map[key].maxOriginalPrice = r.originalPrice;
       }
     });
     return order.map(function (k) { return map[k]; })
@@ -737,6 +755,31 @@ body.dark-mode .orb-month-banner b{color:#c8b8ff}
     return (low === high ? fmtNumber(high) : fmtNumber(low) + '-' + fmtNumber(high)) + ' บาท';
   }
 
+  // แสดงแถบโปรโมชันเมื่อมีราคาเดิมและราคาขายเป็นตัวเลขเดียวกันทั้งกลุ่ม
+  function promotionInfo(it) {
+    if (it.minPrice == null || it.maxPrice == null ||
+        it.minOriginalPrice == null || it.maxOriginalPrice == null) return null;
+    if (it.minPrice !== it.maxPrice || it.minOriginalPrice !== it.maxOriginalPrice) return null;
+    var sale = it.maxPrice + (orbOnly ? activeOrbExtraPrice : 0);
+    var original = it.maxOriginalPrice;
+    if (!(original > sale && sale > 0)) return null;
+    return {
+      sale: sale,
+      original: original,
+      percent: Math.round((original - sale) / original * 100)
+    };
+  }
+
+  function promoBarHtml(promo) {
+    if (!promo) return '';
+    return '<div class="promo-bar">' +
+      '<span class="promo-percent">-' + promo.percent + '%</span>' +
+      '<span class="promo-prices"><strong>฿' + fmtNumber(promo.sale) + '</strong>' +
+      '<del>฿' + fmtNumber(promo.original) + '</del></span>' +
+      '<span class="promo-caption">โปรโมชัน</span>' +
+      '</div>';
+  }
+
   function cardHtml(it, key) {
     // ในหมวดอัปเวล 50 ให้แสดงจำนวนสิทธิ์อัปเวล 50 ไม่ใช่สต๊อกปกติ
     var displayQty = orbOnly ? Number(it.orbQty || 0) : (upgrade50Only ? Number(it.upgrade50Qty || 0) : Number(it.qty || 0));
@@ -759,12 +802,13 @@ body.dark-mode .orb-month-banner b{color:#c8b8ff}
           thumb +
           (isOut ? '<span class="stamp-out small">หมด</span>' : '') +
         '</div>' +
+        promoBarHtml(!upgrade50Only ? promotionInfo(it) : null) +
         '<div class="card-body">' +
           '<div class="card-name">' + escapeHtml(it.name) + '</div>' +
           (it.code ? '<div class="card-code">รหัส ' + escapeHtml(it.code) + '</div>' : '') +
           (upgrade50Only && it.upgrade50Enabled && it.upgrade50Qty > 0
             ? '<div class="card-price">฿' + fmtNumber((it.maxPrice || 0) + it.upgrade50ExtraPrice) + ' <span style="font:600 11px Kanit,sans-serif;color:#6d4acb;letter-spacing:0">· เหลือ ' + fmtNumber(it.upgrade50Qty) + '</span></div>'
-            : (priceLabel(it) ? '<div class="card-price">' + escapeHtml(priceLabel(it)) + '</div>' : '')) +
+            : (!promotionInfo(it) && priceLabel(it) ? '<div class="card-price">' + escapeHtml(priceLabel(it)) + '</div>' : '')) +
           (it.sold > 0 ? '<div class="sold-label">ขายแล้ว <b>' + fmtNumber(it.sold) + '</b> ชิ้น</div>' : '') +
           '<div class="qty-row">' +
             '<div>' +
@@ -799,6 +843,7 @@ body.dark-mode .orb-month-banner b{color:#c8b8ff}
             (it.variant ? '<div class="modal-variant-pill">' + escapeHtml(it.variant) + '</div>' : '') +
             (it.featuredOrder != null && !isOut ? '<div class="featured-pill" style="position:static;display:inline-flex;margin-bottom:8px;">&#9733; แนะนำ</div>' : '') +
             '<h2 class="modal-name">' + escapeHtml(it.name) + '</h2>' +
+            (!upgrade50Only ? promoBarHtml(promotionInfo(it)) : '') +
             (upgrade50Only && it.upgrade50Enabled && it.upgrade50Qty > 0 ? '<div class="modal-stat-row"><span class="modal-stat-label">บริการอัปเวล 50</span><span class="modal-stat-value" style="color:#6d4acb">รวม ฿'+fmtNumber((it.maxPrice||0)+it.upgrade50ExtraPrice)+'</span></div>' : '') +
             (it.code ? (
               '<div class="modal-stat-row">' +
