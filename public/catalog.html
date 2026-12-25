@@ -798,12 +798,15 @@ body.dark-mode .orb-month-banner b{color:#c8b8ff}
   // แสดงแถบโปรโมชันเมื่อสินค้าทุกชิ้นในกลุ่มลดราคา (ถ้าราคาต่างกันจะแสดงเป็นช่วง)
   function promotionInfo(it) {
     if (!it.hasPromo || it.hasRegular) return null;
-    var extra = orbOnly ? activeOrbExtraPrice : 0;
-    var percent = Math.round((it.maxOriginalPrice - it.maxPrice) / it.maxOriginalPrice * 100);
+    var extra = upgrade50Only ? it.upgrade50ExtraPrice : (orbOnly ? activeOrbExtraPrice : 0);
+    // อัปเวล 50 แสดงราคารวมราคาเดียว (อิงราคาสูงสุด) เหมือนเดิม
+    var minSale = upgrade50Only ? it.maxPrice : it.minPrice;
+    var minOriginal = upgrade50Only ? it.maxOriginalPrice : it.minOriginalPrice;
+    var percent = Math.round((it.maxOriginalPrice - it.maxPrice) / (it.maxOriginalPrice + extra) * 100);
     if (!(percent > 0)) return null;
     return {
-      sale: rangeText(it.minPrice + extra, it.maxPrice + extra),
-      original: rangeText(it.minOriginalPrice + extra, it.maxOriginalPrice + extra),
+      sale: rangeText(minSale + extra, it.maxPrice + extra),
+      original: rangeText(minOriginal + extra, it.maxOriginalPrice + extra),
       percent: percent
     };
   }
@@ -844,12 +847,12 @@ body.dark-mode .orb-month-banner b{color:#c8b8ff}
           thumb +
           (isOut ? '<span class="stamp-out small">หมด</span>' : '') +
         '</div>' +
-        promoBarHtml(!upgrade50Only ? promotionInfo(it) : null) +
+        promoBarHtml(promotionInfo(it)) +
         '<div class="card-body">' +
           '<div class="card-name">' + escapeHtml(it.name) + '</div>' +
           (it.code ? '<div class="card-code">รหัส ' + escapeHtml(it.code) + '</div>' : '') +
-          (upgrade50Only && it.upgrade50Enabled && it.upgrade50Qty > 0
-            ? '<div class="card-price">฿' + fmtNumber((it.maxBasePrice || 0) + it.upgrade50ExtraPrice) + ' <span style="font:600 11px Kanit,sans-serif;color:#6d4acb;letter-spacing:0">· เหลือ ' + fmtNumber(it.upgrade50Qty) + '</span></div>'
+          (upgrade50Only && it.upgrade50Enabled && it.upgrade50Qty > 0 && !promotionInfo(it)
+            ? '<div class="card-price">฿' + fmtNumber((it.maxPrice || 0) + it.upgrade50ExtraPrice) + ' <span style="font:600 11px Kanit,sans-serif;color:#6d4acb;letter-spacing:0">· เหลือ ' + fmtNumber(it.upgrade50Qty) + '</span></div>'
             : (!promotionInfo(it) && priceLabel(it) ? '<div class="card-price">' + escapeHtml(priceLabel(it)) + '</div>' : '')) +
           (it.sold > 0 ? '<div class="sold-label">ขายแล้ว <b>' + fmtNumber(it.sold) + '</b> ชิ้น</div>' : '') +
           '<div class="qty-row">' +
@@ -885,8 +888,8 @@ body.dark-mode .orb-month-banner b{color:#c8b8ff}
             (it.variant ? '<div class="modal-variant-pill">' + escapeHtml(it.variant) + '</div>' : '') +
             (it.featuredOrder != null && !isOut ? '<div class="featured-pill" style="position:static;display:inline-flex;margin-bottom:8px;">&#9733; แนะนำ</div>' : '') +
             '<h2 class="modal-name">' + escapeHtml(it.name) + '</h2>' +
-            (!upgrade50Only ? promoBarHtml(promotionInfo(it)) : '') +
-            (upgrade50Only && it.upgrade50Enabled && it.upgrade50Qty > 0 ? '<div class="modal-stat-row"><span class="modal-stat-label">บริการอัปเวล 50</span><span class="modal-stat-value" style="color:#6d4acb">รวม ฿'+fmtNumber((it.maxBasePrice||0)+it.upgrade50ExtraPrice)+'</span></div>' : '') +
+            promoBarHtml(promotionInfo(it)) +
+            (upgrade50Only && it.upgrade50Enabled && it.upgrade50Qty > 0 ? '<div class="modal-stat-row"><span class="modal-stat-label">บริการอัปเวล 50</span><span class="modal-stat-value" style="color:#6d4acb">รวม ฿'+fmtNumber((it.maxPrice||0)+it.upgrade50ExtraPrice)+'</span></div>' : '') +
             (it.code ? (
               '<div class="modal-stat-row">' +
                 '<span class="modal-stat-label">รหัสสินค้า</span>' +
