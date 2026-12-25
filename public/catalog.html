@@ -740,17 +740,40 @@ body.dark-mode .orb-month-banner b{color:#c8b8ff}
     return (it.minPrice + it.maxPrice) / 2;
   }
 
+  // Google Sheets GViz ส่งค่า Date เป็นข้อความรูปแบบ Date(YYYY,MM,DD,HH,mm,ss)
+  // ไม่ใช่ ISO string เสมอไป จึงต้องแปลงก่อนนำไปเทียบกับเวลาปัจจุบัน
+  function parseCatalogDate(value) {
+    if (value === null || value === undefined || value === '') return null;
+    if (value instanceof Date) return Number.isFinite(value.getTime()) ? value : null;
+    if (typeof value === 'number' && Number.isFinite(value)) {
+      // Google Sheets date serial ใช้ epoch 30 ธ.ค. 1899
+      var serialDate = new Date(Date.UTC(1899, 11, 30) + value * 86400000);
+      return Number.isFinite(serialDate.getTime()) ? serialDate : null;
+    }
+    var raw = String(value).trim();
+    var gviz = raw.match(/^Date\((\d{4}),(\d{1,2}),(\d{1,2})(?:,(\d{1,2}),(\d{1,2}),(\d{1,2}))?\)$/);
+    if (gviz) {
+      var parsed = new Date(Number(gviz[1]), Number(gviz[2]), Number(gviz[3]), Number(gviz[4] || 0), Number(gviz[5] || 0), Number(gviz[6] || 0));
+      return Number.isFinite(parsed.getTime()) ? parsed : null;
+    }
+    var date = new Date(raw);
+    return Number.isFinite(date.getTime()) ? date : null;
+  }
+
   function activePromo(it) {
     if (!it.promoPercent || !it.promoStartsAt || !it.promoEndsAt) return false;
     var now = Date.now();
-    var start = new Date(it.promoStartsAt).getTime();
-    var end = new Date(it.promoEndsAt).getTime();
-    return Number.isFinite(start) && Number.isFinite(end) && now >= start && now <= end;
+    var startDate = parseCatalogDate(it.promoStartsAt);
+    var endDate = parseCatalogDate(it.promoEndsAt);
+    if (!startDate || !endDate) return false;
+    var start = startDate.getTime();
+    var end = endDate.getTime();
+    return now >= start && now <= end;
   }
   function promoEndLabel(it) {
-    var start = new Date(it.promoStartsAt);
-    var end = new Date(it.promoEndsAt);
-    if (!Number.isFinite(start.getTime()) || !Number.isFinite(end.getTime())) return '';
+    var start = parseCatalogDate(it.promoStartsAt);
+    var end = parseCatalogDate(it.promoEndsAt);
+    if (!start || !end) return '';
     var fmt = function(d) { return d.toLocaleString('th-TH', {day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'}); };
     return fmt(start) + ' – ' + fmt(end);
   }
