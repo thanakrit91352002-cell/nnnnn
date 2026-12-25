@@ -139,6 +139,9 @@ body.dark-mode .orb-month-banner b{color:#c8b8ff}
 .grid .card .thumb .promo-percent{position:absolute;top:12px;right:10px;z-index:3;box-shadow:0 2px 8px #0003;background:#e5124a;color:#fff}
 .grid .card .thumb .featured-pill~.promo-percent{top:46px}
 .grid .card .promo-bar .promo-percent{display:none}
+.promo-bar{flex-wrap:wrap}
+.promo-timer{flex-basis:100%;display:flex;flex-wrap:wrap;justify-content:space-between;gap:2px 8px;padding-top:5px;border-top:1px solid #ffffff4d;font-size:11px;color:#fff}
+.promo-timer b{font:700 12px 'IBM Plex Mono',monospace}
 .modal-body .promo-bar{margin:0 0 14px;border-radius:12px;min-height:62px}
 @media(max-width:700px){.promo-bar{gap:6px;padding:8px 9px;min-height:52px}.promo-percent{font-size:13px;padding:4px 6px}.promo-prices{gap:5px}.promo-prices strong{font-size:16px}.promo-prices del{font-size:10px}.promo-caption{font-size:9px}}
 @media(max-width:360px){.promo-prices strong{font-size:14px}.promo-prices del{font-size:9px}.promo-caption{display:none}}
@@ -428,6 +431,7 @@ body.dark-mode .orb-month-banner b{color:#c8b8ff}
         price: salePrice,
         basePrice: basePrice,
         onPromo: onPromo,
+        promoEndsAt: onPromo ? endsAt : 0,
         promoPercent: onPromo ? percent : 0,
         originalPrice: onPromo ? basePrice : (manualOriginal || basePrice),
         code: String(val(8) || '').trim(),
@@ -449,7 +453,7 @@ body.dark-mode .orb-month-banner b{color:#c8b8ff}
     rows.forEach(function (r) {
       var key = r.name + '|' + r.variant + '|' + r.rarity + '|' + r.background + '|' + r.size;
       if (!map[key]) {
-        map[key] = { name: r.name, variant: r.variant, rarity: r.rarity, background: r.background, size: r.size, qty: 0, orbQty: 0, threshold: r.threshold, photoUrl: r.photoUrl, minPrice: null, maxPrice: null, minOriginalPrice: null, maxOriginalPrice: null, code: r.code, featuredOrder: null, upgrade50Qty: 0, upgrade50ExtraPrice: 0, upgrade50Enabled: false, maxBasePrice: null, hasPromo: false, hasRegular: false, promoPercent: 0 };
+        map[key] = { name: r.name, variant: r.variant, rarity: r.rarity, background: r.background, size: r.size, qty: 0, orbQty: 0, threshold: r.threshold, photoUrl: r.photoUrl, minPrice: null, maxPrice: null, minOriginalPrice: null, maxOriginalPrice: null, code: r.code, featuredOrder: null, upgrade50Qty: 0, upgrade50ExtraPrice: 0, upgrade50Enabled: false, maxBasePrice: null, hasPromo: false, hasRegular: false, promoPercent: 0, promoEndsAt: 0 };
         order.push(key);
       }
       map[key].qty += r.qty;
@@ -473,6 +477,8 @@ body.dark-mode .orb-month-banner b{color:#c8b8ff}
         else map[key].hasRegular = true;
       }
       if (r.promoPercent > map[key].promoPercent) map[key].promoPercent = r.promoPercent;
+      // หลายโปรในกลุ่มเดียวกัน ให้นับถอยหลังตามอันที่หมดก่อน
+      if (r.promoEndsAt && (!map[key].promoEndsAt || r.promoEndsAt < map[key].promoEndsAt)) map[key].promoEndsAt = r.promoEndsAt;
       // ลด 100% = ราคา 0 ต้องนับรวมในช่วงราคาด้วย
       if (r.price > 0 || r.onPromo) {
         if (map[key].minPrice === null || r.price < map[key].minPrice) map[key].minPrice = r.price;
@@ -823,7 +829,8 @@ body.dark-mode .orb-month-banner b{color:#c8b8ff}
     return {
       sale: rangeText(saleLow, saleHigh),
       original: rangeText(low, high),
-      percent: percent
+      percent: percent,
+      endsAt: it.promoEndsAt
     };
   }
 
@@ -838,8 +845,40 @@ body.dark-mode .orb-month-banner b{color:#c8b8ff}
       '<span class="promo-prices"><strong>฿' + promo.sale + '</strong>' +
       '<del>฿' + promo.original + '</del></span>' +
       '<span class="promo-caption">โปรโมชัน</span>' +
+      promoTimerHtml(promo.endsAt) +
       '</div>';
   }
+
+  // เวลาสิ้นสุด (เวลาไทย) และตัวนับถอยหลัง
+  function promoTimerHtml(endsAt) {
+    if (!endsAt) return '';
+    var d = new Date(endsAt + 7 * 3600000);
+    var until = pad2(d.getUTCDate()) + '/' + pad2(d.getUTCMonth() + 1) + ' ' + pad2(d.getUTCHours()) + ':' + pad2(d.getUTCMinutes()) + ' น.';
+    return '<span class="promo-timer">' +
+      '<span>&#9200; เหลือ <b data-promo-end="' + endsAt + '">' + countdownText(endsAt - Date.now()) + '</b></span>' +
+      '<span>ถึง ' + until + '</span>' +
+      '</span>';
+  }
+
+  function pad2(n) { return (n < 10 ? '0' : '') + n; }
+
+  function countdownText(ms) {
+    var t = Math.max(0, Math.ceil(ms / 1000));
+    var days = Math.floor(t / 86400);
+    return (days ? days + ' วัน ' : '') + pad2(Math.floor(t / 3600) % 24) + ':' + pad2(Math.floor(t / 60) % 60) + ':' + pad2(t % 60);
+  }
+
+  // อัปเดตทุกวินาที เมื่อหมดเวลาให้โหลดหน้าใหม่เพื่อคืนราคาปกติ
+  setInterval(function () {
+    var timers = document.querySelectorAll('[data-promo-end]');
+    var expired = false;
+    for (var i = 0; i < timers.length; i++) {
+      var left = Number(timers[i].getAttribute('data-promo-end')) - Date.now();
+      timers[i].textContent = countdownText(left);
+      if (left <= 0) expired = true;
+    }
+    if (expired) location.reload();
+  }, 1000);
 
   function cardHtml(it, key) {
     // ในหมวดอัปเวล 50 ให้แสดงจำนวนสิทธิ์อัปเวล 50 ไม่ใช่สต๊อกปกติ
