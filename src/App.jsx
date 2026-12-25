@@ -870,8 +870,13 @@ export default function App() {
                 gameAccounts: d.gameAccounts.map(a => {
                   const forThisAccount = updates.filter(u => u.accountId === a.id);
                   if (forThisAccount.length === 0) return a;
-                  const priceMap = new Map(forThisAccount.map(u => [u.stockItemId, u.newPrice]));
-                  return { ...a, stock: (a.stock || []).map(item => priceMap.has(item.id) ? { ...item, price: priceMap.get(item.id) } : item) };
+                  const updateMap = new Map(forThisAccount.map(u => [u.stockItemId, u]));
+                  return { ...a, stock: (a.stock || []).map(item => {
+                    const update = updateMap.get(item.id);
+                    if (!update) return item;
+                    if (update.promo) return { ...item, catalogPromo: update.promo };
+                    return { ...item, catalogPrice: update.newPrice };
+                  }) };
                 }),
               }));
             }}

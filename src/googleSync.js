@@ -114,7 +114,7 @@ const SHEETS = {
   // = ถูกตั้งเป็น "สินค้าแนะนำ" จากเมนูในแอป ผูกกับ "รหัสสินค้า" (เหมือน "รหัสสินค้า" คอลัมน์ก่อนหน้า) ไม่ใช่
   // หน่วยสต๊อกในไอดีใดไอดีหนึ่ง — ของชนิดเดียวกันจากคนละไอดีเลยได้เลขลำดับแนะนำเดียวกันเสมอ (มาจาก
   // data.productCodes ไม่ใช่จากตัวหน่วยสต๊อกเอง ดู syncAll()) หน้า catalog อ่านคอลัมน์นี้ไปดันสินค้าขึ้นแสดงก่อน
-  stock: { title: "Stock", headers: ["ชื่อไอดี", "ชื่อสินค้า (Pokémon)", "ชนิด", "จำนวนคงเหลือ", "แจ้งเตือนเมื่อเหลือ ≤", "รูปสินค้า", "ลิงก์รูป (ห้ามลบ)", "ราคาต่อตัว", "รหัสสินค้า", "ลำดับแนะนำ", "ราคาหน้าแคตตาล็อก", "CatalogType", "CatalogRarity", "CatalogBackground", "CatalogSize", "Upgrade50Enabled", "Upgrade50Qty", "Upgrade50ExtraPrice", "OrbEventMonth", "OrbUsedMonth", "OrbEventEnabled", "OrbExtraPrice"] },
+  stock: { title: "Stock", headers: ["ชื่อไอดี", "ชื่อสินค้า (Pokémon)", "ชนิด", "จำนวนคงเหลือ", "แจ้งเตือนเมื่อเหลือ ≤", "รูปสินค้า", "ลิงก์รูป (ห้ามลบ)", "ราคาต่อตัว", "รหัสสินค้า", "ลำดับแนะนำ", "ราคาหน้าแคตตาล็อก", "CatalogType", "CatalogRarity", "CatalogBackground", "CatalogSize", "Upgrade50Enabled", "Upgrade50Qty", "Upgrade50ExtraPrice", "OrbEventMonth", "OrbUsedMonth", "OrbEventEnabled", "OrbExtraPrice", "CatalogPromoPercent", "CatalogPromoStartsAt", "CatalogPromoEndsAt"] },
   finance: { title: "Finance", headers: ["วันที่", "ประเภท", "จำนวนเงิน", "หมายเหตุ"] },
 };
 
@@ -388,6 +388,9 @@ function stockRows(a, featuredByCode, orbEventMonth = "", orbEventEnabled = true
       (a.orbUsedMonths || []).join(","),
       orbEventEnabled ? "TRUE" : "FALSE",
       Number(orbExtraPrice) || 0,
+      s.catalogPromo?.percent || "",
+      s.catalogPromo?.startsAt || "",
+      s.catalogPromo?.endsAt || "",
     ];
   });
 }
