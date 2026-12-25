@@ -388,11 +388,30 @@ body.dark-mode .orb-month-banner b{color:#c8b8ff}
       return out;
     }
 
+    // ราคาหน้า Catalog และโปรโมชันที่ตั้งจากเมนู "ปรับราคาสินค้า" ในแอป
+    function exactCol(name, fallback) {
+      var i = cols.findIndex(function(c){return String(c.label || '').trim() === name;});
+      return i >= 0 ? i : fallback;
+    }
+    var catalogPriceCol = exactCol('ราคาหน้าแคตตาล็อก', 10);
+    var promoPercentCol = exactCol('CatalogPromoPercent', 22);
+    var promoStartCol = exactCol('CatalogPromoStartsAt', 23);
+    var promoEndCol = exactCol('CatalogPromoEndsAt', 24);
+    var now = Date.now();
+
     var rows = (table.rows || []).map(function (r) {
       var c = r.c || [];
       var val = function (i) { return i >= 0 && c[i] && (c[i].v !== null && c[i].v !== undefined) ? c[i].v : ''; };
       var rawAttributes = String(val(2) || '').trim();
       var parsedAttributes = splitStockAttributes(rawAttributes);
+      // ราคาหน้า Catalog (ถ้าตั้งไว้) มาก่อนราคาสต๊อก แล้วค่อยหักส่วนลดเฉพาะช่วงเวลาโปรโมชัน
+      var basePrice = Number(val(catalogPriceCol) === '' ? val(7) : val(catalogPriceCol)) || 0;
+      var percent = Number(val(promoPercentCol)) || 0;
+      var startsAt = parsePromoTime(val(promoStartCol));
+      var endsAt = parsePromoTime(val(promoEndCol));
+      var onPromo = basePrice > 0 && percent > 0 && percent <= 100 && now >= startsAt && now < endsAt;
+      var salePrice = onPromo ? Math.round(basePrice * (100 - percent) / 100) : basePrice;
+      var manualOriginal = originalPriceCol >= 0 ? (Number(val(originalPriceCol)) || 0) : 0;
       // รองรับชีตที่มีคอลัมน์แยกอยู่แล้วด้วย หากพบคอลัมน์จะให้ค่าจากคอลัมน์นั้นมีสิทธิ์ก่อน
       return {
         name: String(val(1) || '').trim(),
@@ -403,8 +422,10 @@ body.dark-mode .orb-month-banner b{color:#c8b8ff}
         qty: Number(val(3)) || 0,
         threshold: val(4) === '' ? null : Number(val(4)),
         photoUrl: String(val(6) || '').trim(),
-        price: Number(val(7)) || 0,
-        originalPrice: originalPriceCol >= 0 ? (Number(val(originalPriceCol)) || 0) : 0,
+        price: salePrice,
+        basePrice: basePrice,
+        onPromo: onPromo,
+        originalPrice: onPromo ? basePrice : (manualOriginal || basePrice),
         code: String(val(8) || '').trim(),
         featuredOrder: (function () { var n = Number(val(9)); return val(9) !== '' && !isNaN(n) ? n - 1 : null; })(),
         upgrade50Qty: Number(val(16)) || 0,
@@ -424,7 +445,7 @@ body.dark-mode .orb-month-banner b{color:#c8b8ff}
     rows.forEach(function (r) {
       var key = r.name + '|' + r.variant + '|' + r.rarity + '|' + r.background + '|' + r.size;
       if (!map[key]) {
-        map[key] = { name: r.name, variant: r.variant, rarity: r.rarity, background: r.background, size: r.size, qty: 0, orbQty: 0, threshold: r.threshold, photoUrl: r.photoUrl, minPrice: null, maxPrice: null, minOriginalPrice: null, maxOriginalPrice: null, code: r.code, featuredOrder: null, upgrade50Qty: 0, upgrade50ExtraPrice: 0, upgrade50Enabled: false };
+        map[key] = { name: r.name, variant: r.variant, rarity: r.rarity, background: r.background, size: r.size, qty: 0, orbQty: 0, threshold: r.threshold, photoUrl: r.photoUrl, minPrice: null, maxPrice: null, minOriginalPrice: null, maxOriginalPrice: null, code: r.code, featuredOrder: null, upgrade50Qty: 0, upgrade50ExtraPrice: 0, upgrade50Enabled: false, maxBasePrice: null, hasPromo: false, hasRegular: false };
         order.push(key);
       }
       map[key].qty += r.qty;
@@ -442,7 +463,13 @@ body.dark-mode .orb-month-banner b{color:#c8b8ff}
         map[key].upgrade50Qty += r.upgrade50Qty;
         map[key].upgrade50ExtraPrice = map[key].upgrade50ExtraPrice ? Math.min(map[key].upgrade50ExtraPrice, r.upgrade50ExtraPrice) : r.upgrade50ExtraPrice;
       }
-      if (r.price > 0) {
+      if (r.basePrice > 0) {
+        if (map[key].maxBasePrice === null || r.basePrice > map[key].maxBasePrice) map[key].maxBasePrice = r.basePrice;
+        if (r.onPromo || r.originalPrice > r.price) map[key].hasPromo = true;
+        else map[key].hasRegular = true;
+      }
+      // ลด 100% = ราคา 0 ต้องนับรวมในช่วงราคาด้วย
+      if (r.price > 0 || r.onPromo) {
         if (map[key].minPrice === null || r.price < map[key].minPrice) map[key].minPrice = r.price;
         if (map[key].maxPrice === null || r.price > map[key].maxPrice) map[key].maxPrice = r.price;
       }
@@ -755,27 +782,42 @@ body.dark-mode .orb-month-banner b{color:#c8b8ff}
     return (low === high ? fmtNumber(high) : fmtNumber(low) + '-' + fmtNumber(high)) + ' บาท';
   }
 
-  // แสดงแถบโปรโมชันเมื่อมีราคาเดิมและราคาขายเป็นตัวเลขเดียวกันทั้งกลุ่ม
+  // เวลาจากชีตเป็นเวลาไทย: ได้ทั้งข้อความ "2026-12-25T10:49" และรูปแบบ "Date(2026,11,25,10,49,0)" (เดือนเริ่มที่ 0)
+  function parsePromoTime(v) {
+    var text = String(v || '').trim();
+    var m = /^Date\((\d+),(\d+),(\d+)(?:,(\d+),(\d+)(?:,(\d+))?)?/.exec(text);
+    var month = 0;
+    if (!m) {
+      m = /^(\d{4})-(\d{1,2})-(\d{1,2})(?:[T ](\d{1,2}):(\d{2})(?::(\d{2}))?)?/.exec(text);
+      month = -1;
+    }
+    if (!m) return NaN;
+    return Date.UTC(+m[1], +m[2] + month, +m[3], (+m[4] || 0) - 7, +m[5] || 0, +m[6] || 0);
+  }
+
+  // แสดงแถบโปรโมชันเมื่อสินค้าทุกชิ้นในกลุ่มลดราคา (ถ้าราคาต่างกันจะแสดงเป็นช่วง)
   function promotionInfo(it) {
-    if (it.minPrice == null || it.maxPrice == null ||
-        it.minOriginalPrice == null || it.maxOriginalPrice == null) return null;
-    if (it.minPrice !== it.maxPrice || it.minOriginalPrice !== it.maxOriginalPrice) return null;
-    var sale = it.maxPrice + (orbOnly ? activeOrbExtraPrice : 0);
-    var original = it.maxOriginalPrice;
-    if (!(original > sale && sale > 0)) return null;
+    if (!it.hasPromo || it.hasRegular) return null;
+    var extra = orbOnly ? activeOrbExtraPrice : 0;
+    var percent = Math.round((it.maxOriginalPrice - it.maxPrice) / it.maxOriginalPrice * 100);
+    if (!(percent > 0)) return null;
     return {
-      sale: sale,
-      original: original,
-      percent: Math.round((original - sale) / original * 100)
+      sale: rangeText(it.minPrice + extra, it.maxPrice + extra),
+      original: rangeText(it.minOriginalPrice + extra, it.maxOriginalPrice + extra),
+      percent: percent
     };
+  }
+
+  function rangeText(low, high) {
+    return low === high ? fmtNumber(high) : fmtNumber(low) + '-' + fmtNumber(high);
   }
 
   function promoBarHtml(promo) {
     if (!promo) return '';
     return '<div class="promo-bar">' +
       '<span class="promo-percent">-' + promo.percent + '%</span>' +
-      '<span class="promo-prices"><strong>฿' + fmtNumber(promo.sale) + '</strong>' +
-      '<del>฿' + fmtNumber(promo.original) + '</del></span>' +
+      '<span class="promo-prices"><strong>฿' + promo.sale + '</strong>' +
+      '<del>฿' + promo.original + '</del></span>' +
       '<span class="promo-caption">โปรโมชัน</span>' +
       '</div>';
   }
@@ -807,7 +849,7 @@ body.dark-mode .orb-month-banner b{color:#c8b8ff}
           '<div class="card-name">' + escapeHtml(it.name) + '</div>' +
           (it.code ? '<div class="card-code">รหัส ' + escapeHtml(it.code) + '</div>' : '') +
           (upgrade50Only && it.upgrade50Enabled && it.upgrade50Qty > 0
-            ? '<div class="card-price">฿' + fmtNumber((it.maxPrice || 0) + it.upgrade50ExtraPrice) + ' <span style="font:600 11px Kanit,sans-serif;color:#6d4acb;letter-spacing:0">· เหลือ ' + fmtNumber(it.upgrade50Qty) + '</span></div>'
+            ? '<div class="card-price">฿' + fmtNumber((it.maxBasePrice || 0) + it.upgrade50ExtraPrice) + ' <span style="font:600 11px Kanit,sans-serif;color:#6d4acb;letter-spacing:0">· เหลือ ' + fmtNumber(it.upgrade50Qty) + '</span></div>'
             : (!promotionInfo(it) && priceLabel(it) ? '<div class="card-price">' + escapeHtml(priceLabel(it)) + '</div>' : '')) +
           (it.sold > 0 ? '<div class="sold-label">ขายแล้ว <b>' + fmtNumber(it.sold) + '</b> ชิ้น</div>' : '') +
           '<div class="qty-row">' +
@@ -844,7 +886,7 @@ body.dark-mode .orb-month-banner b{color:#c8b8ff}
             (it.featuredOrder != null && !isOut ? '<div class="featured-pill" style="position:static;display:inline-flex;margin-bottom:8px;">&#9733; แนะนำ</div>' : '') +
             '<h2 class="modal-name">' + escapeHtml(it.name) + '</h2>' +
             (!upgrade50Only ? promoBarHtml(promotionInfo(it)) : '') +
-            (upgrade50Only && it.upgrade50Enabled && it.upgrade50Qty > 0 ? '<div class="modal-stat-row"><span class="modal-stat-label">บริการอัปเวล 50</span><span class="modal-stat-value" style="color:#6d4acb">รวม ฿'+fmtNumber((it.maxPrice||0)+it.upgrade50ExtraPrice)+'</span></div>' : '') +
+            (upgrade50Only && it.upgrade50Enabled && it.upgrade50Qty > 0 ? '<div class="modal-stat-row"><span class="modal-stat-label">บริการอัปเวล 50</span><span class="modal-stat-value" style="color:#6d4acb">รวม ฿'+fmtNumber((it.maxBasePrice||0)+it.upgrade50ExtraPrice)+'</span></div>' : '') +
             (it.code ? (
               '<div class="modal-stat-row">' +
                 '<span class="modal-stat-label">รหัสสินค้า</span>' +
