@@ -10,7 +10,7 @@ const FIELDS = [
 ];
 const DEFAULTS = { type: ["ปกติ", "Shiny"], rarity: ["ตำนาน", "ไดแม็ก", "กิกะแม็ก"], background: ["ไม่มีพื้นหลัง"], size: ["ปกติ", "XXL", "XXS"] };
 
-export default function BulkPriceModal({ data, onClose, onApply, showToast }) {
+export default function BulkPriceModal({ data, onClose, onApply, onCancelPromo, showToast }) {
   const [mode, setMode] = useState("price");
   const [filters, setFilters] = useState({ pokemonType: "", pokemonRarity: "", pokemonBackground: "", pokemonSize: "" });
   const [selectedNames, setSelectedNames] = useState([]);
@@ -107,6 +107,23 @@ export default function BulkPriceModal({ data, onClose, onApply, showToast }) {
         {startsAt&&endsAt&&<div style={{fontSize:11,marginTop:8,color:validPromo?"var(--green)":"var(--red)"}}>{validPromo?`ลด ${percent}% ตั้งแต่ ${new Date(startsAt).toLocaleString("th-TH")} ถึง ${new Date(endsAt).toLocaleString("th-TH")}`:"กรุณาตรวจสอบวันเวลาเริ่มต้นและสิ้นสุด"}</div>}
       </>}
     </div>
+    {mode === "promo" && <div className="pgs-card" style={{padding:14,marginBottom:14}}>
+      <div style={{display:"flex",alignItems:"center",gap:8,marginBottom:12}}><CalendarClock size={16}/><strong style={{fontSize:13}}>ประวัติโปรโมชัน</strong><span style={{marginLeft:"auto",fontSize:11,color:"var(--muted)"}}>{(data.promoHistory || []).length} รายการ</span></div>
+      {(data.promoHistory || []).length === 0 ? <div style={{fontSize:11,color:"var(--muted)"}}>ยังไม่มีประวัติการตั้งโปรโมชัน</div> : <div style={{display:"grid",gap:9}}>{(data.promoHistory || []).map(promo => {
+        const now = Date.now();
+        const expired = new Date(promo.endsAt).getTime() <= now;
+        const upcoming = new Date(promo.startsAt).getTime() > now;
+        const cancelled = promo.status === "cancelled";
+        const status = cancelled ? "ยกเลิกแล้ว" : expired ? "หมดเวลาแล้ว" : upcoming ? "รอเริ่ม" : "กำลังใช้งาน";
+        const canCancel = !cancelled && !expired;
+        return <div key={promo.id} style={{border:"1px solid var(--border)",borderRadius:9,padding:10}}>
+          <div style={{display:"flex",alignItems:"center",gap:8}}><strong style={{fontSize:13,color:"var(--primary)"}}>ลด {promo.percent}%</strong><span style={{fontSize:10,color:cancelled||expired?"var(--muted)":"var(--green)"}}>{status}</span><span style={{marginLeft:"auto",fontSize:10,color:"var(--muted)"}}>{promo.itemCount || 0} ชิ้น</span></div>
+          <div style={{fontSize:10,color:"var(--muted)",marginTop:5}}>เริ่ม: {new Date(promo.startsAt).toLocaleString("th-TH")}<br/>สิ้นสุด: {new Date(promo.endsAt).toLocaleString("th-TH")}</div>
+          {canCancel && <button type="button" className="pgs-btn pgs-btn-outline" style={{marginTop:8,padding:"6px 10px",fontSize:11,color:"var(--red)"}} onClick={() => { if (window.confirm(`ยืนยันยกเลิกโปรโมชันลด ${promo.percent}% หรือไม่?`)) onCancelPromo?.(promo.id); }}>ยกเลิกโปรโมชันนี้</button>}
+        </div>;
+      })}</div>}
+      <div style={{fontSize:10,color:"var(--muted)",marginTop:9}}>ประวัติจะยังคงแสดงหลังยกเลิกหรือหมดเวลา และการยกเลิกจะคืนราคาปกติให้สินค้าที่อยู่ในโปรโมชันนั้น</div>
+    </div>}
     <button type="button" className="pgs-btn pgs-btn-primary" style={{width:"100%",justifyContent:"center",padding:13}} disabled={!matched.length||(mode==="price"?!validPrice:!validPromo)} onClick={apply}><Save size={15}/>{mode==="price"?`กำหนดราคาขายให้ ${matched.length} ชิ้น`:`ตั้งโปรโมชันลด ${percent}% ให้ ${matched.length} ชิ้น`}</button>
     <div style={{fontSize:10,color:"var(--muted)",textAlign:"center",marginTop:8}}>ส่วนลดคำนวณจากราคาหน้า Catalog ไม่เปลี่ยนราคาสต๊อก และหมดเวลาแล้วจะกลับเป็นราคาปกติอัตโนมัติ</div>
   </div>;
