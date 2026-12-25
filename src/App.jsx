@@ -865,20 +865,42 @@ export default function App() {
             data={data}
             onClose={() => setTab("dashboard")}
             onApply={(updates) => {
-              setData(d => ({
-                ...d,
-                gameAccounts: d.gameAccounts.map(a => {
+              setData(d => {
+                const promoUpdate = updates.find(u => u.promo)?.promo;
+                const promoId = promoUpdate ? `promo-${Date.now()}` : null;
+                const updatedAccounts = d.gameAccounts.map(a => {
                   const forThisAccount = updates.filter(u => u.accountId === a.id);
                   if (forThisAccount.length === 0) return a;
                   const updateMap = new Map(forThisAccount.map(u => [u.stockItemId, u]));
                   return { ...a, stock: (a.stock || []).map(item => {
                     const update = updateMap.get(item.id);
                     if (!update) return item;
-                    if (update.promo) return { ...item, catalogPromo: update.promo };
+                    if (update.promo) return { ...item, catalogPromo: { ...update.promo, promoId } };
                     return { ...item, catalogPrice: update.newPrice };
                   }) };
-                }),
+                });
+                const promoHistory = promoUpdate ? [{
+                  id: promoId,
+                  percent: promoUpdate.percent,
+                  startsAt: promoUpdate.startsAt,
+                  endsAt: promoUpdate.endsAt,
+                  createdAt: new Date().toISOString(),
+                  itemCount: updates.length,
+                  status: "scheduled",
+                }, ...(d.promoHistory || [])] : (d.promoHistory || []);
+                return { ...d, gameAccounts: updatedAccounts, promoHistory };
+              });
+            }}
+            onCancelPromo={(promoId) => {
+              setData(d => ({
+                ...d,
+                gameAccounts: d.gameAccounts.map(a => ({
+                  ...a,
+                  stock: (a.stock || []).map(item => item.catalogPromo?.promoId === promoId ? (({ catalogPromo, ...rest }) => rest)(item) : item),
+                })),
+                promoHistory: (d.promoHistory || []).map(p => p.id === promoId ? { ...p, status: "cancelled", cancelledAt: new Date().toISOString() } : p),
               }));
+              showToast("ยกเลิกโปรโมชันแล้ว และคืนราคาปกติให้สินค้าที่เกี่ยวข้อง");
             }}
             showToast={showToast}
           />
