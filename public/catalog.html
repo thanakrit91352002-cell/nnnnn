@@ -390,7 +390,10 @@ body.dark-mode .orb-month-banner b{color:#c8b8ff}
         qty: Number(val(3)) || 0,
         threshold: val(4) === '' ? null : Number(val(4)),
         photoUrl: String(val(6) || '').trim(),
-        price: Number(val(7)) || 0,
+        price: Number(val(10)) || Number(val(7)) || 0,
+        promoPercent: Number(val(22)) || 0,
+        promoStartsAt: String(val(23) || '').trim(),
+        promoEndsAt: String(val(24) || '').trim(),
         code: String(val(8) || '').trim(),
         featuredOrder: (function () { var n = Number(val(9)); return val(9) !== '' && !isNaN(n) ? n - 1 : null; })(),
         upgrade50Qty: Number(val(16)) || 0,
@@ -410,10 +413,19 @@ body.dark-mode .orb-month-banner b{color:#c8b8ff}
     rows.forEach(function (r) {
       var key = r.name + '|' + r.variant + '|' + r.rarity + '|' + r.background + '|' + r.size;
       if (!map[key]) {
-        map[key] = { name: r.name, variant: r.variant, rarity: r.rarity, background: r.background, size: r.size, qty: 0, orbQty: 0, threshold: r.threshold, photoUrl: r.photoUrl, minPrice: null, maxPrice: null, code: r.code, featuredOrder: null, upgrade50Qty: 0, upgrade50ExtraPrice: 0, upgrade50Enabled: false };
+        map[key] = { name: r.name, variant: r.variant, rarity: r.rarity, background: r.background, size: r.size, qty: 0, orbQty: 0, threshold: r.threshold, photoUrl: r.photoUrl, minPrice: null, maxPrice: null, code: r.code, featuredOrder: null, upgrade50Qty: 0, upgrade50ExtraPrice: 0, upgrade50Enabled: false, promoPercent: 0, promoStartsAt: '', promoEndsAt: '' };
         order.push(key);
       }
       map[key].qty += r.qty;
+      if (r.promoPercent > 0 && r.promoStartsAt && r.promoEndsAt) {
+        if (!map[key].promoPercent) {
+          map[key].promoPercent = r.promoPercent;
+          map[key].promoStartsAt = r.promoStartsAt;
+          map[key].promoEndsAt = r.promoEndsAt;
+        } else if (map[key].promoPercent !== r.promoPercent || map[key].promoStartsAt !== r.promoStartsAt || map[key].promoEndsAt !== r.promoEndsAt) {
+          map[key].promoPercent = 0;
+        }
+      }
       if (r.orbEventMonth && r.orbEventMonth === activeOrbMonth && r.orbUsedMonths.indexOf(activeOrbMonth) === -1) map[key].orbQty += r.qty;
       if (!map[key].photoUrl && r.photoUrl) map[key].photoUrl = r.photoUrl;
       // ชื่อ+ชนิดเดียวกันได้รหัสเดียวกันเสมออยู่แล้ว (ดู ensureProductCode ในแอปจัดการร้าน) แต่เผื่อไว้ —
@@ -728,12 +740,30 @@ body.dark-mode .orb-month-banner b{color:#c8b8ff}
     return (it.minPrice + it.maxPrice) / 2;
   }
 
+  function activePromo(it) {
+    if (!it.promoPercent || !it.promoStartsAt || !it.promoEndsAt) return false;
+    var now = Date.now();
+    var start = new Date(it.promoStartsAt).getTime();
+    var end = new Date(it.promoEndsAt).getTime();
+    return Number.isFinite(start) && Number.isFinite(end) && now >= start && now <= end;
+  }
+  function promoEndLabel(it) {
+    var start = new Date(it.promoStartsAt);
+    var end = new Date(it.promoEndsAt);
+    if (!Number.isFinite(start.getTime()) || !Number.isFinite(end.getTime())) return '';
+    var fmt = function(d) { return d.toLocaleString('th-TH', {day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'}); };
+    return fmt(start) + ' – ' + fmt(end);
+  }
   function priceLabel(it) {
     if (it.maxPrice === null) return '';
     var extra = orbOnly ? activeOrbExtraPrice : 0;
     var min = it.minPrice === null ? it.maxPrice : it.minPrice;
     var low = min + extra;
     var high = it.maxPrice + extra;
+    if (activePromo(it)) {
+      low = Math.round(low * (100 - it.promoPercent) / 100);
+      high = Math.round(high * (100 - it.promoPercent) / 100);
+    }
     return (low === high ? fmtNumber(high) : fmtNumber(low) + '-' + fmtNumber(high)) + ' บาท';
   }
 
@@ -812,6 +842,7 @@ body.dark-mode .orb-month-banner b{color:#c8b8ff}
                 '<span class="modal-stat-value price">' + escapeHtml(priceLabel(it)) + '</span>' +
               '</div>'
             ) : '') +
+            (activePromo(it) ? '<div class="modal-stat-row"><span class="modal-stat-label">โปรโมชัน</span><span class="modal-stat-value" style="color:#e34f65">ลด ' + fmtNumber(it.promoPercent) + '% · ' + escapeHtml(promoEndLabel(it)) + '</span></div>' : '') +
             '<div class="modal-stat-row">' +
               '<span class="modal-stat-label">จำนวนคงเหลือ</span>' +
               '<span class="modal-stat-value ' + qtyClass + '">' + (isOut ? 'หมด' : (orbOnly ? it.orbQty : (upgrade50Only ? it.upgrade50Qty : it.qty)) + ' ตัว') + '</span>' +
